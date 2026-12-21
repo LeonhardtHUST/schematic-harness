@@ -8,4 +8,12 @@
 - P1 继续图元标准核验、自动排版、双机械后端布局保真、受信 Runner 与 Windows 发行验证。
 - P2 继续复杂芯片、多页、高负载与真实长会话证据。保留 DSH 特有的低上下文与子代理要求。
 
+## HDL 双向转换与 Lean 验证（提案）
+
+[分阶段路线与验收清单](docs/HDL-ROADMAP.md)与现有 P0–P2 并行推进，版本安排待定。保留 schematic-ir/1.0，新增独立的数字逻辑 IR。
+
+- M0–M2 先冻结三片 SN74HC00N 全加器的端口和算术规约，从实际引脚提取逻辑并导出 Verilog。同步试验 Lean，分别验证源图和实际导出文件的回读图，单独检查闲置引脚。
+- M3–M5 实现 Verilog 导入、双向往返和反例定位。逐件重放 Lean 证明，再验证可复用的器件映射规则。
+- M6–M7 扩展时序电路和 SystemVerilog 子集，完成 Web、DSH、思源联合验收。
+
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。
