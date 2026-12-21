@@ -1,0 +1,59 @@
+% Candidate schematic. Compile with XeLaTeX and JetBrains Maple Mono.
+\documentclass[border=0pt]{standalone}
+\usepackage{circuitikz}
+\usepackage{iftex}
+\ifPDFTeX
+\usepackage[T1]{fontenc}
+\DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
+\DeclareUnicodeCharacter{03BC}{\textmu}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\else
+\usepackage{fontspec}
+\setmonofont{JetBrains Maple Mono}
+\fi
+\definecolor{ink08796b}{HTML}{08796b}
+\definecolor{inkffffff}{HTML}{ffffff}
+\definecolor{ink24455a}{HTML}{24455a}
+\definecolor{ink16384b}{HTML}{16384b}
+\definecolor{ink935418}{HTML}{935418}
+\begin{document}
+\begin{circuitikz}
+\path[use as bounding box] (0,0) rectangle (438.75bp,-286.5bp);
+\path[draw=ink08796b,fill=none,line width=1.5bp] (39bp,-101.25bp) -- (39bp,-48.75bp) -- (159bp,-48.75bp);
+\path[draw=ink08796b,fill=none,line width=1.5bp] (249bp,-48.75bp) -- (369bp,-48.75bp) -- (369bp,-101.25bp);
+\path[draw=ink08796b,fill=none,line width=1.5bp] (39bp,-191.25bp) -- (39bp,-243.75bp) -- (369bp,-243.75bp) -- (369bp,-191.25bp);
+\path[draw=ink24455a,fill=inkffffff,line width=1.5bp] (39bp,-146.25bp) circle[radius=15bp];
+\path[draw=ink24455a,fill=none,line width=1.5bp] (39bp,-125.25bp) -- (39bp,-131.25bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (39bp,-161.25bp) -- (39bp,-167.25bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (39bp,-135.75bp) -- (39bp,-143.25bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (42.75bp,-139.5bp) -- (35.25bp,-139.5bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (42.75bp,-153bp) -- (35.25bp,-153bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (39bp,-125.25bp) -- (39bp,-101.25bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (39bp,-101.25bp) circle[radius=1.875bp];
+\path[draw=ink24455a,fill=none,line width=1.5bp] (39bp,-167.25bp) -- (39bp,-191.25bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (39bp,-191.25bp) circle[radius=1.875bp];
+\path[draw=ink24455a,fill=inkffffff,line width=1.5bp] (183bp,-41.25bp) -- (225bp,-41.25bp) -- (225bp,-56.25bp) -- (183bp,-56.25bp) -- (183bp,-41.25bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (183bp,-48.75bp) -- (159bp,-48.75bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (159bp,-48.75bp) circle[radius=1.875bp];
+\path[draw=ink24455a,fill=none,line width=1.5bp] (225bp,-48.75bp) -- (249bp,-48.75bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (249bp,-48.75bp) circle[radius=1.875bp];
+\path[draw=ink24455a,fill=none,line width=1.5bp] (369bp,-125.25bp) -- (369bp,-142.5bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (380.25bp,-142.5bp) -- (357.75bp,-142.5bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (357.75bp,-150bp) -- (380.25bp,-150bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (369bp,-150bp) -- (369bp,-167.25bp);
+\path[draw=ink24455a,fill=none,line width=1.5bp] (369bp,-125.25bp) -- (369bp,-101.25bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (369bp,-101.25bp) circle[radius=1.875bp];
+\path[draw=ink24455a,fill=none,line width=1.5bp] (369bp,-167.25bp) -- (369bp,-191.25bp);
+\path[draw=ink08796b,fill=ink08796b,line width=1.5bp] (369bp,-191.25bp) circle[radius=1.875bp];
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12.75bp}{12.75bp}\selectfont,text height=13.005bp,text depth=3.825bp] at (66.75bp,-138bp) {V1};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12bp}{12bp}\selectfont,text height=12.24bp,text depth=3.6bp] at (69.75bp,-154.5bp) {5 V};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12.75bp}{12.75bp}\selectfont,text height=13.005bp,text depth=3.825bp] at (191.25bp,-30.375bp) {R1};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12bp}{12bp}\selectfont,text height=12.24bp,text depth=3.6bp] at (198bp,-66.75bp) {1 kΩ};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12.75bp}{12.75bp}\selectfont,text height=13.005bp,text depth=3.825bp] at (393bp,-138bp) {C1};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink16384b,font=\ttfamily\fontsize{12bp}{12bp}\selectfont,text height=12.24bp,text depth=3.6bp] at (399.75bp,-154.5bp) {1 µF};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink08796b,font=\ttfamily\fontsize{10.5bp}{10.5bp}\selectfont,text height=10.71bp,text depth=3.15bp] at (56.625bp,-101.25bp) {VIN};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink08796b,font=\ttfamily\fontsize{10.5bp}{10.5bp}\selectfont,text height=10.71bp,text depth=3.15bp] at (56.625bp,-191.25bp) {GND};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink08796b,font=\ttfamily\fontsize{10.5bp}{10.5bp}\selectfont,text height=10.71bp,text depth=3.15bp] at (249bp,-62.25bp) {VOUT};
+\node[inner sep=0pt,outer sep=0pt,anchor=center,rotate=0,text=ink935418,font=\ttfamily\fontsize{9bp}{9bp}\selectfont,text height=9.18bp,text depth=2.7bp] at (219.375bp,-273.75bp) {Draft: symbols pending verification};
+\end{circuitikz}
+\end{document}

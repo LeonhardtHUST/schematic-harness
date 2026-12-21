@@ -115,14 +115,16 @@ export function arrange(parts, nets, blocked) {
       result.push({ ...item, index: i, role: k ? 'value' : 'ref' });
     });
   });
-  for (const { x, y, text, side } of nets) {
+  for (const { x, y, text, side, direction = 1 } of nets) {
     const f = field(text, 14);
     const options = [
       // A 26-unit pin pitch leaves room for one label between adjacent wires.
       ...(side
         ? [
             [side * (f.w / 2 + 10), 0],
-            ...[24, 48, 72].flatMap((gap) => [13, -13].map((dy) => [side * (f.w / 2 + gap), dy])),
+            ...[14, 38, 62].flatMap((gap) =>
+              [direction * 13, -direction * 13].map((dy) => [side * (f.w / 2 + gap), dy]),
+            ),
           ]
         : []),
       [0, 18],

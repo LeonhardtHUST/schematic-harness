@@ -1,6 +1,6 @@
 import { arrange, box } from './labels.js';
 import { embedFonts } from './fonts/index.js';
-import { pins } from './model.js';
+import { numberedPins, pins } from './model.js';
 const escape = (s) =>
   String(s)
     .replaceAll('&', '&amp;')
@@ -216,7 +216,7 @@ function displayValue(c) {
   const prefix = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'][power + 4];
   return digits.slice(0, point) + (tail ? '.' + tail : '') + ' ' + prefix + unit;
 }
-export function scene(p, ui) {
+export function scene(p, ui, styles = new Map()) {
   const symbols = [],
     traces = [],
     annotations = [];
@@ -234,12 +234,34 @@ export function scene(p, ui) {
     .map((c, i) => {
       const part = p.layout.parts[i],
         type = c.type.replace(/^logic\./, 'logic_basic.');
+      const style = styles.get(c.id);
       const ps = pins(c),
         glyph = glyphs.get(type),
         ic = !glyph,
         gate = type.startsWith('logic_basic.');
       const h = ic ? Math.max(40, Math.ceil(ps.length / 2) * 13 + 10) : 40;
-      const body = ic ? [rect(78, h)] : [...glyph];
+      const rectangular = style?.logic_shape === 'rectangular';
+      const zigzag = type === 'passive.resistor' && style?.origin.system === 'IEEE';
+      const body = ic
+        ? [rect(78, h)]
+        : rectangular
+          ? [rect(38, 28), label(0, 0, type.endsWith('.and') ? '&' : '≥1', 16)]
+          : zigzag
+            ? [
+                line([
+                  [-28, 0],
+                  [-24, 0],
+                  [-20, -10],
+                  [-12, 10],
+                  [-4, -10],
+                  [4, 10],
+                  [12, -10],
+                  [20, 10],
+                  [24, 0],
+                  [28, 0],
+                ]),
+              ]
+            : [...glyph];
       if (type === 'switch_control.spst')
         body.push(line([[-18, 0], c.state === 'closed' ? [18, 0] : [16, -14]]));
       const selected = ui?.selected.has(c.id);
@@ -271,10 +293,11 @@ export function scene(p, ui) {
         value: displayValue(c) ?? (ic ? c.type : undefined),
       });
       const t = (part.rotation * Math.PI) / 180;
-      // Numbered DIP packages run down the left and back up the right.
       const numbered = ic && ps.every(({ name }) => /^\d+$/.test(name));
-      if (numbered) ps.sort((a, b) => Number(a.name) - Number(b.name));
-      const pads = ps.map(({ name, net, key }, j) => {
+      const bank = numbered ? numberedPins(c, part.pinOrder) : ps;
+      const pads = bank.map(({ name, net, key, field }, j) => {
+        if (style?.supply_pins_rendered === false && field !== 'terminals') return null;
+        if (style?.reference_voltage_pins_rendered === false && name === '2') return null;
         const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
         let x = 60 * sign,
           y = 0,
@@ -282,10 +305,10 @@ export function scene(p, ui) {
           dy = 0;
         if (ic) {
           const m = Math.ceil(ps.length / 2),
-            side = j < m ? -1 : 1;
+            side = bank[j].side ?? (j < m ? -1 : 1);
           x = 110 * side;
           dx = 78 * side;
-          dy = y = (numbered && side > 0 ? ps.length - 1 - j : j % m) * 26 - h + 23;
+          dy = y = bank[j].y ?? (j % m) * 26 - h + 23;
           body.push(label(58 * side, y, name, 13));
         } else if (gate || type === 'analog.opamp') {
           if (['V_PLUS', 'V_MINUS'].includes(name)) {
@@ -295,7 +318,7 @@ export function scene(p, ui) {
           } else {
             const out = ['OUT', 'Y'].includes(name);
             x = out ? 60 : -60;
-            dx = out ? 38 : type.endsWith('.or') ? -28 : -38;
+            dx = out ? 38 : !rectangular && type.endsWith('.or') ? -28 : -38;
             y = dy = out ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
           }
         }
@@ -330,6 +353,8 @@ export function scene(p, ui) {
           wire,
           key === ui?.start ? '#e37836' : net ? wire : paper,
         );
+        pad.pin = name;
+        pad.net = net;
         body.push(lead, pad);
         return pad;
       });
@@ -339,13 +364,28 @@ export function scene(p, ui) {
           const pin = ui ? pads.indexOf(item) : -1;
           return svgItem(
             selected && item.stroke === ink ? { ...item, stroke: '#e36f20' } : item,
-            pin < 0 ? '' : `data-pin="${coords.length - pads.length + pin}"`,
+            !ui && item.pin && item.net
+              ? `data-pin="${escape(item.pin)}" data-net="${escape(item.net ?? '')}"`
+              : pin < 0
+                ? ''
+                : `data-pin="${coords.length - pads.length + pin}"`,
           );
         })
         .join('');
+      let meta = `data-component="${escape(c.id)}" `;
+      if (!ic && ps.length === 2) {
+        const pair = ps[0].name === '-' ? [ps[1], ps[0]] : ps;
+        meta += `data-net-1="${escape(pair[0].net)}" data-net-2="${escape(pair[1].net)}" `;
+        if (pair[0].name === '+') meta += 'data-pin-1="+" data-pin-2="-" ';
+      }
+      if (type === 'switch_control.spst') meta += `data-switch-state="${escape(c.state)}" `;
+      if (type === 'connector.terminal')
+        meta += `data-terminal-observation="1" data-net-1="${escape(ps[0].net)}" `;
+      if (!ic && gate)
+        meta += `data-logic-shape="${rectangular ? 'rectangular' : 'distinctive-shape'}" `;
       return (
         '<g ' +
-        (ui ? 'data-part="' + i + '" ' : '') +
+        (ui ? 'data-part="' + i + '" ' : meta) +
         'transform="translate(' +
         part.x +
         ' ' +
@@ -363,6 +403,10 @@ export function scene(p, ui) {
   for (const { id, x, y } of p.layout.junctions) points.set(id, [x, y, 0, 0]);
   const lines = p.layout.wires
     .map(({ a, b, bends }, i) => {
+      if (!points.has(a) || !points.has(b)) {
+        routes.push([]);
+        return '';
+      }
       const [x, y, h, k] = points.get(a),
         [u, v, r, s] = points.get(b);
       dot.set(a, (dot.get(a) || 0) + 1);
@@ -379,8 +423,10 @@ export function scene(p, ui) {
         add(u, route.at(-1).y);
       } else if ((x === u || y === v) && (!owners.has(a) || !owners.has(b))) {
         add(u, v);
+      } else if (h && r === -h && y === v && (u - x) * h > 0) {
+        add(u, v);
       } else if (h && h === r && x === u) {
-        const column = x + h * 78;
+        const column = x + h * (Math.abs(y - v) <= 26 ? 48 : 78);
         add(column, y);
         add(column, v);
       } else if (h && h === -r && (u - x) * h < 0 && owners.get(a) === owners.get(b)) {
@@ -487,6 +533,22 @@ export function scene(p, ui) {
     )
     .join('');
   // Reserve the pin row for unconnected stubs before positioning wire labels.
+  // Keep local feedback labels between the two pads they describe.
+  const pinLabels = new Map(nets.map((n) => [n.key, n]));
+  for (const [i, { a, b }] of p.layout.wires.entries()) {
+    const start = points.get(a),
+      end = points.get(b);
+    if (
+      !start ||
+      !end ||
+      start[0] !== end[0] ||
+      Math.abs(start[1] - end[1]) !== 26 ||
+      owners.get(a) !== owners.get(b)
+    )
+      continue;
+    const n = pinLabels.get(a) ?? pinLabels.get(b);
+    if (n && routes[i]?.length === 4) n.direction = Math.sign(start[1] + end[1] - 2 * n.y);
+  }
   const stub = (n) => (n.side && !dot.has(n.key) ? 1 : 0);
   nets.sort((a, b) => stub(b) - stub(a));
   const captions = arrange(parts, nets, blocked)
@@ -518,7 +580,7 @@ export function bounds(p, view = scene(p)) {
     bottom = Math.max(bottom, rect.bottom);
   }
   const width = Math.max(360, right - left + 64);
-  return [(left + right - width) / 2, top - 32, width, bottom - top + 88];
+  return [(left + right - width) / 2, top - 32, width, bottom - top + 88 + (view.extraHeight ?? 0)];
 }
 function footer([x, y, w, h]) {
   return label(x + w / 2, y + h - 17, 'Draft: symbols pending verification', 12, '#935418');

@@ -301,10 +301,7 @@ const preview = (ir, overrides = {}, diagram_context = 'mixed_signal') =>
     backend: 'svg',
     powerPresentation: { diagram_context, user_settings: overrides },
   });
-const svgPins = (svg) => [
-  ...svg.matchAll(/<g data-pin="(\d+)" data-net="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g),
-];
-
+const svgPins = (svg) => [...svg.matchAll(/<circle data-pin="(\d+)" data-net="([^"]+)"[^>]*\/>/g)];
 for (const supply_pins of ['show', 'hide']) {
   for (const reference_voltage_pins of ['show', 'hide']) {
     test(`T10 preview supply=${supply_pins} and reference=${reference_voltage_pins} are independent`, () => {
@@ -323,16 +320,19 @@ for (const supply_pins of ['show', 'hide']) {
       if (reference_voltage_pins === 'hide') delete expected['2'];
       assert.deepEqual(Object.fromEntries(pins.map(([, pin, net]) => [pin, net])), expected);
       assert.equal(pins.length, new Set(pins.map(([, pin]) => pin)).size);
-      for (const [, pin, , contents] of pins) {
-        assert.match(contents, /<line\b/);
-        assert.match(contents, new RegExp(`<text[^>]*>${pin} `));
+      for (const [markup, pin] of pins) {
+        assert.match(svg, new RegExp('>' + pin + '</text>'));
+        const [, x, y] = /cx="(-?\d+)" cy="(-?\d+)"/.exec(markup);
+        assert.equal(Math.abs(Number(x)), 110);
+        assert.ok(
+          svg.includes('M' + Math.sign(Number(x)) * 78 + ' ' + y + 'L' + x + ' ' + y + '"'),
+        );
       }
       const domains = {};
-      for (const [, domain, body] of svg.matchAll(
-        /<g data-component="U1" data-adc-domain="(\w+)"[^>]*>((?:(?!<g data-component=)[\s\S])*)/g,
-      )) {
-        (domains[domain] ??= []).push(...svgPins(body).map(([, pin]) => pin));
-      }
+      for (const [, domain, names] of svg.matchAll(
+        /data-adc-domain-label="(\w+)"><text[^>]*>[^<]*: ([\d, ]+)<\/text>/g,
+      ))
+        domains[domain] = names.split(', ');
       assert.deepEqual(domains, {
         analog: ['5', '6'],
         digital: ['7', '8', '9', '10', '11', '12', '13'],
@@ -367,8 +367,8 @@ test('T10 hiding the only visible REFIO terminal also hides its explicit node-ze
   const before = structuredClone(ir);
   const show = preview(ir, { supply_pins: 'show', reference_voltage_pins: 'show' });
   const hide = preview(ir, { supply_pins: 'show', reference_voltage_pins: 'hide' });
-  assert.match(show.svg, /Reference ground \(SPICE node 0\): VREF/u);
-  assert.doesNotMatch(hide.svg, /Reference ground \(SPICE node 0\)/u);
+  assert.match(show.report.reference_ground, /Reference ground \(SPICE node 0\): VREF/u);
+  assert.equal(hide.report.reference_ground, null);
   assert.ok(!svgPins(hide.svg).some(([, pin]) => pin === '2'));
   assert.equal(hide.report.components[0].terminals['2'], 'VREF');
   assert.equal(show.report.topology_fingerprint, hide.report.topology_fingerprint);
@@ -397,7 +397,8 @@ test('T10 hidden domain captions do not remove terminal roles or net labels', ()
   const unlabelled = preview(ir, { ...options, power_domain_labels: 'hide' });
   assert.match(labelled.svg, /data-adc-domain-label/);
   assert.doesNotMatch(unlabelled.svg, /data-adc-domain-label/);
-  assert.match(unlabelled.svg, /<text[^>]*>[^<]*U1[^<]*ADS8681W[^<]*<\/text>/);
+  assert.ok(unlabelled.svg.includes('>U1</text>'));
+  assert.ok(unlabelled.svg.includes('>ADS8681W</text>'));
   assert.deepEqual(
     svgPins(unlabelled.svg).map((pin) => pin.slice(1)),
     svgPins(labelled.svg).map((pin) => pin.slice(1)),
@@ -462,11 +463,10 @@ for (const [name, change] of [
   });
 }
 
-test('T10 strict and external backends remain unsupported for ADC', () => {
+test('T10 ADC exports on both drawing backends while strict mode remains blocked', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    if (backend !== 'svg')
-      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    if (backend !== 'svg') assert.match(renderSchematic(ir, { backend }).source, /ADS8681W/);
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });

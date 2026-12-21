@@ -152,26 +152,29 @@ const renderPreview = (
     preset: 'default',
     powerPresentation: {
       diagram_context,
-      user_settings: { supply_pins, shared_power_unit, hidden_power_annotation },
+      user_settings: {
+        supply_pins,
+        shared_power_unit,
+        hidden_power_annotation,
+        ground_references: 'show',
+      },
     },
   });
 function assertVisiblePin(svg, pin, net) {
+  const body = /<g data-component="U1"[^>]*>([\s\S]*?)<\/g>/.exec(svg)?.[1];
+  assert.ok(body);
   const matches = [
-    ...svg.matchAll(
-      new RegExp(`<g data-pin="${pin}" data-net="([^"]+)"[^>]*>([\\s\\S]*?)</g>`, 'g'),
+    ...body.matchAll(
+      new RegExp(`<circle data-pin="${pin}" data-net="([^"]+)" cx="(-?\\d+)" cy="(-?\\d+)"`, 'g'),
     ),
   ];
-  assert.equal(matches.length, 1, `physical pin ${pin} appears once`);
-  assert.equal(matches[0][1], net);
-  assert.match(matches[0][2], /<line\b/);
-  const texts = [...matches[0][2].matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(
-    (match) => match[1],
-  );
-  assert.ok(texts.includes(net), `pin ${pin} actual net label`);
-  assert.ok(
-    texts.some((text) => text !== net && text.includes(pin)),
-    `pin ${pin} physical label`,
-  );
+  assert.equal(matches.length, 1, 'one physical pin ' + pin);
+  const [, actual, x, y] = matches[0];
+  assert.equal(actual, net);
+  const side = Math.sign(Number(x));
+  assert.ok(body.includes(`d="M${78 * side} ${y}L${x} ${y}"`), 'pin lead attached ' + pin);
+  assert.match(body, new RegExp(`<text [^>]*x="${58 * side}" y="${y}"[^>]*>${pin}</text>`));
+  assert.ok(svg.includes('>' + net + '</text>'), 'visible net ' + net);
 }
 for (const shared_power_unit of ['inline', 'separate']) {
   for (const supply_pins of ['show', 'hide']) {
@@ -181,35 +184,18 @@ for (const shared_power_unit of ['inline', 'separate']) {
         fingerprint = topologyFingerprint(ir);
       const result = renderPreview(ir, supply_pins, shared_power_unit);
       assert.equal(result.format, 'svg');
-      const unitTags = [...result.svg.matchAll(/<g data-component="U1" data-unit="([^"]+)"/g)].map(
-        (match) => match[1],
-      );
-      assert.deepEqual(unitTags, ['A', 'B', 'C', 'D']);
-      // Slice between top-level unit openings, not at the first nested </g>.
-      for (const [index, unit] of Object.keys(units).entries()) {
-        const start = result.svg.indexOf(`<g data-component="U1" data-unit="${unit}"`);
-        const end =
-          index < 3
-            ? result.svg.indexOf(
-                `<g data-component="U1" data-unit="${Object.keys(units)[index + 1]}"`,
-              )
-            : result.svg.indexOf('<g data-component="U1" data-package-power=');
-        const body = result.svg.slice(start, end < start ? undefined : end);
-        for (const pin of Object.values(units[unit])) {
+      assert.equal([...result.svg.matchAll(/data-component="U1"/g)].length, 1);
+      for (const unit of Object.values(units)) {
+        for (const pin of Object.values(unit)) {
           const net = Object.entries(expectedNets).find(([, pins]) => pins.includes(pin))[0];
-          assertVisiblePin(body, pin, net);
+          assertVisiblePin(result.svg, pin, net);
         }
       }
-      const powerGroups = [
-        ...result.svg.matchAll(/<g data-component="U1" data-package-power="([^"]+)"/g),
-      ].map((match) => match[1]);
       if (supply_pins === 'show') {
-        assert.deepEqual(powerGroups, [shared_power_unit]);
         assertVisiblePin(result.svg, '7', 'GND');
         assertVisiblePin(result.svg, '14', 'VCC');
         assert.doesNotMatch(result.svg, />(?:U1: )?Supply pins hidden/);
       } else {
-        assert.deepEqual(powerGroups, []);
         assert.doesNotMatch(result.svg, /data-pin="(?:7|14)"/);
         assert.match(result.svg, />(?:U1: )?Supply pins hidden[^<]*</);
       }
@@ -235,45 +221,13 @@ for (const shared_power_unit of ['inline', 'separate']) {
     );
   });
 }
-test('T08 negation circles attach to the four NAND outputs and are not extra pins', () => {
+test('T08 one numbered package routes all NAND outputs without inventing extra pins', () => {
   const { svg, report } = renderPreview(fixture(), 'show', 'separate');
-  const bodies = [
-    ...svg.matchAll(
-      /<g data-component="U1" data-unit="([A-D])"[^>]*>([\s\S]*?)(?=<g data-component=|<\/svg>)/gu,
-    ),
-  ];
-  assert.deepEqual(
-    bodies.map(([, unit]) => unit),
-    ['A', 'B', 'C', 'D'],
-  );
-  for (const [, unit, body] of bodies) {
-    const outline =
-      /<path d="M[\d.]+ ([\d.]+) H([\d.]+) A([\d.]+) \3 0 0 1 \2 ([\d.]+) H[\d.]+ Z"/u.exec(body);
-    const bubble = [
-      ...body.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="white"\/>/gu),
-    ].filter(([, , , radius]) => Number(radius) > 3);
-    assert.ok(outline, `unit ${unit} has an arc-front candidate body`);
-    assert.equal(
-      bubble.length,
-      1,
-      `unit ${unit} has one negation circle separate from terminal rings`,
-    );
-    const [top, arcX, arcRadius, bottom] = outline.slice(1).map(Number);
-    const [x, y, radius] = bubble[0].slice(1).map(Number);
-    assert.equal(bottom - top, 2 * arcRadius);
-    assert.equal(y, (top + bottom) / 2);
-    assert.equal(x - radius, arcX + arcRadius);
-    const lead = new RegExp(
-      `<g data-pin="${units[unit].Y}"[^>]*><line x1="([\\d.]+)" y1="([\\d.]+)" x2="([\\d.]+)" y2="([\\d.]+)"`,
-      'u',
-    ).exec(body);
-    assert.ok(lead, `unit ${unit} has a lead at the physical output pin`);
-    const [inner, innerY, outer, outerY] = lead.slice(1).map(Number);
-    assert.equal(inner, x + radius);
-    assert.ok(outer > inner);
-    assert.equal(innerY, y);
-    assert.equal(outerY, y);
-    assert.equal([...body.matchAll(/data-pin=/gu)].length, 3);
+  assert.equal([...svg.matchAll(/<circle data-pin=/g)].length, 14);
+  for (const [unit, net] of Object.entries({ A: 'Y1', B: 'Y2', C: 'Y3', D: 'OUT' })) {
+    const pin = units[unit].Y;
+    assertVisiblePin(svg, pin, net);
+    assert.equal(report.components[0].package_units[unit].Y, pin);
   }
   const { symbol_origin, audit_records } = report.components[0];
   assert.equal(symbol_origin.audit, 'not-registered');
@@ -298,7 +252,7 @@ test('T08 node-zero legend follows the visible shared power unit, not the reques
 
 test('T08 engineering hide requires an explicitly separate rendered power unit', () => {
   const result = renderPreview(fixture(), 'hide', 'separate', 'show', 'engineering_schematic');
-  assert.match(result.svg, /data-component="U1" data-package-power="separate"/);
+
   assertVisiblePin(result.svg, '7', 'GND');
   assertVisiblePin(result.svg, '14', 'VCC');
   assert.equal(result.report.components[0].power_presentation.display.supply_pins, 'hide');
@@ -359,11 +313,17 @@ for (const [name, mutate] of [
   });
 }
 
-test('T08 fixture remains outside mechanical render and SPICE models', () => {
+test('T08 canvas sources preserve the numbered chip while strict glyph and SPICE models stay blocked', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    if (backend !== 'svg')
-      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    const result = renderSchematic(ir, { backend });
+    assert.equal(result.report.layout, 'editor-canvas');
+    assert.equal(result.report.source_execution, 'not-executed');
+    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+    if (backend !== 'svg') {
+      assert.ok(result.source.includes(ir.components[0].value));
+      assert.equal(result.svg, renderSchematic(ir, { backend: 'svg' }).svg);
+    }
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });

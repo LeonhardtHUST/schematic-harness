@@ -1,6 +1,6 @@
 import { has } from '../core/data.js';
 import { resolvePower } from '../core/policies.js';
-import { text, xml } from './escape.js';
+import { text } from './escape.js';
 
 // TI SN74HC00, Table 5-1, package N (PDIP-14). Do not use an IR-provided
 // role-to-pin mapping unless it agrees with this specific package.
@@ -78,57 +78,4 @@ export function prepareQuadNand(component, ir, powerPresentation) {
     power_presentation,
     supply_pins_rendered: supply_pins === 'show' || engineering,
   };
-}
-
-function pinSvg(pin, net, x, y, from, tx, alignment, physicalLabel) {
-  return `<g data-pin="${pin}" data-net="${xml(net)}"><line x1="${from}" y1="${y}" x2="${x}" y2="${y}"/><circle cx="${x}" cy="${y}" r="3" fill="white"/><text x="${tx}" y="${y + 4}" text-anchor="${alignment}" fill="#253447" stroke="none" font-size="13">${xml(net)}</text><text x="${(x + from) / 2}" y="${y - 5}" text-anchor="middle" fill="#526174" stroke="none" font-size="11">${physicalLabel}</text></g>`;
-}
-
-export function quadNandSvgRows(row) {
-  const id = xml(row.component.id);
-  const group = (attributes, children) =>
-    `<g data-component="${id}" ${attributes} fill="none" stroke="#253447" stroke-width="2">${children}</g>`;
-  const caption = (x, y, value) =>
-    `<text x="${x}" y="${y}" fill="#253447" stroke="none" font-size="13">${value}</text>`;
-  const power = (mode, y) => {
-    const { power_unit_connections: nets } = row;
-    return group(
-      `data-package-power="${mode}"`,
-      `<rect x="290" y="${y - 26}" width="120" height="52" fill="white"/>` +
-        caption(302, y - 8, `${id} shared supply`) +
-        pinSvg('14', nets['14'], 200, y, 290, 190, 'end', '14 VCC') +
-        pinSvg('7', nets['7'], 500, y, 410, 510, 'start', '7 GND'),
-    );
-  };
-  const { shared_power_unit, hidden_power_annotation } = row.power_presentation.display;
-  const rows = Object.entries(UNITS).map(([unit, pins]) => (y) => {
-    const input = (role, dy) =>
-      pinSvg(
-        pins[role],
-        row.terminals[pins[role]],
-        200,
-        y + dy,
-        290,
-        190,
-        'end',
-        `${pins[role]} ${role}`,
-      );
-    return group(
-      `data-unit="${unit}"`,
-      `<path d="M290 ${y - 30} H345 A30 30 0 0 1 345 ${y + 30} H290 Z" fill="white"/>` +
-        `<circle cx="381" cy="${y}" r="6" fill="white"/>` +
-        caption(427, y - 28, `${id}.${unit} SN74HC00N`) +
-        input('A', -14) +
-        input('B', 14) +
-        pinSvg(pins.Y, row.terminals[pins.Y], 500, y, 387, 510, 'start', `${pins.Y} Y`),
-    );
-  });
-  if (row.supply_pins_rendered) {
-    const powerRow = (y) => power(shared_power_unit, y);
-    if (shared_power_unit === 'inline') rows.unshift(powerRow);
-    else rows.push(powerRow);
-  } else if (hidden_power_annotation === 'show') {
-    rows.push((y) => caption(270, y, `${id}: Supply pins hidden (connections retained in IR)`));
-  }
-  return rows;
 }

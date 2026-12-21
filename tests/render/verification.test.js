@@ -56,5 +56,6 @@ test('non-strict output keeps the candidate warning and never upgrades notes to 
         audit_records.length && symbol_origin.audit === 'pending-per-symbol',
     ),
   );
-  assert.match(result.svg, /not standards certification|Limited candidate symbols/u);
+  assert.match(result.svg, /symbols pending verification/u);
+  assert.match(result.warnings.join(' '), /Limited candidate symbols/u);
 });

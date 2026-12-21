@@ -9,6 +9,7 @@ const fixture = () =>
     readFileSync(new URL('../fixtures/rlc-series-parallel.ir.json', import.meta.url), 'utf8'),
   );
 
+const powerPresentation = { user_settings: { ground_references: 'show' } };
 test('a simulator reference uses a text-only legend, without asserting physical earthing', () => {
   const ir = fixture();
   // Keep a net named GND, but explicitly designate a different reference.
@@ -16,13 +17,16 @@ test('a simulator reference uses a text-only legend, without asserting physical 
   ir.nets.VOUT.spice_ground = true;
   const before = structuredClone(ir);
   const netlist = exportSpice(ir);
-  const preview = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const automatic = renderSchematic(ir, { backend: 'svg' });
+  assert.equal(automatic.report.reference_ground, 'Reference ground (SPICE node 0): VOUT');
+  assert.doesNotMatch(automatic.svg, /data-reference-ground/);
+  const preview = renderSchematic(ir, { backend: 'svg', preset: 'default', powerPresentation });
   const marker = /<g data-reference-ground="([^"]*)">([^]*?)<\/g>/u.exec(preview.svg);
   assert.ok(marker, 'SVG carries a reference legend');
   assert.equal(marker[1], 'Reference ground (SPICE node 0): VOUT');
   assert.match(marker[2], /^<text\b[^>]*>Reference ground \(SPICE node 0\): VOUT<\/text>$/u);
   for (const backend of ['circuitikz', 'schemdraw']) {
-    const result = renderSchematic(ir, { backend, preset: 'default' });
+    const result = renderSchematic(ir, { backend, preset: 'default', powerPresentation });
     assert.equal(result.svg, preview.svg);
     assert.match(result.source, /Reference ground \(SPICE node 0\): VOUT/u);
   }
@@ -36,7 +40,7 @@ test('a simulator reference uses a text-only legend, without asserting physical 
 test('a net named GND without a simulator reference has no reference legend', () => {
   const ir = fixture();
   delete ir.nets.GND.spice_ground;
-  const result = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const result = renderSchematic(ir, { backend: 'svg', preset: 'default', powerPresentation });
   assert.doesNotMatch(result.svg, /data-reference-ground/u);
   assert.match(result.svg, />GND<\/text>/u);
 });
@@ -50,7 +54,7 @@ test('earth and return names do not merge or select node zero across outputs', (
   assert.throws(() => exportSpice(ir), /require exactly one explicit SPICE reference ground/u);
   const names = ['PE', 'FE', 'GND'];
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    const result = renderSchematic(ir, { backend });
+    const result = renderSchematic(ir, { backend, powerPresentation });
     assert.doesNotMatch(result.svg, /data-reference-ground/u);
     for (const [i, id] of ['V1', 'L1', 'C1'].entries())
       assert.equal(result.report.components.find((row) => row.id === id)?.terminals['2'], names[i]);
@@ -65,7 +69,7 @@ test('earth and return names do not merge or select node zero across outputs', (
   assert.match(netlist, /^L1 0 FE 10m$/mu);
   assert.match(netlist, /^C1 0 GND 100n$/mu);
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    const result = renderSchematic(ir, { backend });
+    const result = renderSchematic(ir, { backend, powerPresentation });
     assert.match(result.svg, /data-reference-ground="Reference ground \(SPICE node 0\): VOUT"/u);
     assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
   }
@@ -74,7 +78,7 @@ test('earth and return names do not merge or select node zero across outputs', (
 test('two explicit reference grounds keep the legend out and warn instead', () => {
   const ir = fixture();
   ir.nets.VOUT = { ...ir.nets.VOUT, spice_ground: true };
-  const result = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const result = renderSchematic(ir, { backend: 'svg', preset: 'default', powerPresentation });
   assert.equal(/data-reference-ground/u.test(result.svg), false);
   assert.ok(
     result.warnings.some((warning) => /Multiple explicit reference grounds/u.test(warning)),
@@ -95,12 +99,12 @@ test('all backends reject an overlong composite reference legend instead of abbr
     const before = structuredClone(ir);
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
       if (!suffix) {
-        const result = renderSchematic(ir, { backend });
+        const result = renderSchematic(ir, { backend, powerPresentation });
         assert.ok(result.svg.includes(`data-reference-ground="${prefix}${net}"`));
         assert.ok(result.svg.includes(`>${prefix}${net}</text>`));
         if (result.source) assert.ok(result.source.includes(prefix + net));
       } else {
-        assert.throws(() => renderSchematic(ir, { backend }), {
+        assert.throws(() => renderSchematic(ir, { backend, powerPresentation }), {
           code: 'RENDER_UNSUPPORTED',
           message: /SPICE node 0 legend.*maximum 500/u,
         });

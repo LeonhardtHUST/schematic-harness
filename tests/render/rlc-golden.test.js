@@ -20,7 +20,7 @@ const COMPONENTS = [
     pin1: 'VIN',
     pin2: 'GND',
     spice_value: 'DC 10',
-    label: 'DC 10',
+    label: '10 V',
   },
   {
     id: 'R1',
@@ -54,20 +54,10 @@ const GROUND_LEGEND = 'Reference ground (SPICE node 0): ';
 function legends(result) {
   const pattern =
     result.format === 'tex'
-      ? /^\\node\[anchor=west\] at \(0,(-?[\d.]+)\) \{Reference ground \(SPICE node 0\): ([^{}]*)\};$/gm
-      : /^ {4}drawing \+= elm\.Label\(\)\.at\(\(0, (-?[\d.]+)\)\)\.label\("Reference ground \(SPICE node 0\): ([^"]*)", loc='right'\)$/gm;
-  return [...result.source.matchAll(pattern)].map((match) => ({
-    y: Number(match[1]),
-    net: match[2],
-  }));
+      ? /^\\node\[.*?\] at \([^,]+,(-?[\d.]+)bp\) \{Reference ground \(SPICE node 0\): ([^{}]*)\};$/gm
+      : /^label\([^,]+, (-?[\d.]+), "Reference ground \(SPICE node 0\): ([^"]*)", /gm;
+  return [...result.source.matchAll(pattern)].map(([, y, net]) => ({ y: Number(y), net }));
 }
-const TEX_PRIMITIVES = { V1: 'V', R1: 'R', L1: 'L', C1: 'C' };
-const PY_PRIMITIVES = {
-  V1: 'SourceV',
-  R1: 'ResistorIEC',
-  L1: 'Inductor',
-  C1: 'Capacitor',
-};
 const EXPECTED_SPICE = [
   '* dsh-schematic generated from verified IR; models limited to R/C/L/V/I',
   'V1 VIN 0 DC 10',
@@ -96,12 +86,60 @@ function parseSpice(netlist) {
 /** Extract the per-component SVG groups emitted by the built-in renderer. */
 function componentGroups(svg) {
   const pattern =
-    /<g data-component="([^"]+)" data-net-1="([^"]+)" data-net-2="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g;
-  const groups = new Map();
-  for (const match of svg.matchAll(pattern)) {
-    groups.set(match[1], { net1: match[2], net2: match[3], content: match[4] });
+    /<g\b[^>]*data-component="([^"]+)"[^>]*transform="translate\(([-.\d]+) ([-.\d]+)\) rotate\((\d+)\)"[^>]*>([\s\S]*?)<\/g>/g;
+  return new Map(
+    [...svg.matchAll(pattern)].map(([, id, x, y, angle, content]) => [
+      id,
+      { x: Number(x), y: Number(y), angle: Number(angle), content },
+    ]),
+  );
+}
+
+const paths = ({ content }) =>
+  [...content.matchAll(/<path d="M([^"]+)"/g)].map(([, path]) =>
+    path.split('L').map((point) => point.split(' ').map(Number)),
+  );
+const wires = (svg) =>
+  [...svg.matchAll(/<g fill="none" stroke="#08796b"><path d="M([^"]+)"/g)].map(([, path]) =>
+    path.split('L').map((point) => point.split(' ').map(Number)),
+  );
+
+// Recover conductivity from the two ends of each drawn trace. Interior
+// crossings never connect traces, even where the polylines visually intersect.
+function checkPinGroups(svg) {
+  const groups = componentGroups(svg);
+  const neighbours = new Map();
+  for (const trace of wires(svg)) {
+    for (const [a, b] of [
+      [trace[0], trace.at(-1)],
+      [trace.at(-1), trace[0]],
+    ]) {
+      const key = a.join(',');
+      if (!neighbours.has(key)) neighbours.set(key, new Set());
+      neighbours.get(key).add(b.join(','));
+    }
   }
-  return groups;
+  const roots = new Map();
+  for (const { id, pin1, pin2 } of COMPONENTS) {
+    const { x, y, angle, content } = groups.get(id);
+    const c = Math.round(Math.cos((angle * Math.PI) / 180)),
+      s = Math.round(Math.sin((angle * Math.PI) / 180));
+    const pads = [...content.matchAll(/<circle\b[^>]*cx="(-?60)" cy="0"/g)].map(([, v]) =>
+      Number(v),
+    );
+    assert.deepEqual(pads, [-60, 60]);
+    for (const [i, net] of [pin1, pin2].entries()) {
+      const key = [x + c * pads[i], y + s * pads[i]].join(',');
+      assert.ok(neighbours.has(key), id + ' terminal ' + (i + 1) + ' is open');
+      const reachable = new Set([key]);
+      for (const point of reachable) for (const next of neighbours.get(point)) reachable.add(next);
+      if (!roots.has(net)) roots.set(net, reachable);
+      assert.deepEqual(roots.get(net), reachable, id + ' belongs to ' + net);
+    }
+  }
+  assert.equal(roots.size, NET_COUNT);
+  const all = [...roots.values()].flatMap((set) => [...set]);
+  assert.equal(new Set(all).size, all.length, 'distinct networks have no shared trace endpoints');
 }
 
 test('golden fixture is a born-digital series-R parallel-L/C circuit with one source', () => {
@@ -191,189 +229,151 @@ test('built-in SVG is self-contained and carries the golden terminals and labels
   assert.doesNotMatch(svg, /<image\b/i);
   assert.doesNotMatch(svg, /\bhref=/i);
   assert.doesNotMatch(svg, /\bxlink:/i);
-  assert.doesNotMatch(svg, /url\(/i);
-
+  assert.doesNotMatch(svg, /url\((?!data:font\/woff2;base64,)/i);
+  assert.equal(result.report.layout, 'editor-canvas');
+  assert.equal(svg, renderSchematic(clone(), { backend: 'svg', layout: {} }).svg);
   const groups = componentGroups(svg);
   assert.deepEqual(
     [...groups.keys()],
-    COMPONENTS.map((component) => component.id),
+    COMPONENTS.map((c) => c.id),
   );
-  for (const expected of COMPONENTS) {
-    const group = groups.get(expected.id);
-    assert.equal(group.net1, expected.pin1);
-    assert.equal(group.net2, expected.pin2);
-    assert.match(group.content, new RegExp(`>${expected.id}</text>`));
-    assert.match(group.content, new RegExp(`>${expected.label}</text>`));
-    // Left/right terminal labels are anchored at their own x positions, so a
-    // swapped label on another row cannot satisfy these assertions.
-    const leftLabels = [...group.content.matchAll(/<text x="190"[^>]*>([^<]*)<\/text>/g)].map(
-      (match) => match[1],
-    );
-    const rightLabels = [...group.content.matchAll(/<text x="510"[^>]*>([^<]*)<\/text>/g)].map(
-      (match) => match[1],
-    );
-    assert.deepEqual(leftLabels, [expected.pin1], `${expected.id}: left label at x=190`);
-    assert.deepEqual(rightLabels, [expected.pin2], `${expected.id}: right label at x=510`);
+  for (const { id, pin1, pin2, label } of COMPONENTS) {
+    assert.deepEqual(result.report.components.find((c) => c.id === id).terminals, {
+      1: pin1,
+      2: pin2,
+    });
+    assert.ok(svg.includes('>' + id + '</text>') && svg.includes('>' + label + '</text>'));
   }
-
-  // Only assert the primitives the built-in renderer actually draws.
-  assert.match(groups.get('V1').content, /<circle\b[^>]*r="32"/);
-  assert.match(groups.get('R1').content, /<rect\b/);
-  // S00583's reference body is a sequence of half-circles, not a core line.
-  // Read all four arcs and both stubs, not merely the presence of one arc.
-  const coil = groups.get('L1').content;
-  const paths = [...coil.matchAll(/<path d="([^"]+)"/gu)].map((match) => match[1]);
-  assert.equal(paths.length, 1);
-  const [start, ...arcs] = paths[0].split(' a');
-  const [, x, y] = /^M(\d+) (\d+)$/u.exec(start).map(Number);
-  assert.equal(x, 290);
-  const arcParameters = arcs.map((arc) => arc.split(' ').map(Number));
+  checkPinGroups(svg);
+  assert.match(groups.get('V1').content, /<circle\b[^>]*r="20"/);
+  const [coil, ...leads] = paths(groups.get('L1'));
   assert.deepEqual(
-    arcParameters,
-    Array.from({ length: 4 }, () => [15, 15, 0, 0, 1, 30, 0]),
-  );
-  const coilEnd = x + arcParameters.reduce((sum, [, , , , , dx]) => sum + dx, 0);
-  const leads = [...coil.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"/gu)].map(
-    (match) => match.slice(1).map(Number),
+    coil.filter(([, y]) => y === -9),
+    [
+      [-21, -9],
+      [-7, -9],
+      [7, -9],
+      [21, -9],
+    ],
   );
   assert.deepEqual(leads, [
-    [200, y, x, y],
-    [coilEnd, y, 500, y],
-  ]);
-  const lineTags = groups.get('C1').content.matchAll(/<line x1="([\d.]+)"[^>]*x2="([\d.]+)"/g);
-  const capacitorLines = [...lineTags].map((match) => ({
-    x1: Number(match[1]),
-    x2: Number(match[2]),
-  }));
-  const plates = capacitorLines.filter(({ x1, x2 }) => x1 === x2);
-  assert.equal(capacitorLines.length, 4, 'capacitor has two leads and two plates');
-  assert.equal(plates.length, 2, 'capacitor plates are vertical lines');
-  assert.notEqual(plates[0].x1, plates[1].x1);
-});
-
-test('candidate resistor audit binds SVG body, leads and terminal axes without strict approval', () => {
-  const { svg, report } = renderSchematic(clone(), { backend: 'svg', preset: 'default' });
-  const { net1, net2, content } = componentGroups(svg).get('R1');
-  assert.deepEqual([net1, net2], ['VIN', 'VOUT']);
-  assert.match(content, /<rect x="290" y="272" width="120" height="24" fill="white"\/>/);
-  assert.deepEqual(
-    [...content.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"[^>]*>/g)].map((match) =>
-      match.slice(1).map(Number),
-    ),
     [
-      [200, 284, 290, 284],
-      [410, 284, 500, 284],
+      [-28, 0],
+      [-60, 0],
+    ],
+    [
+      [28, 0],
+      [60, 0],
+    ],
+  ]);
+  assert.deepEqual(
+    paths(groups.get('C1')).filter(([[x], [u]]) => x === u),
+    [
+      [
+        [-5, -15],
+        [-5, 15],
+      ],
+      [
+        [5, 15],
+        [5, -15],
+      ],
     ],
   );
-  assert.deepEqual(
-    [...content.matchAll(/<circle\b[^>]*>/gu)].map(([tag]) => tag),
+});
+
+test('resistor leads touch the selected body and candidates do not claim standards approval', () => {
+  const ir = clone();
+  for (const [options, system] of [
+    [{ preset: 'default' }, 'GB/T'],
     [
-      '<circle cx="200" cy="284" r="4" fill="white"/>',
-      '<circle cx="500" cy="284" r="4" fill="white"/>',
+      {
+        preset: 'custom',
+        category_overrides: { passive: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+      },
+      'IEC',
     ],
-  );
-  assert.doesNotMatch(content, /<path\b|marker-(start|mid|end)=/);
-  assert.equal(
-    report.components.find(({ id }) => id === 'R1').symbol_origin.audit,
-    'pending-per-symbol',
-  );
-  assert.equal(report.claim_strict_compliance, false);
-  for (const preset of ['gbt-strict', 'iec-standard']) {
-    assert.throws(() => renderSchematic(clone(), { backend: 'svg', preset }), {
-      code: 'SYMBOL_UNVERIFIED',
-    });
+    [{ preset: 'ieee-classic' }, 'IEEE'],
+  ]) {
+    const result = renderSchematic(ir, { backend: 'svg', ...options });
+    const [body, left, right] = paths(componentGroups(result.svg).get('R1'));
+    assert.deepEqual(left, [
+      [-28, 0],
+      [-60, 0],
+    ]);
+    assert.deepEqual(right, [
+      [28, 0],
+      [60, 0],
+    ]);
+    if (system === 'IEEE') {
+      assert.deepEqual(body[0], left[0]);
+      assert.deepEqual(body.at(-1), right[0]);
+      assert.ok(body.some(([, y]) => y > 0) && body.some(([, y]) => y < 0));
+    } else
+      assert.deepEqual(body, [
+        [-28, -10],
+        [28, -10],
+        [28, 10],
+        [-28, 10],
+        [-28, -10],
+      ]);
+    for (const { symbol_origin: origin } of result.report.components.filter((c) =>
+      c.type.startsWith('passive.'),
+    )) {
+      assert.equal(origin.system, system);
+      assert.equal(origin.audit, 'pending-per-symbol');
+      assert.equal(origin.symbol_identifier, undefined);
+      if (system === 'IEC') assert.equal(origin.standard, 'IEC 60617:2026 DB');
+    }
+    assert.equal(result.report.claim_strict_compliance, false);
+    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
   }
 });
 
-test('GB/T voltage source preview draws an axial diameter without changing terminal polarity', () => {
-  const ir = clone();
-  const before = structuredClone(ir);
-  const fingerprint = topologyFingerprint(ir);
-  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
-  const ieee = renderSchematic(ir, { backend: 'svg', preset: 'ieee-classic' });
-  const readSource = (result) => {
-    const { net1, net2, content } = componentGroups(result.svg).get('V1');
-    assert.deepEqual([net1, net2], ['VIN', 'GND']);
-    const [, cx, cy, r] = /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/u.exec(content);
-    const lines = [...content.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"/gu)].map(
-      (match) => match.slice(1).map(Number),
-    );
-    return { x: Number(cx), y: Number(cy), radius: Number(r), lines };
-  };
-  const { x, y, radius, lines } = readSource(gbt);
-  assert.equal(radius, 32);
-  assert.deepEqual(lines, [
-    [200, y, 500, y], // Coaxial lead–diameter–lead, continuous through the circle.
-    [x - 18, y - 21, x - 18, y - 7],
-    [x - 25, y - 14, x - 11, y - 14], // Positive sign above the axis on the pin 1 side.
-    [x + 12, y - 14, x + 26, y - 14], // Negative sign above the axis on the pin 2 side.
-  ]);
-  assert.ok(
-    lines
-      .slice(1)
-      .every(
-        ([x1, y1, x2, y2]) =>
-          Math.hypot(x1 - x, y1 - y) < radius && Math.hypot(x2 - x, y2 - y) < radius,
-      ),
-  );
-  const classic = readSource(ieee);
-  assert.deepEqual(classic.lines.slice(0, 2), [
-    [200, classic.y, classic.x - classic.radius, classic.y],
-    [classic.x + classic.radius, classic.y, 500, classic.y],
-  ]);
-  const source = gbt.report.components.find(({ id }) => id === 'V1');
-  assert.equal(source.symbol_origin.standard, 'GB/T 4728.2-2018');
-  assert.equal(source.symbol_origin.selected_standard, 'GB/T 4728.6-2022');
-  assert.equal(source.symbol_origin.symbol_identifier, 'S00206');
-  assert.equal(source.symbol_origin.audit, 'pending-per-symbol');
-  assert.equal(gbt.report.claim_strict_compliance, false);
-  assert.equal(
-    ieee.report.components.find(({ id }) => id === 'V1').symbol_origin.symbol_identifier,
-    undefined,
-  );
-  assert.deepEqual(source.terminals, { 1: 'VIN', 2: 'GND' });
-  assert.equal(gbt.report.topology_fingerprint, fingerprint);
-  assert.equal(ieee.report.topology_fingerprint, fingerprint);
-  assert.deepEqual(ir, before);
-  assert.equal(exportSpice(ir), EXPECTED_SPICE);
-});
-
-test('non-strict IEC voltage preview discloses its older snapshot without claiming a mechanical glyph', () => {
-  const ir = clone();
-  const before = structuredClone(ir);
-  const options = {
-    preset: 'custom',
-    category_overrides: { energy: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
-  };
-  const preview = renderSchematic(ir, { ...options, backend: 'svg' });
-  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
-  const candidate = (result) => componentGroups(result.svg).get('V1');
-  const source = (result) => result.report.components.find(({ id }) => id === 'V1');
-  assert.deepEqual(candidate(preview), candidate(gbt));
-  assert.deepEqual(source(preview).terminals, { 1: 'VIN', 2: 'GND' });
-  assert.equal(source(preview).symbol_origin.system, 'IEC');
-  assert.equal(source(preview).symbol_origin.selected_standard, 'IEC 60617:2026 DB');
-  assert.equal(source(preview).symbol_origin.standard, 'IEC 60617:2025-06-03 snapshot');
-  assert.equal(source(preview).symbol_origin.symbol_identifier, 'S00206');
-  assert.equal(source(preview).symbol_origin.audit, 'pending-per-symbol');
-  assert.equal(preview.report.claim_strict_compliance, false);
-  assert.match(
-    preview.warnings.join('\n'),
-    /S00206 from the IEC 60617:2025-06-03 snapshot; the selected IEC 60617:2026 DB and polarity annotation have not been verified/,
-  );
-  assert.equal(preview.report.topology_fingerprint, topologyFingerprint(ir));
-  for (const backend of ['circuitikz', 'schemdraw']) {
-    const mechanical = renderSchematic(ir, { ...options, backend });
-    assert.equal(mechanical.report.source_execution, 'not-executed');
-    assert.equal(source(mechanical).symbol_origin.symbol_identifier, undefined);
-    assert.equal(source(mechanical).symbol_origin.selected_standard, undefined);
-    assert.deepEqual(source(mechanical).terminals, source(preview).terminals);
+test('voltage polarity stays with terminal 1 after reordering the input', () => {
+  for (const moved of [false, true]) {
+    const ir = clone();
+    if (moved) ir.components.push(ir.components.shift());
+    const before = structuredClone(ir);
+    for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
+      const result = renderSchematic(ir, {
+        backend,
+        preset: 'custom',
+        category_overrides: { energy: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+      });
+      const source = componentGroups(result.svg).get('V1');
+      const marks = paths(source);
+      assert.deepEqual(marks.slice(2, 5), [
+        [
+          [-14, 0],
+          [-4, 0],
+        ],
+        [
+          [-9, -5],
+          [-9, 5],
+        ],
+        source.angle % 180 === 0
+          ? [
+              [4, 0],
+              [14, 0],
+            ]
+          : [
+              [9, -5],
+              [9, 5],
+            ],
+      ]);
+      checkPinGroups(result.svg);
+      const row = result.report.components.find((c) => c.id === 'V1');
+      assert.equal(row.symbol_origin.system, 'IEC');
+      assert.equal(row.symbol_origin.standard, 'IEC 60617:2026 DB');
+      assert.equal(row.symbol_origin.symbol_identifier, undefined);
+      assert.equal(row.symbol_origin.audit, 'pending-per-symbol');
+      assert.deepEqual(row.terminals, { 1: 'VIN', 2: 'GND' });
+      assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+      assert.equal(result.report.source_execution, 'not-executed');
+    }
+    assert.deepEqual(ir, before);
+    assert.equal(exportSpice(ir), exportSpice(before));
   }
-  for (const preset of ['iec-standard', 'gbt-strict']) {
-    assert.throws(() => renderSchematic(ir, { preset }), { code: 'SYMBOL_UNVERIFIED' });
-  }
-  assert.deepEqual(ir, before);
-  assert.equal(exportSpice(ir), EXPECTED_SPICE);
 });
 
 test('a voltage-source style must not be reported unless it is implemented', () => {
@@ -408,47 +408,6 @@ test('a voltage-source style must not be reported unless it is implemented', () 
       },
     );
   }
-  assert.deepEqual(ir, before);
-  assert.equal(exportSpice(ir), EXPECTED_SPICE);
-});
-
-test('passive reports disclose only the applicable built-in references', () => {
-  const ir = clone();
-  const before = structuredClone(ir);
-  const options = {
-    preset: 'custom',
-    category_overrides: { passive: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
-  };
-  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
-  const iec = renderSchematic(ir, { ...options, backend: 'svg' });
-  const ieee = renderSchematic(ir, { backend: 'svg', preset: 'ieee-classic' });
-  const byId = (result, id) => result.report.components.find((row) => row.id === id);
-  for (const [id, symbol_identifier] of [
-    ['R1', 'S00555'],
-    ['C1', 'S00567'],
-    ['L1', 'S00583'],
-  ]) {
-    const candidate = byId(iec, id);
-    assert.equal(candidate.symbol_origin.standard, 'IEC 60617:2025-06-03 snapshot');
-    assert.equal(candidate.symbol_origin.selected_standard, 'IEC 60617:2026 DB');
-    assert.equal(candidate.symbol_origin.symbol_identifier, symbol_identifier);
-    assert.equal(candidate.symbol_origin.audit, 'pending-per-symbol');
-    assert.equal(byId(gbt, id).symbol_origin.standard, 'GB/T 4728.4-2018');
-    assert.equal(byId(gbt, id).symbol_origin.selected_standard, undefined);
-    assert.equal(byId(gbt, id).symbol_origin.symbol_identifier, symbol_identifier);
-    assert.equal(byId(ieee, id).symbol_origin.symbol_identifier, undefined);
-    assert.deepEqual(componentGroups(iec.svg).get(id), componentGroups(gbt.svg).get(id));
-    for (const backend of ['circuitikz', 'schemdraw']) {
-      const source = renderSchematic(ir, { ...options, backend });
-      const row = byId(source, id);
-      assert.equal(row.symbol_origin.symbol_identifier, undefined);
-      assert.equal(row.symbol_origin.standard, 'IEC 60617:2026 DB');
-      assert.equal(source.report.source_execution, 'not-executed');
-      assert.deepEqual(row.terminals, candidate.terminals);
-    }
-  }
-  assert.equal(iec.report.claim_strict_compliance, false);
-  assert.equal(iec.report.topology_fingerprint, topologyFingerprint(ir));
   assert.deepEqual(ir, before);
   assert.equal(exportSpice(ir), EXPECTED_SPICE);
 });
@@ -532,148 +491,48 @@ test('passive style overrides cannot mislabel the family-selected geometry', () 
   assert.equal(exportSpice(ir), EXPECTED_SPICE);
 });
 
-test('CircuiTikZ voltage polarity uses coordinates on the same row, not bipole path positions', () => {
-  for (const moved of [false, true]) {
-    const ir = clone();
-    if (moved) ir.components.push(ir.components.shift());
-    const before = structuredClone(ir);
-    const expectedSpice = exportSpice(ir);
-    const result = renderSchematic(ir, { backend: 'circuitikz' });
-    const y = moved ? -3 * 2.4 : 0;
-    assert.deepEqual(
-      result.source.split('\n').filter((line) => /\{\$[+-]\$\}/u.test(line)),
-      [
-        `\\node[below,font=\\small] at (1,${y}) {$+$};`,
-        `\\node[below,font=\\small] at (3,${y}) {$-$};`,
-      ],
+test('both source formats keep all wire vertices and separate labels at canvas positions', () => {
+  const preview = renderSchematic(clone(), { backend: 'svg' }).svg;
+  const [left, top] = /viewBox="([^"]+)"/.exec(preview)[1].split(' ').map(Number);
+  const expected = wires(preview).map((path) => path.map(([x, y]) => [x - left, y - top]));
+  assert.ok(expected.length >= 5);
+  for (const backend of ['circuitikz', 'schemdraw']) {
+    const { format, source, svg, report } = renderSchematic(clone(), { backend });
+    assert.equal(svg, preview);
+    assert.equal(format, backend === 'circuitikz' ? 'tex' : 'py');
+    assert.equal(report.source_execution, 'not-executed');
+    assert.equal(report.claim_strict_compliance, false);
+    assert.match(source, /JetBrains Maple Mono/);
+    assert.doesNotMatch(
+      source,
+      /<svg|\\write18|pdflatex|dvisvgm|child_process|subprocess|os\.system|\bexec\(/,
     );
-    assert.doesNotMatch(result.source, /node\[pos=/u);
-    assert.deepEqual(result.report.components.find(({ id }) => id === 'V1').terminals, {
-      1: 'VIN',
-      2: 'GND',
-    });
-    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
-    assert.equal(result.report.source_execution, 'not-executed');
-    assert.deepEqual(ir, before);
-    assert.equal(exportSpice(ir), expectedSpice);
-  }
-});
-
-test('both mechanical sources keep the golden terminal labels and are not executed', () => {
-  const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
-  assert.equal(tex.format, 'tex');
-  assert.match(tex.source, /JetBrains Maple Mono/);
-  assert.equal(tex.report.source_execution, 'not-executed');
-  assert.equal(tex.report.claim_strict_compliance, false);
-  assert.doesNotMatch(tex.source, /<svg|Ω/);
-  assert.ok(tex.source.includes('l={R1},a={100 \\ensuremath{\\Omega}'));
-  assert.match(tex.source, /\\begin\{circuitikz\}/);
-  assert.doesNotMatch(tex.source, /\\write18|pdflatex|dvisvgm|child_process/);
-  const texRows = tex.source
-    .split('\n')
-    .filter((line) => line.startsWith('\\draw['))
-    .map((line) => {
-      const match =
-        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{([^}]*)\},a=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
-          line,
-        );
-      assert.ok(match, `unexpected TeX draw line: ${line}`);
-      return {
-        style: match[1],
-        y: Number(match[2]),
-        left: match[3],
-        primitive: match[4],
-        ref: match[5],
-        caption: match[6],
-        right: match[7],
-      };
-    });
-  assert.equal(texRows.length, COMPONENTS.length);
-  for (const [index, expected] of COMPONENTS.entries()) {
-    assert.deepEqual(
-      {
-        left: texRows[index].left,
-        primitive: texRows[index].primitive,
-        ref: texRows[index].ref,
-        caption: texRows[index].caption,
-        right: texRows[index].right,
-      },
-      {
-        left: expected.pin1,
-        primitive: TEX_PRIMITIVES[expected.id],
-        ref: expected.id,
-        caption: `${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
-        right: expected.pin2,
-      },
-      `TeX row ${index} for ${expected.id}`,
-    );
-  }
-
-  const py = renderSchematic(clone(), { backend: 'schemdraw', preset: 'default' });
-  assert.equal(py.format, 'py');
-  assert.match(py.source, /JetBrains Maple Mono/);
-  assert.equal(py.report.source_execution, 'not-executed');
-  assert.equal(py.report.claim_strict_compliance, false);
-  for (const result of [tex, py]) {
-    const voltageSource = result.report.components.find(({ id }) => id === 'V1');
-    assert.equal(voltageSource.symbol_origin.symbol_identifier, undefined);
-    assert.equal(voltageSource.symbol_origin.standard, 'GB/T 4728.6-2022');
-    assert.equal(voltageSource.symbol_origin.selected_standard, undefined);
-  }
-  assert.doesNotMatch(py.source, /<svg/);
-  assert.match(py.source, /^# /m);
-  assert.match(py.source, /import schemdraw/);
-  assert.doesNotMatch(py.source, /subprocess|os\.system|\.save\(|\bdraw\(|\bexec\(/);
-  assert.match(
-    py.source,
-    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False, margin=1\.6\) as drawing:$/m,
-  );
-  assert.match(py.source, /^# Execution requires an independent authorized runner/m);
-
-  const pyRows = py.source
-    .split('\n')
-    .filter(
-      (line) =>
-        line.startsWith('    drawing += ') &&
-        !/^ {4}drawing \+= elm\.Label\(\)\.at\(\(0, -?[\d.]+\)\)\.label\("Reference ground \(SPICE node 0\): GND", loc='right'\)$/.test(
-          line,
-        ),
-    );
-  assert.equal(pyRows.length, COMPONENTS.length * 3, 'schemdraw left/element/right triples');
-  for (const [index, expected] of COMPONENTS.entries()) {
-    const left =
-      /^ {4}drawing \+= elm\.Dot\(\)\.at\(\(0, -?[\d.]+\)\)\.label\("([^"]*)", loc='left'\)$/.exec(
-        pyRows[index * 3],
-      );
-    const middle =
-      /^ {4}drawing \+= elm\.([A-Za-z]+)\(\)\.at\(\(0, -?[\d.]+\)\)\.right\(\)\.length\(4\)(\.reverse\(\))?\.label\("([^"]*)", loc='top'\)\.label\("([^"]*)", loc='bottom'\)$/.exec(
-        pyRows[index * 3 + 1],
-      );
-    const right = /^ {4}drawing \+= elm\.Dot\(\)\.label\("([^"]*)", loc='right'\)$/.exec(
-      pyRows[index * 3 + 2],
-    );
-    assert.ok(left, `unexpected schemdraw left line: ${pyRows[index * 3]}`);
-    assert.ok(middle, `unexpected schemdraw element line: ${pyRows[index * 3 + 1]}`);
-    assert.ok(right, `unexpected schemdraw right line: ${pyRows[index * 3 + 2]}`);
-    assert.deepEqual(
-      {
-        left: left[1],
-        primitive: middle[1],
-        reversed: middle[2] === '.reverse()',
-        ref: middle[3],
-        caption: middle[4],
-        right: right[1],
-      },
-      {
-        left: expected.pin1,
-        primitive: PY_PRIMITIVES[expected.id],
-        reversed: expected.id === 'V1',
-        ref: expected.id,
-        caption: expected.label,
-        right: expected.pin2,
-      },
-      `schemdraw row ${index} for ${expected.id}`,
-    );
+    const drawn =
+      format === 'tex'
+        ? [...source.matchAll(/^\\path\[draw=ink08796b,fill=none,.*?\] (.*);$/gm)].map(([, body]) =>
+            [...body.matchAll(/\(([-.\d]+)bp,([-.\d]+)bp\)/g)].map(([, x, y]) => [
+              Number(x) / 0.75,
+              -Number(y) / 0.75,
+            ]),
+          )
+        : [...source.matchAll(/^fig\.poly\((\[\[.*?\]\]), .*color="#08796b"/gm)].map(([, body]) =>
+            JSON.parse(body).map(([x, y]) => [x, -y]),
+          );
+    assert.deepEqual(drawn, expected);
+    const captions = [
+      ...svg.matchAll(/<text\b[^>]* x="([-.\d]+)" y="([-.\d]+)"[^>]*>([^<]+)<\/text>/g),
+    ];
+    for (const value of [...COMPONENTS.flatMap((c) => [c.id, c.label]), 'VIN', 'GND', 'VOUT']) {
+      const entry = captions.find((m) => m[3] === value);
+      assert.ok(entry, value);
+      const x = Number(entry[1]) - left,
+        y = Number(entry[2]) - top;
+      const token =
+        format === 'tex'
+          ? ' at (' + x * 0.75 + 'bp,' + -y * 0.75 + 'bp) {' + value + '};'
+          : 'label(' + x + ', ' + y + ', "' + value + '", ';
+      assert.ok(source.includes(token), token);
+    }
   }
 });
 
@@ -731,17 +590,7 @@ for (const backend of ['circuitikz', 'schemdraw']) {
       assert.equal(result.report.topology_fingerprint, fingerprint);
       assert.equal(topologyFingerprint(ir), fingerprint);
       assert.deepEqual(ir, before);
-      assert.equal(
-        result.source
-          .split('\n')
-          .filter((line) =>
-            backend === 'circuitikz'
-              ? line.startsWith('\\draw[')
-              : line.startsWith('    drawing += elm.Dot'),
-          ).length,
-        backend === 'circuitikz' ? 4 : 8,
-        'all original terminal rows retained',
-      );
+      checkPinGroups(result.svg);
     });
   }
 }

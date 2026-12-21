@@ -15,7 +15,7 @@ vp run start
 
 - 画布支持选择、拖放、旋转、复制、撤销、缩放。点击两个引脚布线，点击空白处添加折点，点已有线段建立显式分支。几何相交不会自动并网。
 - 位号和数值按[标注规则](docs/editor.md)自动避让。拖动位号或数值即可移动文字，选中器件后点“自动标注”可恢复默认位置。
-- 工程文件 `*.schematic.json` 保存 IR 与布局。左侧可以导入裸 IR、工程或明确的无源电路声明。手工排版的 SVG 带待核验标记。SVG、CircuiTikZ 和 Schemdraw 共用器件位置、折点和图注。见[三组工程与实图](docs/evidence/canvas/README.md)。
+- 工程文件 `*.schematic.json` 保存 IR 与布局。左侧可以导入裸 IR、工程或明确的无源电路声明。手工排版的 SVG 带待核验标记。SVG、CircuiTikZ 和 Schemdraw 共用器件位置、折点和图注。见[五份裸 IR 与实图](docs/evidence/automatic/README.md)。
 - 生成源码不会运行源码。外部执行默认禁用。需另行配置兼容的隔离 Runner、显式启用 SCHEMATIC_ALLOW_EXECUTION=1 并在界面逐次授权。当前仿真执行仅支持满足条件的直流工作点。
 - [模型网关](packages/model-gateway/README.md) 使用外部 OIDC 和注册视觉模型。默认不联网识图。图片及其元数据仅在明确确认后发送，识别结果需要人工复核。
 - [思源插件](plugins/siyuan/README.md) 在独立标签中编辑，笔记保存图片和可编辑工程。桌面版请使用本机 HTTP 工作空间。已存图片可离线打开。

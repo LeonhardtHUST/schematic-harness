@@ -1,6 +1,6 @@
 # 交接
 
-带 layout 的 render、confirm_execution 和 render_execute 共用画布排版。修改画布后需要重新确认对应的绘图源码。参见[实测与复验方法](evidence/canvas/README.md)。未传 layout 的旧接口保留分行输出。
+render、confirm_execution 和 render_execute 共用画布排版。修改画布后需要重新确认对应的绘图源码。参见[实测与复验方法](evidence/automatic/README.md)。仅传 IR 时，三个后端都使用画布自动布局。
 
 [0.2.0 实测](evidence/0.2.0/README.md)覆盖思源 Docker 与 RC 双后端。Schemdraw 的留白已增至 1.6，检查其他图稿时注意长网名和接地说明。
 

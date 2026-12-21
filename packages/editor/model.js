@@ -111,17 +111,208 @@ function loopPositions(components) {
   if (net === end) return positions;
 }
 
+// Pin positions in the unrotated package coordinate system. Include the
+// separately declared power pins before splitting the two banks.
+export function numberedPins(c, order) {
+  const list = pins(c).sort((a, b) => Number(a.name) - Number(b.name));
+  if (validOrder(c, order)) list.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  const rows = Math.ceil(list.length / 2);
+  const h = Math.max(40, rows * 13 + 10);
+  return list.map((pin, i) => {
+    const side = i < rows ? -1 : 1;
+    const row = side < 0 ? i : list.length - 1 - i;
+    return { ...pin, side, x: 110 * side, y: row * 26 - h + 23 };
+  });
+}
+
+function validOrder(c, order) {
+  if (!Array.isArray(order)) return false;
+  const list = pins(c);
+  const names = new Set(list.map((t) => t.name));
+  return (
+    list.length > 2 &&
+    list.length === order.length &&
+    Array.from(order).every((n) => typeof n === 'string' && /^\d+$/.test(n) && names.delete(n))
+  );
+}
+
+// A package symbol is not a footprint. Pack equal-net groups into contiguous
+// slots while minimizing how many pins switch banks. Keep corner supply pins
+// anchored and fall back to physical order if the groups cannot fit.
+function pinOrder(c) {
+  const pads = numberedPins(c);
+  if (pads.length < 4 || pads.length > 128 || !pads.every((p) => /^\d+$/.test(p.name))) return;
+  const rows = Math.ceil(pads.length / 2),
+    groups = new Map();
+  for (const [i, p] of pads.entries()) {
+    const key = p.net || p;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...p, i });
+  }
+  if (groups.size === pads.length) return;
+  const corner = (t) =>
+    t.field !== 'terminals' && [0, rows - 1, rows, pads.length - 1].includes(t.i);
+  let choices = new Map([[0, { cost: 0, banks: [[], []] }]]);
+  let used = 0;
+  for (const group of groups.values()) {
+    const next = new Map();
+    for (const [count, { cost, banks }] of choices) {
+      for (const side of [0, 1]) {
+        const moved = group.filter((t) => Number(t.i >= rows) !== side);
+        const left = count + (side === 0 ? group.length : 0);
+        const score = cost + moved.length;
+        if (
+          left > rows ||
+          used + group.length - left > pads.length - rows ||
+          moved.some(corner) ||
+          score >= (next.get(left)?.cost ?? Infinity)
+        )
+          continue;
+        const assigned = banks.slice();
+        assigned[side] = [...banks[side], group];
+        next.set(left, { cost: score, banks: assigned });
+      }
+    }
+    choices = next;
+    used += group.length;
+  }
+  const best = choices.get(rows);
+  if (!best) return;
+  const rank = (group) => {
+    const pin = group.find(corner);
+    if (!pin) return group[0].i;
+    return pin.i === 0 || pin.i === rows ? -1 : pads.length;
+  };
+  const result = best.banks.flatMap((bank) => bank.sort((a, b) => rank(a) - rank(b)).flat());
+  if (result.some((p, i) => corner(p) && p.i !== i)) return;
+  return result.map((p) => p.name);
+}
+
+// Recognize a feedback branch by its endpoint nets, independent of the
+// order, identifiers, and polarity of the two-terminal components.
+function feedbackLayout(amp, passives) {
+  const terminals = pins(amp);
+  const out = terminals.find((t) => t.name === 'OUT');
+  if (!out?.net) return;
+  const bridges = [];
+  for (const input of terminals.filter((t) => ['IN_MINUS', 'IN_PLUS'].includes(t.name))) {
+    if (!input.net || input.net === out.net) continue;
+    for (const c of passives) {
+      const ends = pins(c);
+      const left = ends.find((t) => t.net === input.net);
+      const right = ends.find((t) => t.net === out.net);
+      if (left && right) bridges.push({ input, c, left, right });
+    }
+  }
+  if (bridges.length !== 1 || passives.length > 2) return;
+  const { input, c, left, right } = bridges[0];
+  const side = input.name === 'IN_MINUS' ? 1 : -1;
+  const x = 360,
+    y = 200,
+    row = y + side * 136,
+    tap = { x: x - 108, y: y + side * 14 };
+  const parts = [
+    { id: amp.id, x, y },
+    { id: c.id, x, y: row, rotation: left.name === '1' ? 0 : 180 },
+  ];
+  const junctions = [],
+    wires = [{ a: out.key, b: right.key, bends: [{ x: x + 108, y: row }] }];
+  const branch = passives.find((part) => part !== c);
+  if (branch) {
+    const linked = pins(branch).filter((pin) => pin.net === input.net);
+    if (linked.length !== 1) return;
+    const pin = linked[0];
+    parts.push({ id: branch.id, x: tap.x - 108, y: tap.y, rotation: pin.name === '2' ? 0 : 180 });
+    const id = 'j1';
+    junctions.push({ id, ...tap, net: input.net });
+    wires.push(
+      { a: input.key, b: id },
+      { a: pin.key, b: id },
+      { a: id, b: left.key, bends: [{ x: tap.x, y: row }] },
+    );
+  } else {
+    wires.push({ a: input.key, b: left.key, bends: [{ x: tap.x, y: row }] });
+  }
+  return { parts, wires, junctions };
+}
+
+// Give passives sharing one external rail a straight bus above the package.
+// Walk outwards from the highest tap on each side, so a lower tap never
+// has to cross a neighbouring vertical lead.
+function railLayout(chip, passives) {
+  const pads = numberedPins(chip);
+  if (!pads.every((t) => /^\d+$/.test(t.name))) return;
+  const taps = [];
+  for (const c of passives) {
+    const ends = pins(c);
+    const matches = ends.flatMap((pin) =>
+      pads.filter((p) => p.net === pin.net).map((p) => ({ pin, p })),
+    );
+    if (matches.length !== 1) return;
+    const { pin, p } = matches[0];
+    const rail = ends.find((t) => t !== pin);
+    if (taps.length && rail.net !== taps[0].rail.net) return;
+    taps.push({ c, p, rail, pin });
+  }
+  if (new Set(taps.map((t) => t.p.key)).size !== taps.length) return;
+  const x = 320,
+    y = 320;
+  const top = y - Math.ceil(pads.length / 2) * 13 - 154;
+  const parts = [{ id: chip.id, x, y }],
+    wires = [];
+  const lanes = new Map();
+  taps.sort((a, b) => a.p.y - b.p.y);
+  for (const { c, p, pin, rail } of taps) {
+    const lane = lanes.get(p.side) ?? 0;
+    lanes.set(p.side, lane + 1);
+    const column = x + p.x + p.side * (124 + 128 * lane);
+    parts.push({ id: c.id, x: column, y: top + 60, rotation: rail.name === '1' ? 90 : 270 });
+    wires.push({ a: p.key, b: pin.key, bends: [{ x: column, y: y + p.y }] });
+  }
+  const columns = new Map(parts.map((p) => [p.id, p.x]));
+  taps.sort((a, b) => columns.get(a.c.id) - columns.get(b.c.id));
+  for (let i = 1; i < taps.length; i++) {
+    const previous = taps[i - 1],
+      next = taps[i];
+    const column = columns.get(next.c.id);
+    wires.push({ a: previous.rail.key, b: next.rail.key, bends: [{ x: column, y: top }] });
+  }
+  return { parts, wires, junctions: [] };
+}
+
+function automaticLayout(components) {
+  if (components.length === 1) {
+    const [c] = components;
+    const order = pinOrder(c);
+    if (order)
+      return { parts: [{ id: c.id, x: 180, y: 180, pinOrder: order }], wires: [], junctions: [] };
+    return;
+  }
+  const loop = loopPositions(components);
+  if (loop)
+    return { parts: [...loop].map(([id, part]) => ({ id, ...part })), wires: [], junctions: [] };
+  const active = components.filter((c) => !c.type.startsWith('passive.'));
+  if (active.length !== 1 || components.length < 2) return;
+  const [device] = active,
+    passives = components.filter((c) => c !== device);
+  if (!passives.every((c) => pins(c).length === 2 && c.terminals?.[1] && c.terminals?.[2])) return;
+  if (device.type === 'analog.opamp') return feedbackLayout(device, passives);
+  if (pins(device).length > 2) return railLayout(device, passives);
+}
+
 export function prepare(project) {
   const p = structuredClone(project);
-  const { parts = [], wires = [], junctions = [], version = 1 } = p.layout ?? {};
+  let { parts = [], wires = [], junctions = [], version = 1 } = p.layout ?? {};
   if (version !== 1 || !Array.isArray(parts) || !Array.isArray(wires)) throw Error('不支持的布局');
+  if (!parts.length && !wires.length && !junctions.length) {
+    const initial = automaticLayout(p.ir.components);
+    if (initial) ({ parts, wires, junctions } = initial);
+  }
   const byId = new Map(parts.filter(validPoint).map((v) => [v.id, v]));
-  const initial =
-    !byId.size && !wires.length && !junctions.length ? loopPositions(p.ir.components) : null;
   p.layout = {
     version,
     parts: p.ir.components.map(({ id }, i) => {
-      const old = byId.get(id) ?? initial?.get(id);
+      const old = byId.get(id);
       // Manual offsets belong to this view, never to the electrical IR.
       const labels = {};
       for (const key of ['ref', 'value']) {
@@ -130,6 +321,7 @@ export function prepare(project) {
       }
       return {
         id,
+        ...(validOrder(p.ir.components[i], old?.pinOrder) ? { pinOrder: old.pinOrder } : {}),
         ...(Object.keys(labels).length ? { labels } : {}),
         x: old?.x ?? 180 + 280 * (i % 3),
         y: old?.y ?? 180 + 320 * Math.floor(i / 3),

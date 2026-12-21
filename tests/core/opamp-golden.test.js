@@ -50,21 +50,86 @@ const circuits = {
   },
 };
 
+const anchors = {
+  IN_PLUS: [-60, -14, -38, -14],
+  IN_MINUS: [-60, 14, -38, 14],
+  OUT: [60, 0, 38, 0],
+  V_PLUS: [0, -60, 0, -18],
+  V_MINUS: [0, 60, 0, 18],
+};
 function visiblePins(svg) {
+  const body = svg.match(/<g data-component="U1"[^>]*>([\s\S]*?)<\/g>/)[1];
+  assert.match(body, />\+<\/text>/);
+  assert.match(body, />−<\/text>/);
   const pins = new Map();
-  for (const match of svg.matchAll(
-    /<g data-pin="([^"]+)" data-net="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g,
+  for (const [, pin, net, x, y] of body.matchAll(
+    /<circle data-pin="([^"]+)" data-net="([^"]+)" cx="([^"]+)" cy="([^"]+)"/g,
   )) {
-    assert.ok(!pins.has(match[1]), `duplicate visible pin ${match[1]}`);
-    pins.set(match[1], { net: match[2], body: match[3] });
+    assert.ok(!pins.has(pin));
+    const [u, v, a, b] = anchors[pin];
+    assert.deepEqual([Number(x), Number(y)], [u, v]);
+    assert.ok(body.includes('d="M' + a + ' ' + b + 'L' + u + ' ' + v + '"'));
+    assert.ok(svg.includes('>' + net + '</text>'));
+    pins.set(pin, net);
   }
   return pins;
 }
 function assertPin(pins, pin, net) {
-  assert.ok(pins.has(pin), `visible ${pin} group missing`);
-  assert.equal(pins.get(pin).net, net);
-  assert.match(pins.get(pin).body, /<line\b/);
-  assert.match(pins.get(pin).body, new RegExp(`<text\\b[^>]*>${net}</text>`));
+  assert.equal(pins.get(pin), net);
+}
+function checkGeometry(result, show) {
+  const { source, svg, format } = result;
+  const [left, top] = svg
+    .match(/viewBox="([^"]+)"/)[1]
+    .split(' ')
+    .map(Number);
+  const [x, y] = svg
+    .match(/data-component="U1"[^>]*translate\(([^)]+)\)/)[1]
+    .split(' ')
+    .map(Number);
+  const point = ([a, b]) => [a - left, top - b];
+  const tex = ([a, b]) => '(' + a * 0.75 + 'bp,' + b * 0.75 + 'bp)';
+  const stroke = (points) => {
+    const translated = points.map(point);
+    const expected =
+      format === 'py'
+        ? 'fig.poly(' + JSON.stringify(translated) + ','
+        : translated.map(tex).join(' -- ') + ';';
+    assert.ok(source.includes(expected), expected);
+  };
+  const wires = Array.from(
+    svg.matchAll(/<g fill="none" stroke="#08796b"><path d="([^"]+)"/g),
+    (m) =>
+      m[1]
+        .slice(1)
+        .split('L')
+        .map((pair) => pair.split(' ').map(Number)),
+  );
+  assert.equal(wires.length, 4);
+  for (const path of wires) stroke(path);
+  const feedback = wires.find((path) => path[0][0] === x + 60 && path[0][1] === y);
+  assert.equal(feedback.length, 4);
+  assert.equal(feedback.at(-1)[0], x + 60);
+  assert.ok(feedback.at(-1)[1] > y);
+  const tap = wires.find((path) => path[0][0] === x - 60 && path[0][1] === y + 14).at(-1);
+  assert.equal(
+    wires.filter((path) => path.some(([a, b]) => a === tap[0] && b === tap[1])).length,
+    3,
+  );
+  for (const [pin, [u, v, a, b]] of Object.entries(anchors)) {
+    const end = point([x + u, y + v]);
+    const dot =
+      format === 'py'
+        ? 'fig.circle((' + end.join(', ') + '), 2.5,'
+        : tex(end) + ' circle[radius=1.875bp]';
+    const visible = show || !pin.startsWith('V_');
+    assert.equal(source.includes(dot), visible, dot);
+    if (visible)
+      stroke([
+        [x + a, y + b],
+        [x + u, y + v],
+      ]);
+  }
 }
 
 for (const [name, expected] of Object.entries(circuits)) {
@@ -232,132 +297,54 @@ for (const [name, expected] of Object.entries(circuits)) {
     });
   }
 
-  test(`T02 ${name} Schemdraw source maps real Opamp anchors and separate supply leads`, () => {
-    const ir = load(name),
-      original = structuredClone(ir);
-    const fingerprint = topologyFingerprint(ir);
-    for (const supply_pins of ['show', 'hide']) {
-      const result = renderSchematic(ir, {
-        backend: 'schemdraw',
-        preset: 'default',
-        powerPresentation: {
-          diagram_context: 'analog_analysis',
-          user_settings: { supply_pins, hidden_power_annotation: 'show' },
-        },
-      });
-      assert.equal(result.format, 'py');
-      const source = result.source;
-      assert.match(
-        source,
-        /opamp_0 = elm\.Opamp\(sign=True, leads=True\)\.at\([^\n]+\)\.right\(\)\.label\(/,
-      );
-      assert.match(source, /drawing \+= opamp_0\b/);
-      // Schemdraw 0.23 in2 is positive and in1 is negative. These literal
-      // expectations are independent of input metadata and renderer reports.
-      const positive = name === 'inverting' ? 'GND' : 'VIN';
-      assert.ok(source.includes(`elm.Dot().at(opamp_0.in2).label("${positive}", loc='left')`));
-      assert.ok(source.includes(`elm.Dot().at(opamp_0.in1).label("FB", loc='left')`));
-      assert.ok(source.includes(`elm.Dot().at(opamp_0.out).label("VOUT", loc='right')`));
-      if (supply_pins === 'show') {
-        assert.match(
-          source,
-          /supply_plus_0 = elm\.Line\(\)\.at\(opamp_0\.vd\)\.up\(\)\.length\(0\.55\)/,
+  for (const backend of ['schemdraw', 'circuitikz']) {
+    test(`T02 ${name} ${backend} draws signal, feedback and supply leads at their canvas positions`, () => {
+      const ir = load(name),
+        original = structuredClone(ir);
+      for (const [supply_pins, hidden_power_annotation] of [
+        ['show', 'show'],
+        ['hide', 'show'],
+        ['hide', 'hide'],
+      ]) {
+        const result = renderSchematic(ir, {
+          backend,
+          preset: 'default',
+          powerPresentation: {
+            diagram_context: 'analog_analysis',
+            user_settings: { supply_pins, hidden_power_annotation },
+          },
+        });
+        assert.equal(result.format, backend === 'schemdraw' ? 'py' : 'tex');
+        assert.equal(result.report.source_execution, 'not-executed');
+        checkGeometry(result, supply_pins === 'show');
+        assert.equal(
+          result.source.includes('Supply pins hidden'),
+          supply_pins === 'hide' && hidden_power_annotation === 'show',
         );
-        assert.match(
-          source,
-          /supply_minus_0 = elm\.Line\(\)\.at\(opamp_0\.vs\)\.down\(\)\.length\(0\.55\)/,
-        );
-        assert.match(source, /drawing \+= supply_plus_0\b/);
-        assert.match(source, /drawing \+= supply_minus_0\b/);
-        assert.ok(source.includes(`elm.Dot().at(supply_plus_0.end).label("VCC", loc='top')`));
-        assert.ok(source.includes(`elm.Dot().at(supply_minus_0.end).label("VEE", loc='bottom')`));
-        assert.doesNotMatch(source, /elm\.Label\(\)[^\n]*Supply pins hidden/);
-      } else {
-        assert.doesNotMatch(source, /supply_plus_0|supply_minus_0|opamp_0\.vd|opamp_0\.vs/);
-        assert.match(source, /elm\.Label\(\)[^\n]*\.label\(['"]Supply pins hidden/);
+        for (const net of ['VCC', 'VEE'])
+          assert.equal(result.source.includes(net), supply_pins === 'show');
+        for (const text of [
+          'FB',
+          'VOUT',
+          'GND',
+          'VIN',
+          '10 kΩ',
+          '20 kΩ',
+          'RF',
+          name === 'inverting' ? 'RIN' : 'RG',
+        ])
+          assert.ok(result.source.includes(text));
+        assert.doesNotMatch(result.source, /\\write18|pdflatex|dvisvgm|subprocess/);
+        const component = result.report.components.find(({ id }) => id === 'U1');
+        assert.deepEqual(component.terminals, original.components[0].terminals);
+        assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
+        assert.equal(result.report.claim_strict_compliance, false);
+        assert.equal(result.report.requires_standards_audit, true);
+        assert.equal(result.report.topology_fingerprint, topologyFingerprint(original));
+        assert.deepEqual(ir, original);
       }
-      const component = result.report.components.find(({ id }) => id === 'U1');
-      assert.deepEqual(component.terminals, original.components[0].terminals);
-      assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
-      assert.equal(result.report.claim_strict_compliance, false);
-      assert.equal(result.report.requires_standards_audit, true);
-      assert.equal(topologyFingerprint(ir), fingerprint);
-      assert.deepEqual(ir, original);
-    }
-  });
-
-  test(`T02 ${name} Schemdraw hidden-supply annotation is optional`, () => {
-    const result = renderSchematic(load(name), {
-      backend: 'schemdraw',
-      preset: 'default',
-      powerPresentation: {
-        diagram_context: 'analog_analysis',
-        user_settings: { supply_pins: 'hide', hidden_power_annotation: 'hide' },
-      },
     });
-    assert.doesNotMatch(result.source, /supply_plus_0|supply_minus_0|opamp_0\.vd|opamp_0\.vs/);
-    assert.doesNotMatch(result.source, /elm\.Label\(\)[^\n]*Supply pins hidden/);
-  });
-
-  test(`T02 ${name} CircuiTikZ source maps polarity and supply anchors without execution`, () => {
-    const ir = load(name),
-      original = structuredClone(ir);
-    const fingerprint = topologyFingerprint(ir);
-    for (const supply_pins of ['show', 'hide']) {
-      const result = renderSchematic(ir, {
-        backend: 'circuitikz',
-        preset: 'default',
-        powerPresentation: {
-          diagram_context: 'analog_analysis',
-          user_settings: { supply_pins, hidden_power_annotation: 'show' },
-        },
-      });
-      assert.equal(result.format, 'tex');
-      assert.equal(result.report.source_execution, 'not-executed');
-      const source = result.source;
-      assert.ok(source.includes('\\draw (2,0) node[op amp, noinv input up](oa0) {};'));
-      const positive = name === 'inverting' ? 'GND' : 'VIN';
-      assert.ok(source.includes(`\\draw (oa0.+) -- ++(-0.6,0) node[left]{${positive}};`));
-      assert.ok(source.includes('\\draw (oa0.-) -- ++(-0.6,0) node[left]{FB};'));
-      assert.ok(source.includes('\\draw (oa0.out) -- ++(0.6,0) node[right]{VOUT};'));
-      if (supply_pins === 'show') {
-        assert.ok(source.includes('\\draw (oa0.up) -- ++(0,0.55) node[above]{VCC};'));
-        assert.ok(source.includes('\\draw (oa0.down) -- ++(0,-0.55) node[below]{VEE};'));
-        assert.doesNotMatch(source, /\\node\[below\][^\n]*Supply pins hidden/);
-      } else {
-        assert.doesNotMatch(source, /oa0\.up|oa0\.down/);
-        assert.match(
-          source,
-          /\\node\[below\] at \(2,-?[\d.]+\) \{Supply pins hidden \(connections retained in IR\)\};/,
-        );
-      }
-      assert.doesNotMatch(source, /Ω|\\write18|pdflatex|dvisvgm/);
-      assert.ok(
-        source.includes(`${name === 'inverting' ? 'RIN' : 'RG'}},a={10 k\\ensuremath{\\Omega}`),
-      );
-      assert.ok(source.includes('RF},a={20 k\\ensuremath{\\Omega}'));
-      const component = result.report.components.find(({ id }) => id === 'U1');
-      assert.deepEqual(component.terminals, original.components[0].terminals);
-      assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
-      assert.equal(result.report.claim_strict_compliance, false);
-      assert.equal(result.report.requires_standards_audit, true);
-      assert.equal(topologyFingerprint(ir), fingerprint);
-      assert.deepEqual(ir, original);
-    }
-  });
-
-  test(`T02 ${name} CircuiTikZ hidden-supply annotation can be omitted`, () => {
-    const result = renderSchematic(load(name), {
-      backend: 'circuitikz',
-      preset: 'default',
-      powerPresentation: {
-        diagram_context: 'analog_analysis',
-        user_settings: { supply_pins: 'hide', hidden_power_annotation: 'hide' },
-      },
-    });
-    assert.doesNotMatch(result.source, /oa0\.up|oa0\.down/);
-    assert.doesNotMatch(result.source, /\\node\[below\][^\n]*Supply pins hidden/);
-  });
+  }
 
   test(`T02 ${name} does not substitute an unsupported glyph or SPICE model`, () => {
     const ir = load(name);

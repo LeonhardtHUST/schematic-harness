@@ -1,7 +1,7 @@
 import { has, requireRecord } from '../core/data.js';
 import { canonicalLogicType, LOGIC_GATE_TYPES, LOGIC_STYLES } from '../core/logic-styles.js';
 import { resolvePower } from '../core/policies.js';
-import { text, xml, tex, py } from './escape.js';
+import { text } from './escape.js';
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const empty = (value) => value === undefined || (record(value) && Object.keys(value).length === 0);
@@ -98,83 +98,4 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
       device_kind: component.device_kind ?? null,
     }),
   };
-}
-
-const SOURCE_PINS = [
-  ['A', 'in 1', 'in1', 'left'],
-  ['B', 'in 2', 'in2', 'left'],
-  ['Y', 'out', 'out', 'right'],
-];
-const gatePinLabel = (row, pin) => `${pin}: ${row.terminals[pin]}`;
-const isAnd = (row) => row.component.type === 'logic_basic.and';
-
-export function logicGateTex(row, index, y) {
-  const name = `gate_${index}`;
-  const kind = isAnd(row) ? 'and' : 'or';
-  // CircuiTikZ 1.6.6 includes the internal mark for European AND/OR nodes.
-  const family = row.logic_shape === 'rectangular' ? 'european' : 'ieeestd';
-  return [
-    `\\node[shape=${family} ${kind} port,number inputs=2] (${name}) at (2,${y}) {};`,
-    `\\node[above=3pt] at (${name}.north) {${tex(`${row.component.id} ${kind.toUpperCase()}`)}};`,
-    ...SOURCE_PINS.map(
-      ([pin, anchor, , loc]) =>
-        `\\draw (${name}.${anchor}) node[circ]{} node[${loc}]{${tex(gatePinLabel(row, pin))}};`,
-    ),
-  ];
-}
-
-export function logicPythonText(value) {
-  // Schemdraw's text-mode SVG parser treats paired dollar signs as math and
-  // parses ampersands as XML markup. Keep labels literal, or refuse them.
-  if (value.includes('$')) {
-    throw Object.assign(new Error('Schemdraw logic labels containing $ are not supported'), {
-      code: 'RENDER_UNSUPPORTED',
-    });
-  }
-  // Schemdraw 0.23 text_tosvg splits Python's logical lines before placing
-  // tspans. In the net-labelled layout one label must stay in one row.
-  // Other C0 line breaks are already disallowed by py()'s text validation.
-  if (/[\n\r\u0085\u2028\u2029]/u.test(value)) {
-    throw Object.assign(new Error('Schemdraw logic diagrams require single-line labels'), {
-      code: 'RENDER_UNSUPPORTED',
-    });
-  }
-  return py(value.replaceAll('&', '&amp;'));
-}
-
-export function logicGatePython(row, index, y) {
-  const name = `gate_${index}`;
-  const kind = isAnd(row) ? 'And' : 'Or';
-  if (row.logic_shape !== 'distinctive-shape')
-    throw Object.assign(new Error('Schemdraw rectangular AND/OR mapping is unavailable'), {
-      code: 'RENDER_UNSUPPORTED',
-    });
-  return [
-    `    ${name} = logic.${kind}(inputs=2).at((0, ${y})).right().label(${logicPythonText(`${row.component.id} ${kind.toUpperCase()}`)}, loc='top')`,
-    `    drawing += ${name}`,
-    ...SOURCE_PINS.map(
-      ([pin, , anchor, loc]) =>
-        `    drawing += elm.Dot().at(${name}.${anchor}).label(${logicPythonText(gatePinLabel(row, pin))}, loc='${loc}', fontsize=9)`,
-    ),
-  ];
-}
-
-export function logicGateSvg(row, y) {
-  const id = xml(row.component.id),
-    and = row.component.type === 'logic_basic.and';
-  const caption = (x, yy, value, anchor = 'start') =>
-    `<text x="${x}" y="${yy}" text-anchor="${anchor}" stroke="none" fill="#253447" font-size="13">${value}</text>`;
-  const body =
-    row.logic_shape === 'rectangular'
-      ? `<rect x="290" y="${y - 36}" width="120" height="72" fill="white"/>${caption(350, y + 5, and ? '&amp;' : '≥1', 'middle')}`
-      : and
-        ? `<path d="M290 ${y - 36} H354 A36 36 0 0 1 354 ${y + 36} H290 Z" fill="white"/>`
-        : `<path d="M285 ${y - 36} Q360 ${y - 40} 410 ${y} Q360 ${y + 40} 285 ${y + 36} Q315 ${y} 285 ${y - 36} Z" fill="white"/>`;
-  const pin = (name, yy, inner, outer, tx, anchor) => {
-    const net = xml(row.terminals[name]);
-    return `<g data-pin="${name}" data-net="${net}"><line x1="${inner}" y1="${yy}" x2="${outer}" y2="${yy}"/><circle cx="${outer}" cy="${yy}" r="3" fill="white"/>${caption(tx, yy + 4, `${name}: ${net}`, anchor)}</g>`;
-  };
-  const inputX = row.logic_shape === 'rectangular' || and ? 290 : 296.25;
-  const outputX = row.logic_shape === 'rectangular' || !and ? 410 : 390;
-  return `<g data-component="${id}" data-logic-shape="${row.logic_shape}" fill="none" stroke="#253447" stroke-width="2">${caption(350, y - 49, `${id} ${and ? 'AND' : 'OR'}`, 'middle')}${body}${pin('A', y - 18, inputX, 200, 190, 'end')}${pin('B', y + 18, inputX, 200, 190, 'end')}${pin('Y', y, outputX, 500, 510, 'start')}</g>`;
 }

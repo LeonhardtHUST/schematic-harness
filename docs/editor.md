@@ -23,7 +23,7 @@
 
 ## 保存和导出
 
-工程把相对器件中心的坐标保存在 `layout.parts[].labels.ref` 和 `layout.parts[].labels.value`。图注位置不进入电气 IR。工作台、思源图片和两个后端沿用同一份布局。选中后端后点“生成输出”可下载源码。需要精确字体时使用 XeLaTeX 和本机安装的 JetBrains Maple Mono。Schemdraw 采用 0.23 的 SVG 后端。仅传入 IR 的旧接口保留分行排版，传入 `layout: {}` 可用画布默认布局。
+工程把相对器件中心的坐标保存在 `layout.parts[].labels.ref` 和 `layout.parts[].labels.value`。图注位置不进入电气 IR。工作台、思源图片和两个后端沿用同一份布局。选中后端后点“生成输出”可下载源码。需要精确字体时使用 XeLaTeX 和本机安装的 JetBrains Maple Mono。Schemdraw 采用 0.23 的 SVG 后端。只传 IR 时，三个后端都使用画布自动布局。运放的反馈元件靠近相应输入端，多引脚芯片尽量把同网引脚放在同一侧。符号上的引脚顺序可能与封装不同，脚号和网络保持不变。
 
 [JetBrains Maple Mono 子集和许可](../packages/editor/fonts/README.md)随工程分发。外部 Schemdraw 和支持 fontspec 的 TeX 引擎需要在运行环境安装字体。pdfTeX 使用默认等宽字体。源码测试只检查生成内容，不执行排版引擎。
 

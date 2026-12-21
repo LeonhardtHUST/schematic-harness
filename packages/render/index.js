@@ -10,19 +10,12 @@ import {
 } from '../core/index.js';
 import { requireRecord, has } from '../core/data.js';
 import { canonicalLogicType, LOGIC_GATE_TYPES } from '../core/logic-styles.js';
-import { text, xml, tex, py } from './escape.js';
+import { text, xml } from './escape.js';
 import { assertRenderVerification } from './verification.js';
-import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
-import { prepareLm393, lm393SvgRows } from './lm393.js';
-import { prepareAds8681w, ads8681wSvgRows, ads8681wVisibleDomains } from './ads8681w.js';
-import {
-  prepareLogicGate,
-  logicInstanceOverrides,
-  logicGateSvg,
-  logicGateTex,
-  logicGatePython,
-  logicPythonText,
-} from './logic-gate.js';
+import { prepareQuadNand } from './quad-nand.js';
+import { prepareLm393 } from './lm393.js';
+import { prepareAds8681w, ads8681wVisibleDomains } from './ads8681w.js';
+import { prepareLogicGate, logicInstanceOverrides } from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
 import { auditRecordIds } from './audit-records.js';
 
@@ -44,39 +37,6 @@ const PREVIEW_CLASS_ALIASES = new Map([
 const WARNING =
   'Limited candidate symbols only; glyph-level standards audit required. No IEEE/IEC/GB/T certification is claimed.';
 const COLORS = { line: '#253447', muted: '#526174', accent: '#b45309' };
-const IEC_LOCAL_REFERENCE = 'IEC 60617:2025-06-03 snapshot';
-// Original drawings compared with the built-in candidate only. This is not an
-// approval list, and must never be used to describe a mechanical library glyph.
-const SVG_REFERENCES = new Map([
-  ['V', { symbol_identifier: 'S00206', gbt: 'GB/T 4728.2-2018' }],
-  ['R', { symbol_identifier: 'S00555', gbt: 'GB/T 4728.4-2018' }],
-  ['C', { symbol_identifier: 'S00567', gbt: 'GB/T 4728.4-2018' }],
-  ['L', { symbol_identifier: 'S00583', gbt: 'GB/T 4728.4-2018' }],
-]);
-
-const RECTANGULAR_GATE_REFERENCES = new Map([
-  ['logic_basic.and', { symbol_identifier: 'S01567', gbt: 'GB/T 4728.12-2022' }],
-  ['logic_basic.or', { symbol_identifier: 'S01566', gbt: 'GB/T 4728.12-2022' }],
-]);
-
-function renderedSymbolOrigin(row, backend) {
-  if (backend !== 'svg') return row.origin;
-  const reference =
-    row.kind === 'logic-gate' && row.logic_shape === 'rectangular'
-      ? RECTANGULAR_GATE_REFERENCES.get(row.component.type)
-      : SVG_REFERENCES.get(row.kind);
-  if (!reference) return row.origin;
-  const { system, standard: selected_standard } = row.origin;
-  const standard =
-    system === 'GB/T' ? reference.gbt : system === 'IEC' ? IEC_LOCAL_REFERENCE : null;
-  if (!standard) return row.origin;
-  return {
-    ...row.origin,
-    ...(standard !== selected_standard ? { selected_standard } : {}),
-    standard,
-    symbol_identifier: reference.symbol_identifier,
-  };
-}
 function unsupported(message) {
   const error = new Error(message);
   error.code = 'RENDER_UNSUPPORTED';
@@ -88,124 +48,11 @@ function line(x1, y1, x2, y2, extra = '') {
 function label(x, y, value, extra = '') {
   return `<text x="${x}" y="${y}" ${extra}>${xml(value)}</text>`;
 }
-function symbolSvg(kind, system, y, switchState) {
-  const x1 = 290,
-    x2 = 410;
-  const leads = line(200, y, x1, y) + line(x2, y, 500, y);
-  if (kind === 'switch') {
-    const bladeY = switchState === 'open' ? y - 25 : y;
-    return (
-      leads +
-      line(294, y, 406, bladeY) +
-      `<circle cx="290" cy="${y}" r="4" fill="white"/><circle cx="410" cy="${y}" r="4" fill="white"/>`
-    );
-  }
-  if (kind === 'R') {
-    const body =
-      system === 'IEEE'
-        ? `<path d="M290 ${y} l10 -12 20 24 20 -24 20 24 20 -24 20 24 10 -12"/>`
-        : `<rect x="290" y="${y - 12}" width="120" height="24" fill="white"/>`;
-    return leads + body;
-  }
-  if (kind === 'C')
-    return (
-      line(200, y, 342, y) +
-      line(358, y, 500, y) +
-      line(342, y - 24, 342, y + 24) +
-      line(358, y - 24, 358, y + 24)
-    );
-  if (kind === 'L')
-    // GB/T 4728.4 S00583 shape class is 半圆 (S00585 is 半圆,直线): four r=15 semicircles across 120 units.
-    return (
-      leads +
-      `<path d="M290 ${y} a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0"/>`
-    );
-  if (kind === 'V') {
-    const circle = `<circle cx="350" cy="${y}" r="32" fill="white"/>`;
-    // S00206 in GB/T 4728.2 and the IEC 60617:2025-06-03 snapshot has an
-    // axial diameter. Keep our own polarity annotations off that stroke.
-    const axial = system === 'GB/T' || system === 'IEC';
-    const polarityY = axial ? y - 14 : y;
-    return (
-      (axial
-        ? circle + line(200, y, 500, y)
-        : line(200, y, 318, y) + line(382, y, 500, y) + circle) +
-      line(332, polarityY - 7, 332, polarityY + 7) +
-      line(325, polarityY, 339, polarityY) +
-      line(362, polarityY, 376, polarityY)
-    );
-  }
-  if (kind === 'I')
-    return (
-      line(200, y, 318, y) +
-      line(382, y, 500, y) +
-      `<circle cx="350" cy="${y}" r="32" fill="white"/>` +
-      // S00205's transverse stroke is not a direction arrow. The generic
-      // preview does not claim a current-direction convention.
-      line(350, y - 32, 350, y + 32)
-    );
-  throw new Error(`unsupported SVG symbol ${kind}`);
-}
-// Logical pins only: this is a generic preview, not a package pinout.
 const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
 const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
 
 // Independently drawn triangular candidate: base 90 and depth 90*sqrt(3)/2.
 // The S01782 reference drawing is not evidence for this outer contour.
-const OPAMP_BASE = 90;
-const OPAMP_DEPTH = Math.round(((OPAMP_BASE * Math.sqrt(3)) / 2) * 100) / 100;
-/** Half-height of the triangle at `x` from the base, so stubs meet the outline exactly. */
-const opampEdgeOffset = (x) =>
-  Math.round((OPAMP_BASE / 2) * (1 - (x - 290) / OPAMP_DEPTH) * 100) / 100;
-
-function opampSvg(row, y) {
-  const top = y - 45;
-  const bottom = y + 45;
-  const shown = row.power_presentation.display;
-  const caption = 'fill="#253447" stroke="none" font-size="13"';
-  const pin = (name, net, x1, y1, x2, y2, tx, ty, align) =>
-    `<g data-pin="${name}" data-net="${xml(net)}">${line(x1, y1, x2, y2)}<circle cx="${x1}" cy="${y1}" r="4" fill="white"/>${label(tx, ty, net, `${caption} text-anchor="${align}"`)}</g>`;
-  let content = `<g data-component="${xml(row.component.id)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-  content += `<path d="M290 ${top} V${bottom} L${290 + OPAMP_DEPTH} ${y} Z" fill="white"/>`;
-  content += label(304, y - 13, '+', caption) + label(304, y + 23, '−', caption);
-  content += pin('IN_PLUS', row.terminals.IN_PLUS, 200, y - 18, 290, y - 18, 190, y - 13, 'end');
-  content += pin('IN_MINUS', row.terminals.IN_MINUS, 200, y + 18, 290, y + 18, 190, y + 23, 'end');
-  content += pin('OUT', row.terminals.OUT, 500, y, 290 + OPAMP_DEPTH, y, 510, y + 5, 'start');
-  if (shown.supply_pins === 'show') {
-    content += pin(
-      'V_PLUS',
-      row.power_terminals.V_PLUS,
-      330,
-      y - 63,
-      330,
-      y - opampEdgeOffset(330),
-      330,
-      y - 73,
-      'middle',
-    );
-    content += pin(
-      'V_MINUS',
-      row.power_terminals.V_MINUS,
-      330,
-      y + 63,
-      330,
-      y + opampEdgeOffset(330),
-      330,
-      y + 82,
-      'middle',
-    );
-  } else if (shown.hidden_power_annotation === 'show') {
-    content += label(
-      350,
-      y + 64,
-      'Supply pins hidden (connections retained in IR)',
-      `${caption} text-anchor="middle"`,
-    );
-  }
-  content += label(427, y - 38, row.component.id, `${caption} font-weight="700"`);
-  if (row.value) content += label(427, y - 20, row.value, caption);
-  return `${content}</g>`;
-}
 
 function crossingSvg(cross, index, y, preset, compatibility) {
   const x = 350,
@@ -251,179 +98,6 @@ function crossingSvg(cross, index, y, preset, compatibility) {
     : `${unresolved ? 'UNRESOLVED' : 'GEOMETRY NOT DEPICTED'}: ${geometry}`;
   return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, description, 'stroke="none" font-size="12"')}</g>`;
 }
-function omittedPullupSvg(branch, y) {
-  const style = 'fill="#253447" font-size="13"';
-  return (
-    `<g data-omitted-pullup="${xml(branch.resistor_id)}">` +
-    label(
-      24,
-      y - 20,
-      'External pull-up hidden (retained in IR)',
-      'font-size="13" font-weight="700"',
-    ) +
-    label(24, y, 'Resistor:', style) +
-    label(118, y, branch.resistor_id, style) +
-    label(24, y + 18, 'Output net:', style) +
-    label(118, y + 18, branch.output_net, style) +
-    label(24, y + 36, 'Pull-up rail:', style) +
-    label(118, y + 36, branch.rail_net, style) +
-    '</g>'
-  );
-}
-function svgDocument(
-  ir,
-  rows,
-  crossings,
-  preset,
-  compatibility,
-  warnings,
-  omitted,
-  referenceLegend,
-) {
-  const hasOpamp = rows.some((row) => row.kind === 'opamp');
-  const visualRows = rows.flatMap((row) => {
-    const branch = omitted.get(row.component.id);
-    if (branch) return [(y) => omittedPullupSvg(branch, y)];
-    if (row.kind === 'quad-nand') return quadNandSvgRows(row);
-    if (row.kind === 'lm393') return lm393SvgRows(row);
-    if (row.kind === 'ads8681w') return ads8681wSvgRows(row);
-    if (row.kind === 'logic-gate') return [(y) => logicGateSvg(row, y)];
-    return [row];
-  });
-  const rowStart = hasOpamp ? 206 : 166,
-    rowHeight = hasOpamp ? 168 : 118,
-    crossStart = rowStart + visualRows.length * rowHeight + 45;
-  const height = crossStart + crossings.length * 84 + 58;
-  const title = `${ir.document_id} — ${preset}`;
-  let content =
-    label(24, 34, title, 'font-size="19" font-weight="700"') +
-    label(
-      24,
-      61,
-      `Status: ${ir.read_status}. Same net labels denote electrical connections.`,
-      'font-size="12"',
-    ) +
-    label(
-      24,
-      82,
-      'Candidate symbols; not standards certification or an image reconstruction.',
-      'font-size="12"',
-    );
-  if (warnings.some((w) => w.includes('UNRESOLVED')))
-    content += label(
-      24,
-      108,
-      'UNRESOLVED CONNECTIVITY — provisional view; do not use as a netlist.',
-      'fill="#b45309" font-size="12" font-weight="700"',
-    );
-  for (const [index, row] of visualRows.entries()) {
-    const y = rowStart + index * rowHeight;
-    if (typeof row === 'function') {
-      content += row(y);
-      continue;
-    }
-    if (row.kind === 'opamp') {
-      content += opampSvg(row, y);
-      continue;
-    }
-    if (row.kind === 'terminal-observation') {
-      const net = row.terminals['1'];
-      content += `<g data-component="${xml(row.component.id)}" data-terminal-observation="1" data-net-1="${xml(net)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-      content += line(200, y, 342, y) + `<circle cx="350" cy="${y}" r="8" fill="white"/>`;
-      content += label(190, y + 5, net, 'text-anchor="end" fill="#253447" stroke="none"');
-      content += label(
-        350,
-        y - 26,
-        row.component.id,
-        'text-anchor="middle" stroke="none" fill="#253447"',
-      );
-      content += label(
-        350,
-        y + 28,
-        'Terminal candidate — identity unconfirmed',
-        'text-anchor="middle" font-size="12" stroke="none" fill="#526174"',
-      );
-      content += '</g>';
-      continue;
-    }
-    const [leftPin, rightPin] = row.svgPins ?? ['1', '2'];
-    const leftNet = row.terminals[leftPin],
-      rightNet = row.terminals[rightPin];
-    const pinAttributes = row.svgPins ? ' data-pin-1="+" data-pin-2="-"' : '';
-    const switchAttribute = row.kind === 'switch' ? ` data-switch-state="${row.switch_state}"` : '';
-    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(leftNet)}" data-net-2="${xml(rightNet)}"${pinAttributes}${switchAttribute} fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-    content += symbolSvg(row.kind, row.origin.system, y, row.switch_state);
-    content += `<circle cx="200" cy="${y}" r="4" fill="white"/><circle cx="500" cy="${y}" r="4" fill="white"/>`;
-    content += label(
-      190,
-      y + 5,
-      leftNet,
-      'text-anchor="end" fill="#253447" stroke="none" font-size="13"',
-    );
-    content += label(510, y + 5, rightNet, 'fill="#253447" stroke="none" font-size="13"');
-    content += label(
-      350,
-      y - 42,
-      row.component.id,
-      'text-anchor="middle" fill="#253447" stroke="none" font-weight="700"',
-    );
-    content += label(
-      350,
-      y + 53,
-      row.kind === 'switch'
-        ? `Stated position: ${row.switch_state}${row.value ? ` — ${row.value}` : ''}`
-        : row.value,
-      'text-anchor="middle" fill="#526174" stroke="none" font-size="12"',
-    );
-    content += '</g>';
-  }
-  if (referenceLegend) {
-    // A simulator reference does not establish an earth connection.
-    content += `<g data-reference-ground="${xml(referenceLegend)}">`;
-    content += label(24, height - 32, referenceLegend, 'font-size="12" fill="#526174"');
-    content += '</g>';
-  }
-  if (crossings.length) {
-    content += label(
-      24,
-      crossStart - 40,
-      'Source crossing evidence (separate from the net-labelled layout)',
-      'font-size="12" font-weight="700"',
-    );
-    content += `<g fill="none" stroke="${COLORS.line}" stroke-width="2">${crossings.map((c, i) => crossingSvg(c, i, crossStart, preset, compatibility)).join('')}</g>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="${height}" viewBox="0 0 760 ${height}" role="img" aria-labelledby="schematic-title schematic-desc"><title id="schematic-title">${xml(title)}</title><desc id="schematic-desc">${xml(warnings.join(' '))}</desc><rect width="760" height="${height}" fill="white"/><g font-family="JetBrains Maple Mono, monospace" fill="${COLORS.line}">${content}</g></svg>`;
-}
-function texOpamp(row, index, y) {
-  // CircuiTikZ names anchors by electrical role, even when the inputs are flipped.
-  const name = `oa${index}`;
-  const caption = tex(row.component.id);
-  const lines = [
-    `\\draw (2,${y}) node[op amp, noinv input up](${name}) {};`,
-    `\\node[right] at (3,${y + 0.95}) {${caption}};`,
-    ...(row.value ? [`\\node[right] at (3,${y + 0.5}) {${tex(row.value)}};`] : []),
-  ];
-  const lead = (anchor, offset, position, net) =>
-    `\\draw (${name}.${anchor}) -- ++(${offset}) node[${position}]{${tex(net)}};`;
-  lines.push(
-    lead('+', '-0.6,0', 'left', row.terminals.IN_PLUS),
-    lead('-', '-0.6,0', 'left', row.terminals.IN_MINUS),
-    lead('out', '0.6,0', 'right', row.terminals.OUT),
-  );
-  const display = row.power_presentation.display;
-  if (display.supply_pins === 'show') {
-    lines.push(
-      lead('up', '0,0.55', 'above', row.power_terminals.V_PLUS),
-      lead('down', '0,-0.55', 'below', row.power_terminals.V_MINUS),
-    );
-  } else if (display.hidden_power_annotation === 'show') {
-    lines.push(
-      `\\node[below] at (2,${y - 1.35}) {Supply pins hidden (connections retained in IR)};`,
-    );
-  }
-  return lines;
-}
-
 function referenceGroundLegend(rows, nets, warnings, omitted) {
   const references = Object.keys(nets).filter((net) => nets[net].spice_ground === true);
   if (references.length > 1) {
@@ -458,137 +132,70 @@ function referenceGroundLegend(rows, nets, warnings, omitted) {
   }
 }
 
-function texSource(rows, referenceLegend) {
-  const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
-  const lines = [
-    '% Candidate schematic only; not standards certification.',
-    '% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.',
-    '\\documentclass[tikz,border=8pt]{standalone}',
-    '\\usepackage{circuitikz}',
-    '\\usepackage{iftex}',
-    '\\ifPDFTeX\\else',
-    '\\usepackage{fontspec}',
-    '\\IfFontExistsTF{JetBrains Maple Mono}{\\setmonofont{JetBrains Maple Mono}}{}',
-    '\\fi',
-    '\\begin{document}',
-    '\\ttfamily',
-    '\\begin{circuitikz}',
-  ];
-  for (const [index, row] of rows.entries()) {
-    const y = -index * pitch;
-    if (row.kind === 'opamp') {
-      lines.push(...texOpamp(row, index, y));
-      continue;
+// Legends describe evidence and presentation decisions. They never supply wires.
+function supplement(view, rows, omitted, legend, analysis, preset, compatibility, uncertain) {
+  const notes = [];
+  if (uncertain) notes.push(['UNRESOLVED CONNECTIVITY']);
+  for (const row of rows) {
+    const id = row.component.id;
+    if (row.kind === 'ads8681w' && row.power_presentation.display.power_domain_labels === 'show') {
+      for (const [domain, pins] of ads8681wVisibleDomains(row)) {
+        if (pins.length)
+          notes.push([
+            id + ' ' + domain + ': ' + pins.join(', '),
+            `data-adc-domain-label="${domain}"`,
+          ]);
+      }
     }
-    if (row.kind === 'logic-gate') {
-      lines.push(...logicGateTex(row, index, y));
-      continue;
+    if (row.kind === 'terminal-observation')
+      notes.push(['Terminal candidate — identity unconfirmed']);
+    if (row.power_presentation.display.hidden_power_annotation !== 'hide') {
+      if (row.supply_pins_rendered === false)
+        notes.push(['Supply pins hidden (connections retained in IR): ' + id]);
+      if (row.reference_voltage_pins_rendered === false)
+        notes.push(['Reference input/output hidden: ' + id]);
     }
-    const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
-    const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
-    const caption = tex(row.component.id);
-    lines.push(
-      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}}${row.value ? `,a={${tex(row.value)}}` : ''},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
-    );
-    // A CircuiTikZ bipole expands its own path; the historical inline `pos`
-    // nodes both landed on its right. Anchor annotations to the row instead.
-    if (row.kind === 'V')
-      lines.push(
-        `\\node[below,font=\\small] at (1,${y}) {$+$};`,
-        `\\node[below,font=\\small] at (3,${y}) {$-$};`,
-      );
   }
-  if (referenceLegend)
-    lines.push(`\\node[anchor=west] at (0,${-rows.length * pitch}) {${tex(referenceLegend)}};`);
-  lines.push('\\end{circuitikz}', '\\end{document}');
-  return `${lines.join('\n')}\n`;
-}
-function pythonOpamp(row, index, y, quote) {
-  // Schemdraw 0.23: in2 is non-inverting, in1 is inverting; vd/vs are supply anchors.
-  const opamp = `opamp_${index}`;
-  const caption = quote(row.component.id);
-  const lines = [
-    `    ${opamp} = elm.Opamp(sign=True, leads=True).at((0, ${y})).right().label(${caption}, loc='top')${row.value ? `.label(${quote(row.value)}, loc='bottom')` : ''}`,
-    `    drawing += ${opamp}`,
-    `    drawing += elm.Dot().at(${opamp}.in2).label(${quote(row.terminals.IN_PLUS)}, loc='left')`,
-    `    drawing += elm.Dot().at(${opamp}.in1).label(${quote(row.terminals.IN_MINUS)}, loc='left')`,
-    `    drawing += elm.Dot().at(${opamp}.out).label(${quote(row.terminals.OUT)}, loc='right')`,
-  ];
-  if (row.power_presentation.display.supply_pins === 'show') {
-    for (const [pin, anchor, direction, loc, variable] of [
-      ['V_PLUS', 'vd', 'up', 'top', `supply_plus_${index}`],
-      ['V_MINUS', 'vs', 'down', 'bottom', `supply_minus_${index}`],
-    ]) {
-      lines.push(
-        `    ${variable} = elm.Line().at(${opamp}.${anchor}).${direction}().length(0.55)`,
-        `    drawing += ${variable}`,
-        `    drawing += elm.Dot().at(${variable}.end).label(${quote(row.power_terminals[pin])}, loc='${loc}')`,
-      );
-    }
-  } else if (row.power_presentation.display.hidden_power_annotation === 'show') {
-    lines.push(
-      `    drawing += elm.Label().at((1.5, ${y - 1.4})).label('Supply pins hidden (connections retained in IR)')`,
-    );
+  for (const b of omitted.values())
+    notes.push([
+      `External pull-up hidden (retained in IR): ${b.resistor_id} ${b.output_net} / ${b.rail_net}`,
+      `data-omitted-pullup="${xml(b.resistor_id)}"`,
+    ]);
+  if (legend) notes.push([legend, `data-reference-ground="${xml(legend)}"`]);
+  const crosses = analysis.crossings;
+  if (!notes.length && !crosses.length) return;
+  const left = view.blocked.reduce((v, r) => Math.min(v, r.left), Infinity) - 32;
+  const y = view.blocked.reduce((v, r) => Math.max(v, r.bottom), -Infinity) + 30;
+  view.extraHeight = notes.length * 22 + crosses.length * 84;
+  const width = Math.max(crosses.length ? 760 : 0, ...notes.map(([s]) => s.length * 8 + 48));
+  view.blocked.push({ left: left + 32, right: left + width - 32, top: y - 30, bottom: y - 30 });
+  const add = (s, attrs, dy) => {
+    view.items.push({
+      kind: 'text',
+      text: s,
+      x: left + 24 + s.length * 3.6,
+      y: y + dy,
+      size: 12,
+      angle: 0,
+      fill: '#526174',
+    });
+    view.html += `<g ${attrs ?? ''}>${label(left + 24, y + dy + 4, s, 'font-size="12" fill="#526174"')}</g>`;
+  };
+  notes.forEach(([s, attrs], i) => add(s, attrs, i * 22));
+  if (crosses.length) {
+    const offset = notes.length * 22 + 24;
+    view.html += `<g transform="translate(${left} ${y + offset})" fill="none" stroke="#253447" stroke-width="2">${crosses.map((c, i) => crossingSvg(c, i, 0, preset, compatibility)).join('')}</g>`;
+    for (const [i, c] of crosses.entries())
+      view.items.push({
+        kind: 'text',
+        text: c.id + ': ' + c.resolution,
+        x: left + 210,
+        y: y + offset + i * 84,
+        size: 12,
+        angle: 0,
+        fill: '#526174',
+      });
   }
-  return lines;
-}
-
-function pythonSource(rows, referenceLegend) {
-  const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
-  const hasLogic = rows.some(({ kind }) => kind === 'logic-gate');
-  const quote = hasLogic ? logicPythonText : py;
-  const lines = [
-    '# Candidate schematic only; not standards certification.',
-    '# Repeated net labels represent the same electrical net.',
-    '# Generated source only. The plugin never runs Python or a renderer.',
-    '# Execution requires an independent authorized runner; the plugin itself never runs this file.',
-    'import schemdraw',
-    'import schemdraw.elements as elm',
-    ...(hasLogic
-      ? [
-          'import schemdraw.logic as logic',
-          'from schemdraw.backends import svg as svg_backend',
-          '',
-          "svg_backend.config.text = 'text'",
-        ]
-      : []),
-    '',
-    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1.6) as drawing:",
-    "    drawing.config(font='JetBrains Maple Mono')",
-  ];
-  for (const [index, row] of rows.entries()) {
-    const y = -index * pitch;
-    if (row.kind === 'opamp') {
-      lines.push(...pythonOpamp(row, index, y, quote));
-      continue;
-    }
-    if (row.kind === 'logic-gate') {
-      lines.push(...logicGatePython(row, index, y));
-      continue;
-    }
-    const primitive = {
-      R: row.origin.system === 'IEEE' ? 'ResistorIEEE' : 'ResistorIEC',
-      C: 'Capacitor',
-      L: 'Inductor',
-      V: 'SourceV',
-      I: 'SourceI',
-    }[row.kind];
-    lines.push(
-      `    drawing += elm.Dot().at((0, ${y})).label(${quote(row.terminals['1'])}, loc='left')`,
-    );
-    // Schemdraw draws SourceV with + at the far end; reverse it so the
-    // positive terminal is terminal 1 (left), matching the IR/SPICE order.
-    const polarity = row.kind === 'V' ? '.reverse()' : '';
-    lines.push(
-      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${quote(row.component.id)}, loc='top')${row.value ? `.label(${quote(row.value)}, loc='bottom')` : ''}`,
-    );
-    lines.push(`    drawing += elm.Dot().label(${quote(row.terminals['2'])}, loc='right')`);
-  }
-  if (referenceLegend)
-    lines.push(
-      `    drawing += elm.Label().at((0, ${-rows.length * pitch})).label(${quote(referenceLegend)}, loc='right')`,
-    );
-  return `${lines.join('\n')}\n`;
 }
 export function renderSchematic(ir, options = {}) {
   requireRecord(options, 'render options');
@@ -627,32 +234,19 @@ export function renderSchematic(ir, options = {}) {
   if (uncertain && backend !== 'svg')
     throw unsupported('unresolved crossings or uncertainties block render source export');
   requireRecord(powerPresentation, 'power presentation');
-  const canvas = options.layout !== undefined;
-  if (canvas) {
-    requireRecord(options.layout, 'canvas layout');
-    if (
-      ['parts', 'wires', 'junctions'].some(
-        (key) => options.layout[key] !== undefined && !Array.isArray(options.layout[key]),
-      ) ||
-      options.layout.parts?.length > 100 ||
-      options.layout.wires?.length > 2048 ||
-      options.layout.junctions?.length > 2048 ||
-      options.layout.wires?.some((w) => !w || w.bends?.length > 256)
-    )
-      throw unsupported('Canvas routing limits exceeded');
-    if (
-      instanceStyles ||
-      Object.keys(component_overrides).length ||
-      Object.keys(category_overrides).length
-    )
-      throw unsupported('Canvas symbols do not support explicit symbol style overrides');
-  }
-  const warnings = [
-    WARNING,
-    canvas
-      ? 'Canvas geometry uses unverified editor symbols. All connected power pins are shown.'
-      : 'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
-  ];
+  const layout = options.layout === undefined ? {} : options.layout;
+  requireRecord(layout, 'canvas layout');
+  if (
+    ['parts', 'wires', 'junctions'].some(
+      (key) => layout[key] !== undefined && !Array.isArray(layout[key]),
+    ) ||
+    layout.parts?.length > 100 ||
+    layout.wires?.length > 2048 ||
+    layout.junctions?.length > 2048 ||
+    layout.wires?.some((w) => !w || w.bends?.length > 256)
+  )
+    throw unsupported('Canvas routing limits exceeded');
+  const warnings = [WARNING];
   // Category overrides can apply to other components in a mixed drawing.
   // A type override, in contrast, explicitly requests a variant for this row.
   const rejectGenericTypeOverride = (component) => {
@@ -661,15 +255,13 @@ export function renderSchematic(ir, options = {}) {
   };
   const rows = ir.components.map((component) => {
     const packagePreview =
-      backend !== 'svg' && !canvas
-        ? null
-        : component.type === 'logic_basic.nand' && component.value === 'SN74HC00N'
-          ? prepareQuadNand
-          : component.type === 'analog.comparator' && component.value === 'LM393P'
-            ? prepareLm393
-            : component.type === 'mixed_signal.adc' && component.value === 'ADS8681W'
-              ? prepareAds8681w
-              : null;
+      component.type === 'logic_basic.nand' && component.value === 'SN74HC00N'
+        ? prepareQuadNand
+        : component.type === 'analog.comparator' && component.value === 'LM393P'
+          ? prepareLm393
+          : component.type === 'mixed_signal.adc' && component.value === 'ADS8681W'
+            ? prepareAds8681w
+            : null;
     if (packagePreview) {
       rejectGenericTypeOverride(component);
       return {
@@ -716,7 +308,7 @@ export function renderSchematic(ir, options = {}) {
       };
     }
     const opamp = component.type === 'analog.opamp';
-    const switchPreview = (canvas || backend === 'svg') && component.type === 'switch_control.spst';
+    const switchPreview = component.type === 'switch_control.spst';
     const terminalPreview =
       backend === 'svg' &&
       ['draft', 'provisional'].includes(ir.read_status) &&
@@ -762,7 +354,6 @@ export function renderSchematic(ir, options = {}) {
     // drawn, not the terminal IDs in the report, IR, or any export contract.
     const polarityPins = ['+', '-'];
     const svgPins =
-      (canvas || backend === 'svg') &&
       component.type === 'energy.dc_voltage_source' &&
       hasConnectedPins(component.terminals, polarityPins)
         ? polarityPins
@@ -872,6 +463,15 @@ export function renderSchematic(ir, options = {}) {
       value: text(component.value ?? component.spice_value ?? ''),
     };
   });
+  for (const row of rows) {
+    const display = row.power_presentation.display;
+    if (row.kind === 'opamp') row.supply_pins_rendered = display.supply_pins === 'show';
+    if (!powerPresentation.user_settings && !powerPresentation.instance_overrides) {
+      if (row.supply_pins_rendered !== undefined) row.supply_pins_rendered = true;
+      if (row.reference_voltage_pins_rendered !== undefined)
+        row.reference_voltage_pins_rendered = true;
+    }
+  }
   const omitted = planPullupOmissions(rows, { readStatus: ir.read_status, uncertain });
   for (const row of rows) {
     if (row.kind === 'logic-gate')
@@ -903,14 +503,6 @@ export function renderSchematic(ir, options = {}) {
       warnings.push(
         `${row.component.id}: single observed terminal as a placeholder. Its device identity and conductivity are not verified.`,
       );
-    if (!canvas && row.component.type === 'energy.dc_current_source')
-      warnings.push(
-        `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim. The SVG transverse stroke is not a direction indicator.`,
-      );
-    if (!canvas && row.kind === 'V' && row.origin.system === 'IEC')
-      warnings.push(
-        `${row.component.id}: the SVG candidate uses S00206 from the ${IEC_LOCAL_REFERENCE}; the selected ${row.origin.standard} and polarity annotation have not been verified.`,
-      );
   }
   if (uncertain)
     warnings.push(
@@ -934,7 +526,8 @@ export function renderSchematic(ir, options = {}) {
     topology_fingerprint: topologyFingerprint(ir),
     topology_fingerprint_scope: 'labelled-IR-not-render-roundtrip-or-net-renaming-isomorphism',
     source_execution: 'not-executed',
-    layout: canvas ? 'editor-canvas' : 'net-labelled-component-rows',
+    layout: 'editor-canvas',
+    reference_ground: referenceLegend,
     read_status: ir.read_status,
     unresolved_crossings: [...analysis.topology.ambiguous_crossings],
     components: rows.map((row) => ({
@@ -948,28 +541,19 @@ export function renderSchematic(ir, options = {}) {
       ...(row.kind === 'ads8681w'
         ? {
             terminal_roles: row.terminal_roles,
-            supply_pins_rendered: canvas || row.supply_pins_rendered,
-            reference_voltage_pins_rendered: canvas || row.reference_voltage_pins_rendered,
+            supply_pins_rendered: row.supply_pins_rendered,
+            reference_voltage_pins_rendered: row.reference_voltage_pins_rendered,
           }
         : {}),
       ...(row.package_units
         ? {
             package_units: row.package_units,
-            supply_pins_rendered: canvas || row.supply_pins_rendered,
+            supply_pins_rendered: row.supply_pins_rendered,
           }
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
-      // Cite the SVG glyph's actual reference, not the category registry or
-      // the unexamined mechanical backend artwork.
-      symbol_origin: canvas
-        ? {
-            element: row.component.type,
-            style: 'editor-candidate',
-            audit: 'not-verified',
-            claim_strict_compliance: false,
-          }
-        : renderedSymbolOrigin(row, backend),
-      ...(!canvas && auditRecordIds(row.component.type)
+      symbol_origin: row.origin,
+      ...(auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),
       power_presentation: row.power_presentation,
@@ -989,40 +573,29 @@ export function renderSchematic(ir, options = {}) {
     })),
     ...(omitted.size ? { omitted_pullups: [...omitted.values()] } : {}),
   };
-  if (canvas) {
-    if (omitted.size) throw unsupported('Canvas export requires visible pull-ups');
-    const project = prepare({ ir, layout: options.layout });
-    const view = scene(project);
-    const svg = snapshot(project, view);
-    if (backend === 'svg') return { svg, format: 'svg', report, warnings };
-    const geometry = drawing(project, view);
-    const tex = backend === 'circuitikz';
-    return {
-      svg,
-      source: tex ? canvasTex(geometry) : canvasPython(geometry),
-      format: tex ? 'tex' : 'py',
-      report,
-      warnings,
-    };
-  }
-  const svg = svgDocument(
-    ir,
+  const visible = omitted.size
+    ? { ...ir, components: ir.components.filter((c) => !omitted.has(c.id)) }
+    : ir;
+  const project = prepare({ ir: visible, layout });
+  const view = scene(project, undefined, new Map(rows.map((r) => [r.component.id, r])));
+  supplement(
+    view,
     rows,
-    analysis.crossings,
+    omitted,
+    powerPresentation.user_settings?.ground_references === 'show' ? referenceLegend : null,
+    analysis,
     preset,
     compatibility,
-    warnings,
-    omitted,
-    referenceLegend,
+    uncertain,
   );
+  const svg = snapshot(project, view);
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
+  const geometry = drawing(project, view);
+  const tex = backend === 'circuitikz';
   return {
     svg,
-    source:
-      backend === 'circuitikz'
-        ? texSource(rows, referenceLegend)
-        : pythonSource(rows, referenceLegend),
-    format: backend === 'circuitikz' ? 'tex' : 'py',
+    source: tex ? canvasTex(geometry) : canvasPython(geometry),
+    format: tex ? 'tex' : 'py',
     report,
     warnings,
   };

@@ -155,29 +155,21 @@ function preview(
     },
   });
 }
-function pinGroup(svg, pin, net, polarity) {
+function pinGroup(svg, pin, net) {
+  const body = /<g data-component="U1"[^>]*>([\s\S]*?)<\/g>/.exec(svg)?.[1];
+  assert.ok(body);
   const matches = [
-    ...svg.matchAll(
-      new RegExp(`<g data-pin="${pin}" data-net="([^"]+)"[^>]*>([\\s\\S]*?)</g>`, 'g'),
+    ...body.matchAll(
+      new RegExp(`<circle data-pin="${pin}" data-net="([^"]+)" cx="(-?\\d+)" cy="(-?\\d+)"`, 'g'),
     ),
   ];
-  assert.equal(matches.length, 1, `one visible physical pin ${pin}`);
-  assert.equal(matches[0][1], net);
-  assert.match(matches[0][2], /<line\b/);
-  const texts = [...matches[0][2].matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(
-    (match) => match[1],
-  );
-  assert.ok(texts.includes(net));
-  assert.ok(
-    texts.some((text) => text !== net && text.includes(pin)),
-    `physical pin label ${pin}`,
-  );
-  if (polarity)
-    assert.ok(
-      texts.some((text) => text.includes(polarity)),
-      `pin ${pin} polarity ${polarity}`,
-    );
-  return matches[0][2];
+  assert.equal(matches.length, 1, 'one physical pin ' + pin);
+  const [, actual, x, y] = matches[0];
+  assert.equal(actual, net);
+  const side = Math.sign(Number(x));
+  assert.ok(body.includes(`d="M${78 * side} ${y}L${x} ${y}"`), 'pin lead attached ' + pin);
+  assert.match(body, new RegExp(`<text [^>]*x="${58 * side}" y="${y}"[^>]*>${pin}</text>`));
+  assert.ok(svg.includes('>' + net + '</text>'), 'visible net ' + net);
 }
 function pullups(svg) {
   for (const [id, output] of [
@@ -195,11 +187,13 @@ function pullups(svg) {
     assert.equal(matches.length, 1);
     assert.equal(matches[0][1], 'V_PULLUP');
     assert.equal(matches[0][2], output);
-    assert.match(matches[0][3], /<line\b/);
-    assert.match(matches[0][3], /<rect\b|<path\b/);
-    assert.match(matches[0][3], />V_PULLUP</);
-    assert.ok(matches[0][3].includes(`>${output}</text>`));
-    assert.match(matches[0][3], />4\.7 kΩ</);
+    const body = matches[0][3];
+    assert.match(body, /<path\b/);
+    assert.ok(body.includes('data-pin="1" data-net="V_PULLUP"'));
+    assert.ok(body.includes(`data-pin="2" data-net="${output}"`));
+    assert.ok(svg.includes('>' + output + '</text>'));
+    assert.match(svg, />V_PULLUP</);
+    assert.equal([...svg.matchAll(/>4\.7 kΩ<\/text>/g)].length, 2);
   }
 }
 for (const shared_power_unit of ['inline', 'separate']) {
@@ -210,29 +204,13 @@ for (const shared_power_unit of ['inline', 'separate']) {
         fingerprint = topologyFingerprint(ir);
       const result = preview(ir, supply_pins, shared_power_unit);
       assert.equal(result.format, 'svg');
-      const units = [...result.svg.matchAll(/<g data-component="U1" data-unit="([^"]+)"/g)].map(
-        (match) => match[1],
-      );
-      assert.deepEqual(units, ['A', 'B']);
-      const startA = result.svg.indexOf('<g data-component="U1" data-unit="A"');
-      const startB = result.svg.indexOf('<g data-component="U1" data-unit="B"');
-      const bodyA = result.svg.slice(startA, startB);
-      const bodyB = result.svg.slice(startB);
-      pinGroup(bodyA, '3', 'IN_A', '+');
-      pinGroup(bodyA, '2', 'REF_A', '−');
-      pinGroup(bodyA, '1', 'OUT_A');
-      pinGroup(bodyB, '5', 'IN_B', '+');
-      pinGroup(bodyB, '6', 'REF_B', '−');
-      pinGroup(bodyB, '7', 'OUT_B');
-      const power = [
-        ...result.svg.matchAll(/<g data-component="U1" data-package-power="([^"]+)"/g),
-      ].map((match) => match[1]);
+      assert.equal([...result.svg.matchAll(/data-component="U1"/g)].length, 1);
+      for (const [pin, net] of Object.entries(ir.components[0].terminals))
+        pinGroup(result.svg, pin, net);
       if (supply_pins === 'show') {
-        assert.deepEqual(power, [shared_power_unit]);
         pinGroup(result.svg, '4', 'GND');
         pinGroup(result.svg, '8', 'VCC_IC');
       } else {
-        assert.deepEqual(power, []);
         assert.doesNotMatch(result.svg, /data-pin="(?:4|8)"/);
         assert.match(result.svg, />(?:U1: )?Supply pins hidden[^<]*</);
       }
@@ -252,78 +230,32 @@ for (const shared_power_unit of ['inline', 'separate']) {
     });
   }
 }
-test('T09 LM393P candidate geometry attaches each physical signal lead to its own unit', () => {
-  const { svg, report } = preview(fixture(), 'show', 'separate');
-  const bodies = [
-    ...svg.matchAll(
-      /<g data-component="U1" data-unit="([AB])"[^>]*>([\s\S]*?)(?=<g data-component=|<\/svg>)/gu,
-    ),
-  ];
-  assert.deepEqual(
-    bodies.map(([, unit]) => unit),
-    ['A', 'B'],
-  );
-  for (const [[, unit, body], pins] of [
-    [
-      bodies[0],
-      [
-        ['3', 'IN_A', '+'],
-        ['2', 'REF_A', '−'],
-        ['1', 'OUT_A', null],
-      ],
-    ],
-    [
-      bodies[1],
-      [
-        ['5', 'IN_B', '+'],
-        ['6', 'REF_B', '−'],
-        ['7', 'OUT_B', null],
-      ],
-    ],
-  ]) {
-    const triangle = /<path d="M([\d.]+) ([\d.]+) V([\d.]+) L([\d.]+) ([\d.]+) Z"/u.exec(body);
-    assert.ok(triangle, `unit ${unit} has its own candidate body`);
-    const [left, top, bottom, tip, center] = triangle.slice(1).map(Number);
-    assert.ok(top < center && center < bottom && left < tip);
-    for (const [pin, net, polarity] of pins) {
-      const lead = /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/u.exec(
-        pinGroup(body, pin, net, polarity),
-      );
-      assert.ok(lead, `unit ${unit} pin ${pin} has a lead`);
-      const [inner, y, outer, endY] = lead.slice(1).map(Number);
-      assert.equal(y, endY);
-      if (!polarity) {
-        assert.equal(inner, tip);
-        assert.equal(y, center);
-        assert.ok(outer > tip);
-      } else {
-        assert.equal(inner, left);
-        assert.ok(outer < left);
-        assert.ok(polarity === '+' ? top < y && y < center : center < y && y < bottom);
-        const mark = [
-          ...body.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([+−])<\/text>/gu),
-        ].filter(([, , , mark]) => mark === polarity);
-        assert.equal(mark.length, 1);
-        const [x, baseline] = mark[0].slice(1, 3).map(Number);
-        const halfHeight = baseline < center ? center - top : bottom - center;
-        const boundary = left + (tip - left) * (1 - Math.abs(baseline - center) / halfHeight);
-        assert.ok(left < x && x < boundary, 'polarity label anchor is inside the triangle');
-        assert.ok(Math.abs(baseline - y) <= 5, 'polarity label is next to its input lead');
-      }
-    }
-    assert.match(body, />OC<\/text>/u);
+test('T09 LM393P keeps signal polarity and outputs on the numbered package', () => {
+  const { svg, report } = preview(fixture(), 'show', 'inline');
+  const [chip] = report.components;
+  assert.deepEqual(chip.package_units, {
+    A: { IN_PLUS: '3', IN_MINUS: '2', OUT: '1' },
+    B: { IN_PLUS: '5', IN_MINUS: '6', OUT: '7' },
+  });
+  for (const [unit, pins] of Object.entries(chip.package_units)) {
+    pinGroup(svg, pins.IN_PLUS, 'IN_' + unit);
+    pinGroup(svg, pins.IN_MINUS, 'REF_' + unit);
+    pinGroup(svg, pins.OUT, 'OUT_' + unit);
   }
-  const { symbol_origin, audit_records } = report.components.find(({ id }) => id === 'U1');
-  assert.equal(symbol_origin.audit, 'not-registered');
-  assert.equal(symbol_origin.standard, null);
-  assert.equal(symbol_origin.symbol_identifier, undefined);
-  assert.ok(audit_records.includes('device.lm393p.comparator'));
+  assert.ok(chip.audit_records.includes('device.lm393p.comparator'));
+  assert.equal(chip.symbol_origin.audit, 'not-registered');
+  assert.equal(chip.symbol_origin.standard, null);
+  assert.equal(chip.symbol_origin.symbol_identifier, undefined);
 });
-
-test('T09 SVG engineering hidden supply still renders the separate power unit', () => {
-  const result = preview(fixture(), 'hide', 'separate', {}, 'engineering_schematic');
+test('T09 engineering hidden supply still renders the supply pins on the package', () => {
+  const result = preview(
+    fixture(),
+    'hide',
+    'separate',
+    { ground_references: 'show' },
+    'engineering_schematic',
+  );
   assert.match(result.svg, /Reference ground \(SPICE node 0\): GND/u);
-  assert.match(result.svg, /data-component="U1" data-package-power="separate"/);
   pinGroup(result.svg, '4', 'GND');
   pinGroup(result.svg, '8', 'VCC_IC');
   pullups(result.svg);
@@ -423,8 +355,8 @@ test('T09 a pull-up note alone does not supply a visible terminal for node zero'
   const ir = markedFixture();
   delete ir.nets.GND.spice_ground;
   ir.nets.V_PULLUP.spice_ground = true; // Synthetic display probe only.
-  const shown = preview(ir, 'show', 'separate');
-  const omitted = omit(ir);
+  const shown = preview(ir, 'show', 'separate', { ground_references: 'show' });
+  const omitted = omit(ir, { ground_references: 'show' });
   assert.match(shown.svg, /Reference ground \(SPICE node 0\): V_PULLUP/u);
   assert.equal(omitted.report.omitted_pullups.length, 2);
   assert.doesNotMatch(omitted.svg, /Reference ground \(SPICE node 0\)/u);
@@ -691,11 +623,17 @@ for (const context of [
   });
 }
 
-test('T09 fixture does not imply mechanical backend, strict glyph or SPICE model support', () => {
+test('T09 canvas sources retain both pull-ups without implying strict glyph or SPICE support', () => {
   const ir = fixture();
   for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
-    if (backend !== 'svg')
-      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    const result = renderSchematic(ir, { backend });
+    assert.equal(result.report.layout, 'editor-canvas');
+    assert.equal(result.report.source_execution, 'not-executed');
+    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+    if (backend !== 'svg') {
+      assert.ok(result.source.includes(ir.components[0].value));
+      assert.equal(result.svg, renderSchematic(ir, { backend: 'svg' }).svg);
+    }
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });

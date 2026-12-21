@@ -1,6 +1,6 @@
 import { has } from '../core/data.js';
 import { resolvePower } from '../core/policies.js';
-import { text, xml } from './escape.js';
+import { text } from './escape.js';
 
 // TI SLCS005AH §4, PDIP-8. Validate supplied roles against the fixed pin table.
 const UNITS = {
@@ -74,46 +74,4 @@ export function prepareLm393(component, ir, powerPresentation) {
     power_presentation,
     supply_pins_rendered: supply_pins === 'show' || engineering,
   };
-}
-
-export function lm393SvgRows(row) {
-  const id = xml(row.component.id);
-  const caption = (x, y, value, anchor = 'start') =>
-    `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#253447" stroke="none" font-size="13">${value}</text>`;
-  const group = (attribute, children) =>
-    `<g data-component="${id}" ${attribute} fill="none" stroke="#253447" stroke-width="2">${children}</g>`;
-  const pinSvg = (pin, net, y, inner, outer, tx, anchor, role) => {
-    const safeNet = xml(net);
-    return `<g data-pin="${pin}" data-net="${safeNet}"><line x1="${inner}" y1="${y}" x2="${outer}" y2="${y}"/><circle cx="${outer}" cy="${y}" r="3" fill="white"/>${caption(tx, y + 4, safeNet, anchor)}${caption((inner + outer) / 2, y - 5, `${pin} ${role}`, 'middle')}</g>`;
-  };
-  const rows = Object.entries(UNITS).map(([unit, pins]) => (y) => {
-    const { IN_PLUS: plus, IN_MINUS: minus, OUT: out } = pins;
-    return group(
-      `data-unit="${unit}"`,
-      `<path d="M290 ${y - 37} V${y + 37} L410 ${y} Z" fill="white"/>` +
-        caption(305, y - 11, '+') +
-        caption(305, y + 20, '−') +
-        caption(356, y + 4, 'OC') +
-        caption(427, y - 28, `${id}.${unit} LM393P`) +
-        pinSvg(plus, row.terminals[plus], y - 15, 290, 200, 190, 'end', 'IN+') +
-        pinSvg(minus, row.terminals[minus], y + 15, 290, 200, 190, 'end', 'IN−') +
-        pinSvg(out, row.terminals[out], y, 410, 500, 510, 'start', 'OUT'),
-    );
-  });
-  const { shared_power_unit, hidden_power_annotation } = row.power_presentation.display;
-  if (row.supply_pins_rendered) {
-    const supply = (y) =>
-      group(
-        `data-package-power="${shared_power_unit}"`,
-        `<rect x="290" y="${y - 24}" width="120" height="48" fill="white"/>` +
-          caption(300, y + 4, `${id} shared supply`) +
-          pinSvg('8', row.power_terminals['8'], y, 290, 200, 190, 'end', 'VCC') +
-          pinSvg('4', row.power_terminals['4'], y, 410, 500, 510, 'start', 'GND'),
-      );
-    if (shared_power_unit === 'inline') rows.unshift(supply);
-    else rows.push(supply);
-  } else if (hidden_power_annotation === 'show') {
-    rows.push((y) => caption(24, y, `${id}: Supply pins hidden (connections retained in IR)`));
-  }
-  return rows;
 }

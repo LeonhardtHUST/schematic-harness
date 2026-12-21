@@ -23,6 +23,7 @@ export function install(doc, han) {
 }
 
 export function embed(svg, han) {
+  if (svg.includes('<style>@font-face{font-family:"JetBrains Maple Mono"')) return svg;
   const css = faces(hanText.test(svg) && han) + `text,tspan{font-family:"${family}",monospace}`;
   return svg.replace(/<\/svg>\s*$/, () => '<style>' + css + '</style></svg>');
 }

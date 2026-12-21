@@ -27,30 +27,3 @@ export function xml(value) {
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char],
   );
 }
-export function tex(value) {
-  return text(value)
-    .replace(
-      /[\\{}$&#%_^~]/g,
-      (char) =>
-        ({
-          '\\': '\\textbackslash{}',
-          '{': '\\{',
-          '}': '\\}',
-          $: '\\$',
-          '&': '\\&',
-          '#': '\\#',
-          '%': '\\%',
-          _: '\\_',
-          '^': '\\textasciicircum{}',
-          '~': '\\textasciitilde{}',
-        })[char],
-    )
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/Ω/g, '\\ensuremath{\\Omega}');
-}
-// JSON string escapes form a valid Python string literal for this subset. Escape
-// Unicode line separators explicitly rather than inserting physical source lines.
-export const py = (value) =>
-  JSON.stringify(text(value))
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');

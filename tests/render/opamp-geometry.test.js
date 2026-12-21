@@ -6,53 +6,72 @@ import { renderSchematic } from '../../packages/render/index.js';
 const fixture = () =>
   JSON.parse(readFileSync(new URL('../fixtures/opamp-inverting.ir.json', import.meta.url), 'utf8'));
 
-function render(extra = {}) {
-  return renderSchematic(fixture(), {
-    backend: 'svg',
-    preset: 'default',
-    powerPresentation: {
-      diagram_context: 'engineering_schematic',
-      user_settings: { supply_pins: 'show', supply_rails: 'show' },
-    },
-    ...extra,
-  }).svg;
+// Work in the symbol's local coordinates so a routing change can move U1.
+function outline(svg) {
+  const body = /<g\b[^>]*data-component="U1"[^>]*>([\s\S]*?)<\/g>/u.exec(svg)?.[1];
+  assert.ok(body);
+  const paths = [...body.matchAll(/<path d="M([^"]+)"/gu)].map(([, d]) =>
+    d.split('L').map((pair) => pair.split(' ').map(Number)),
+  );
+  const [triangle, ...leads] = paths;
+  const [top, tip, bottom, close] = triangle;
+  assert.equal(triangle.length, 4);
+  assert.deepEqual(top, close);
+  assert.equal(top[0], bottom[0]);
+  assert.ok(tip[0] > top[0] && bottom[1] > top[1]);
+  assert.equal(tip[1], (top[1] + bottom[1]) / 2);
+  const inputs = leads.filter(([, end]) => end[0] < top[0]);
+  assert.equal(inputs.length, 2);
+  assert.ok(
+    inputs.every(([[x, y], [, pinY]]) => x === top[0] && y === pinY && y > top[1] && y < bottom[1]),
+  );
+  assert.deepEqual(
+    leads.filter(([, end]) => end[0] > tip[0]).map(([start]) => start),
+    [tip],
+  );
+  return { top, tip, bottom, supplies: leads.filter(([a, b]) => a[0] === b[0]) };
 }
 
-const triangle = (svg) => {
-  const match = /<path d="M290 ([\d.]+) V([\d.]+) L([\d.]+) ([\d.]+) Z"/u.exec(svg);
-  assert.ok(match, 'triangle outline present');
-  const [, top, bottom, apex, y] = match.map(Number);
-  return { top, bottom, apex, y, base: bottom - top, depth: apex - 290 };
-};
-
-test('the op-amp outline is equilateral', () => {
-  const svg = render();
-  const { base, depth } = triangle(svg);
-  assert.ok(Math.abs(depth / base - Math.sqrt(3) / 2) < 0.001, `${depth}/${base}`);
-});
-
-test('supply stubs end exactly on the triangle outline, not short of it', () => {
-  const svg = render();
-  const { base, depth, y } = triangle(svg);
-  const stubs = [
-    ...svg.matchAll(
-      /data-pin="(V_PLUS|V_MINUS)"[\s\S]*?<line x1="330" y1="([\d.]+)" x2="330" y2="([\d.]+)"/gu,
-    ),
-  ].map(([, pin, y1, y2]) => ({ pin, y1: Number(y1), y2: Number(y2) }));
-  assert.equal(stubs.length, 2, 'both supply stubs are drawn when shown');
-  const edge = (base / 2) * (1 - 40 / depth);
-  for (const stub of stubs) {
-    // Both stubs are emitted outer-to-inner, so the second endpoint is the outline contact.
-    const offset = Math.abs(stub.y2 - y);
-    assert.ok(Math.abs(offset - edge) < 0.02, `${stub.pin}: ${offset} vs ${edge}`);
+test('bare IR draws both supply stubs exactly to the op-amp outline', () => {
+  const ir = fixture();
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const { svg } = renderSchematic(ir, { backend });
+    const { top, tip, bottom, supplies } = outline(svg);
+    assert.equal(supplies.length, 2);
+    for (const base of [top, bottom]) {
+      const [[x, y], pin] = supplies.find(
+        ([, point]) =>
+          (point[1] < top[1] && base === top) || (point[1] > bottom[1] && base === bottom),
+      );
+      assert.ok(x > base[0] && x < tip[0]);
+      const edge = base[1] + ((tip[1] - base[1]) * (x - base[0])) / (tip[0] - base[0]);
+      assert.ok(Math.abs(y - edge) < 0.02);
+      assert.ok(Math.abs(pin[1] - tip[1]) > Math.abs(y - tip[1]));
+    }
   }
 });
-
-test('hiding supply pins removes both stubs and keeps the equilateral outline', () => {
-  const shown = render().match(/data-pin="V_PLUS"/gu) ?? [];
-  assert.equal(shown.length, 1);
-  const hidden = renderSchematic(fixture(), { backend: 'svg', preset: 'default' }).svg;
-  assert.equal((hidden.match(/data-pin="V_(PLUS|MINUS)"/gu) ?? []).length, 0);
-  const { base, depth } = triangle(hidden);
-  assert.ok(Math.abs(depth / base - Math.sqrt(3) / 2) < 0.001);
+test('explicit supply hiding leaves signal leads and IR intact', () => {
+  const ir = fixture();
+  const before = structuredClone(ir);
+  const { svg } = renderSchematic(ir, {
+    backend: 'svg',
+    powerPresentation: {
+      diagram_context: 'analog_analysis',
+      user_settings: { supply_pins: 'hide' },
+    },
+  });
+  assert.equal(outline(svg).supplies.length, 0);
+  assert.match(svg, /Supply pins hidden/);
+  assert.deepEqual(ir, before);
+  assert.throws(
+    () =>
+      renderSchematic(ir, {
+        backend: 'svg',
+        powerPresentation: {
+          diagram_context: 'engineering_schematic',
+          user_settings: { supply_pins: 'hide' },
+        },
+      }),
+    { code: 'RENDER_UNSUPPORTED' },
+  );
 });

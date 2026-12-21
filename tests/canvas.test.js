@@ -5,16 +5,16 @@ import { renderSchematic } from '../packages/render/index.js';
 import { snapshot, drawing, scene } from '../packages/editor/draw.js';
 import { prepare } from '../packages/editor/model.js';
 const read = (name, file) =>
-  readFileSync(new URL('../docs/evidence/canvas/' + name + '/' + file, import.meta.url), 'utf8');
-const project = (name) => JSON.parse(read(name, 'project.schematic.json'));
+  readFileSync(new URL('../docs/evidence/automatic/' + name + '/' + file, import.meta.url), 'utf8');
+const project = (name) => prepare({ ir: JSON.parse(read(name, 'input.ir.json')) });
 
-for (const name of ['rc', 'opamp', 'chip']) {
+for (const name of ['rc', 'opamp', 'noninverting', 'chip', 'pullups']) {
   test(name + ' canvas geometry matches the sources used for actual rendering', () => {
     const p = project(name);
     const svg = snapshot(prepare(p));
     assert.equal(svg, read(name, 'web.svg'));
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      const result = renderSchematic(p.ir, { layout: p.layout, backend });
+      const result = renderSchematic(p.ir, { backend });
       assert.equal(result.report.layout, 'editor-canvas');
       assert.equal(result.svg, svg);
       if (backend !== 'svg') assert.equal(result.source, read(name, 'diagram.' + result.format));
@@ -39,7 +39,7 @@ test('chip labels clear the adjacent pin dots and use separate text sizes', () =
     }
   }
   assert.equal(match('1').y, match('14').y);
-  assert.equal(match('7').y, match('8').y);
+  assert.ok(match('7').y > match('1').y);
 });
 test('manual labels, junctions and bends survive serialization without changing the IR', () => {
   const p = project('opamp');
@@ -48,10 +48,10 @@ test('manual labels, junctions and bends survive serialization without changing 
     const layout = structuredClone(p.layout);
     const render = () => renderSchematic(p.ir, { layout, backend });
     const a = render();
-    layout.parts[0].labels.ref.x += 19;
+    layout.parts[0].labels = { ref: { x: 55, y: -90 } };
     const b = render();
     assert.notEqual(a.source, b.source);
-    layout.wires.find((w) => w.bends.some((m) => m.x === 514)).bends[0].x += 45;
+    layout.wires.find((w) => w.bends.length).bends[0].x += 45;
     const c = render();
     assert.notEqual(b.source, c.source);
     assert.equal(a.report.topology_fingerprint, c.report.topology_fingerprint);
