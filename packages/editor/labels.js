@@ -69,6 +69,18 @@ function priorities(horizontal) {
 const horizontalPairs = priorities(0),
   verticalPairs = priorities(4);
 function placePair(part, fields, blocked) {
+  // Keep the device name beside its designator, clear of vertical
+  // supply pins. Splitting this pair can mislabel a feedback component.
+  if (part.amplifier && !part.vertical && fields.every((f) => f && !f.fixed)) {
+    for (const dy of [-60, 60, -88, 88]) {
+      for (const side of [1, -1]) {
+        const pair = fields.map((f, i) =>
+          at(f, part.x + side * (12 + f.w / 2), part.y + dy + (i ? 11 : -11)),
+        );
+        if (pair.every((label) => !blocked.some((o) => hits(label, o)))) return pair;
+      }
+    }
+  }
   let fallback;
   let best = Infinity;
   for (let gap = 6; gap <= 126; gap += 24) {

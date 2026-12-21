@@ -20,6 +20,8 @@ const files = new Map([
     'client/index',
     'workbench/index',
     'editor/model',
+    'editor/stages',
+    'editor/router',
     'editor/labels',
     'editor/fonts/core',
     'editor/draw',

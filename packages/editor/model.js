@@ -1,3 +1,4 @@
+import { multiStage } from './stages.js';
 const empty = (keys) => Object.fromEntries(keys.split(' ').map((k) => [k, null]));
 function chip(type, value, device_kind, signals, power, units) {
   const shared = value === 'SN74HC00N';
@@ -281,6 +282,8 @@ function railLayout(chip, passives) {
 }
 
 function automaticLayout(components) {
+  const staged = multiStage(components, pins, numberedPins);
+  if (staged) return staged;
   if (components.length === 1) {
     const [c] = components;
     const order = pinOrder(c);

@@ -48,7 +48,9 @@ test('Browser: edit, connect, branch, drag bend and undo', { skip: !browser }, a
     if (req.url === '/') {
       res.setHeader('Content-Type', 'text/html;charset=utf-8');
       res.end(page);
-    } else if (/^\/(index|draw|model|labels|fonts\/index|fonts\/core)\.js$/.test(req.url)) {
+    } else if (
+      /^\/(index|draw|model|stages|router|labels|fonts\/index|fonts\/core)\.js$/.test(req.url)
+    ) {
       res.setHeader('Content-Type', 'text/javascript');
       res.end(readFileSync(new URL('.' + req.url, import.meta.url)));
     } else {

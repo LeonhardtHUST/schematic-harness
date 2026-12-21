@@ -11,6 +11,7 @@ const files = [
   'docs/standards-audit/glyph-records.yaml',
   'docs/editor.md',
   'docs/evidence/automatic',
+  'docs/evidence/multistage',
   'docs/evidence/editor-0.2.0.png',
   'README.md',
   'LICENSE',

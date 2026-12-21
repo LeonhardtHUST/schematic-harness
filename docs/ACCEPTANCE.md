@@ -1,5 +1,7 @@
 # 迁移验收记录
 
+[多级运放与跨芯片布线](evidence/multistage/README.md)验证了三份裸 IR 的三种输出。复验时运行 tests/multistage.test.js 和实图回读脚本。
+
 [原契约](../spec/delivery-v1.0/acceptance.yaml) 和 [原仓分层证据](https://github.com/LeonhardtHUST/dsh-electronic-schematic/blob/8cfdff3/docs/ACCEPTANCE.md) 继续有效。此处只说明新仓覆盖面，未将历史结论移植成新平台的 PASS。
 
 | 场景    | 本地复验入口与缺口                                                                               |

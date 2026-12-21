@@ -1,0 +1,333 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "ti-ina",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated"
+  },
+  "interpretation": {
+    "detected_families": [
+      "unknown"
+    ],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "TI SBOA282A p. 1, https://www.ti.com/lit/an/sboa282a/sboa282a.pdf#page=1",
+      "TLV171 signal path only. VI1 and VI2 are the input ports. VREF is a separate 0 V reference. VCC and VEE denote +15 V and -15 V. Test sources and supply bypass networks are external.",
+      "Logical pins and generated net observations, no simulation model."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": {
+        "IN_PLUS": "VP",
+        "IN_MINUS": "VN",
+        "OUT": "VOUT"
+      },
+      "power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "required_supply_pins": [
+        "V_PLUS",
+        "V_MINUS"
+      ],
+      "value": "TLV171"
+    },
+    {
+      "id": "U2",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": {
+        "IN_PLUS": "VI2",
+        "IN_MINUS": "FB2",
+        "OUT": "O2"
+      },
+      "power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "required_supply_pins": [
+        "V_PLUS",
+        "V_MINUS"
+      ],
+      "value": "TLV171"
+    },
+    {
+      "id": "U3",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": {
+        "IN_PLUS": "VI1",
+        "IN_MINUS": "FB1",
+        "OUT": "O1"
+      },
+      "power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "required_supply_pins": [
+        "V_PLUS",
+        "V_MINUS"
+      ],
+      "value": "TLV171"
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "O1",
+        "2": "VN"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R2",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "VN",
+        "2": "VOUT"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R3",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "O2",
+        "2": "VP"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R4",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "VP",
+        "2": "VREF"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R5",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "FB2",
+        "2": "O2"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R6",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "FB1",
+        "2": "O1"
+      },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "R10",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "FB1",
+        "2": "FB2"
+      },
+      "value": "2.21 kΩ",
+      "spice_value": "2.21k"
+    }
+  ],
+  "nets": {
+    "VP": {
+      "origin": "generated"
+    },
+    "VN": {
+      "origin": "generated"
+    },
+    "VOUT": {
+      "origin": "generated"
+    },
+    "VCC": {
+      "origin": "generated"
+    },
+    "VEE": {
+      "origin": "generated"
+    },
+    "VI2": {
+      "origin": "generated"
+    },
+    "FB2": {
+      "origin": "generated"
+    },
+    "O2": {
+      "origin": "generated"
+    },
+    "VI1": {
+      "origin": "generated"
+    },
+    "FB1": {
+      "origin": "generated"
+    },
+    "O1": {
+      "origin": "generated"
+    },
+    "VREF": {
+      "origin": "generated"
+    }
+  },
+  "observations": {
+    "wires": [
+      {
+        "id": "w_vp",
+        "pins": [
+          "U1.IN_PLUS",
+          "R3.2",
+          "R4.1"
+        ],
+        "net_labels": [
+          "VP"
+        ]
+      },
+      {
+        "id": "w_vn",
+        "pins": [
+          "U1.IN_MINUS",
+          "R1.2",
+          "R2.1"
+        ],
+        "net_labels": [
+          "VN"
+        ]
+      },
+      {
+        "id": "w_vout",
+        "pins": [
+          "U1.OUT",
+          "R2.2"
+        ],
+        "net_labels": [
+          "VOUT"
+        ]
+      },
+      {
+        "id": "w_vcc",
+        "pins": [
+          "U1.V_PLUS",
+          "U2.V_PLUS",
+          "U3.V_PLUS"
+        ],
+        "net_labels": [
+          "VCC"
+        ]
+      },
+      {
+        "id": "w_vee",
+        "pins": [
+          "U1.V_MINUS",
+          "U2.V_MINUS",
+          "U3.V_MINUS"
+        ],
+        "net_labels": [
+          "VEE"
+        ]
+      },
+      {
+        "id": "w_vi2",
+        "pins": [
+          "U2.IN_PLUS"
+        ],
+        "net_labels": [
+          "VI2"
+        ]
+      },
+      {
+        "id": "w_fb2",
+        "pins": [
+          "U2.IN_MINUS",
+          "R5.1",
+          "R10.2"
+        ],
+        "net_labels": [
+          "FB2"
+        ]
+      },
+      {
+        "id": "w_o2",
+        "pins": [
+          "U2.OUT",
+          "R3.1",
+          "R5.2"
+        ],
+        "net_labels": [
+          "O2"
+        ]
+      },
+      {
+        "id": "w_vi1",
+        "pins": [
+          "U3.IN_PLUS"
+        ],
+        "net_labels": [
+          "VI1"
+        ]
+      },
+      {
+        "id": "w_fb1",
+        "pins": [
+          "U3.IN_MINUS",
+          "R6.1",
+          "R10.1"
+        ],
+        "net_labels": [
+          "FB1"
+        ]
+      },
+      {
+        "id": "w_o1",
+        "pins": [
+          "U3.OUT",
+          "R1.1",
+          "R6.2"
+        ],
+        "net_labels": [
+          "O1"
+        ]
+      },
+      {
+        "id": "w_vref",
+        "pins": [
+          "R4.2"
+        ],
+        "net_labels": [
+          "VREF"
+        ]
+      }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": {
+    "preset": "default",
+    "backend": "auto",
+    "crossing_compatibility": "standard"
+  }
+}

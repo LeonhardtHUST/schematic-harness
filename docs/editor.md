@@ -30,3 +30,9 @@
 ## 工作台操作
 
 按 Ctrl+S 或 ⌘S 保存。用顶部两端的按钮开关工作空间和检查器。窄窗口中的面板可以按 Esc 收起。IR 校验失败后，编辑框会保留原文以便修正。工具栏分组、窗口缩小时收起侧栏和保存快捷键分别参考 Apple 的[工具栏](https://developer.apple.com/design/human-interface-guidelines/toolbars)、[侧栏](https://developer.apple.com/design/human-interface-guidelines/sidebars)和[键盘](https://developer.apple.com/design/human-interface-guidelines/keyboards)指南。
+
+## 多级电路
+
+[多级运放与跨芯片布线](evidence/multistage/README.md)按信号流排列级次。多端网络共用主干，分支点显示实心圆。仅相交的线段保持电气独立。导入已有布局的工程时保留用户位置。
+
+专项算法处理多运放和两端无源器件，或由数字脚号芯片组成的电路。上限为 10 个有源器件、48 个器件总数、每片 32 脚、合计 160 个端点和 24000 个搜索网格点。超出范围、拓扑不匹配或找不到完整走线时使用通用画布布局。

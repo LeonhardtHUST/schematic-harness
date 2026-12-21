@@ -1,0 +1,350 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "ti-lpf",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated"
+  },
+  "interpretation": {
+    "detected_families": [
+      "unknown"
+    ],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "TI TIDA-060021E1(001)_Sch.PDF, sheet 1, https://www.ti.com/lit/zip/TIDRZ55",
+      "Variant 001 populated fourth-order signal path, J4 to J3. Fitted zero-ohm straps R4/R7/R12/R14/R15/R16 contracted. Unpopulated parts, connectors and power conditioning omitted.",
+      "U1A and U1B are channels of one OPA2810 with shared VCC/VEE supplies from U1C. Logical pins and generated net observations, no simulation model."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1A",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": {
+        "IN_PLUS": "GND",
+        "IN_MINUS": "FBA",
+        "OUT": "OA"
+      },
+      "power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "required_supply_pins": [
+        "V_PLUS",
+        "V_MINUS"
+      ],
+      "value": "OPA2810"
+    },
+    {
+      "id": "U1B",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": {
+        "IN_PLUS": "GND",
+        "IN_MINUS": "FBB",
+        "OUT": "OB"
+      },
+      "power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "required_supply_pins": [
+        "V_PLUS",
+        "V_MINUS"
+      ],
+      "value": "OPA2810"
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "B",
+        "2": "OB"
+      },
+      "value": "3.65 kΩ",
+      "spice_value": "3.65k"
+    },
+    {
+      "id": "R2",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "A",
+        "2": "OA"
+      },
+      "value": "8.25 kΩ",
+      "spice_value": "8.25k"
+    },
+    {
+      "id": "R3",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "VIN",
+        "2": "A"
+      },
+      "value": "412 Ω",
+      "spice_value": "412"
+    },
+    {
+      "id": "R5",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "A",
+        "2": "FBA"
+      },
+      "value": "576 Ω",
+      "spice_value": "576"
+    },
+    {
+      "id": "R6",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "OA",
+        "2": "B"
+      },
+      "value": "732 Ω",
+      "spice_value": "732"
+    },
+    {
+      "id": "R8",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "B",
+        "2": "FBB"
+      },
+      "value": "604 Ω",
+      "spice_value": "604"
+    },
+    {
+      "id": "R9",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "OB",
+        "2": "VOUT"
+      },
+      "value": "49.9 Ω",
+      "spice_value": "49.9"
+    },
+    {
+      "id": "C8",
+      "type": "passive.capacitor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "FBA",
+        "2": "OA"
+      },
+      "value": "10 pF",
+      "spice_value": "10p"
+    },
+    {
+      "id": "C9",
+      "type": "passive.capacitor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "FBB",
+        "2": "OB"
+      },
+      "value": "10 pF",
+      "spice_value": "10p"
+    },
+    {
+      "id": "C12",
+      "type": "passive.capacitor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "A",
+        "2": "GND"
+      },
+      "value": "270 pF",
+      "spice_value": "270p"
+    },
+    {
+      "id": "C13",
+      "type": "passive.capacitor",
+      "device_class": "passive",
+      "terminals": {
+        "1": "B",
+        "2": "GND"
+      },
+      "value": "270 pF",
+      "spice_value": "270p"
+    }
+  ],
+  "nets": {
+    "GND": {
+      "origin": "generated",
+      "spice_ground": true
+    },
+    "FBA": {
+      "origin": "generated"
+    },
+    "OA": {
+      "origin": "generated"
+    },
+    "VCC": {
+      "origin": "generated"
+    },
+    "VEE": {
+      "origin": "generated"
+    },
+    "FBB": {
+      "origin": "generated"
+    },
+    "OB": {
+      "origin": "generated"
+    },
+    "B": {
+      "origin": "generated"
+    },
+    "A": {
+      "origin": "generated"
+    },
+    "VIN": {
+      "origin": "generated"
+    },
+    "VOUT": {
+      "origin": "generated"
+    }
+  },
+  "observations": {
+    "wires": [
+      {
+        "id": "w_gnd",
+        "pins": [
+          "U1A.IN_PLUS",
+          "U1B.IN_PLUS",
+          "C12.2",
+          "C13.2"
+        ],
+        "net_labels": [
+          "GND"
+        ]
+      },
+      {
+        "id": "w_fba",
+        "pins": [
+          "U1A.IN_MINUS",
+          "R5.2",
+          "C8.1"
+        ],
+        "net_labels": [
+          "FBA"
+        ]
+      },
+      {
+        "id": "w_oa",
+        "pins": [
+          "U1A.OUT",
+          "R2.2",
+          "R6.1",
+          "C8.2"
+        ],
+        "net_labels": [
+          "OA"
+        ]
+      },
+      {
+        "id": "w_vcc",
+        "pins": [
+          "U1A.V_PLUS",
+          "U1B.V_PLUS"
+        ],
+        "net_labels": [
+          "VCC"
+        ]
+      },
+      {
+        "id": "w_vee",
+        "pins": [
+          "U1A.V_MINUS",
+          "U1B.V_MINUS"
+        ],
+        "net_labels": [
+          "VEE"
+        ]
+      },
+      {
+        "id": "w_fbb",
+        "pins": [
+          "U1B.IN_MINUS",
+          "R8.2",
+          "C9.1"
+        ],
+        "net_labels": [
+          "FBB"
+        ]
+      },
+      {
+        "id": "w_ob",
+        "pins": [
+          "U1B.OUT",
+          "R1.2",
+          "R9.1",
+          "C9.2"
+        ],
+        "net_labels": [
+          "OB"
+        ]
+      },
+      {
+        "id": "w_b",
+        "pins": [
+          "R1.1",
+          "R6.2",
+          "R8.1",
+          "C13.1"
+        ],
+        "net_labels": [
+          "B"
+        ]
+      },
+      {
+        "id": "w_a",
+        "pins": [
+          "R2.1",
+          "R3.2",
+          "R5.1",
+          "C12.1"
+        ],
+        "net_labels": [
+          "A"
+        ]
+      },
+      {
+        "id": "w_vin",
+        "pins": [
+          "R3.1"
+        ],
+        "net_labels": [
+          "VIN"
+        ]
+      },
+      {
+        "id": "w_vout",
+        "pins": [
+          "R9.2"
+        ],
+        "net_labels": [
+          "VOUT"
+        ]
+      }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": {
+    "preset": "default",
+    "backend": "auto",
+    "crossing_compatibility": "standard"
+  }
+}

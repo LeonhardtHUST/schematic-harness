@@ -8,6 +8,7 @@ export default defineConfig({
       'docs/standards-audit/**',
       'tests/fixtures/**',
       'docs/evidence/automatic/*/input.ir.json',
+      'docs/evidence/multistage/*/input.ir.json',
       'pnpm-lock.yaml',
     ],
   },

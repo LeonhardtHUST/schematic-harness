@@ -289,6 +289,7 @@ export function scene(p, ui, styles = new Map()) {
         w,
         h: halfHeight,
         vertical,
+        amplifier: type === 'analog.opamp',
         id: c.id,
         value: displayValue(c) ?? (ic ? c.type : undefined),
       });
@@ -424,6 +425,8 @@ export function scene(p, ui, styles = new Map()) {
       } else if ((x === u || y === v) && (!owners.has(a) || !owners.has(b))) {
         add(u, v);
       } else if (h && r === -h && y === v && (u - x) * h > 0) {
+        add(u, v);
+      } else if (k && s === -k && x === u && (v - y) * k > 0) {
         add(u, v);
       } else if (h && h === r && x === u) {
         const column = x + h * (Math.abs(y - v) <= 26 ? 48 : 78);
