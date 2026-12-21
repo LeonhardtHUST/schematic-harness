@@ -1,3 +1,4 @@
+import { colorDrawing, colorSvg } from '../core/diagram-colors.js';
 import { prepare, drawing, snapshot, scene } from '../client/editor/canvas.js';
 import { canvasPython } from './canvas-python.js';
 import { canvasTex } from './canvas-tex.js';
@@ -588,9 +589,9 @@ export function renderSchematic(ir, options = {}) {
     compatibility,
     uncertain,
   );
-  const svg = snapshot(project, view);
+  const svg = colorSvg(snapshot(project, view), options.colorScheme);
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
-  const geometry = drawing(project, view);
+  const geometry = colorDrawing(drawing(project, view), options.colorScheme);
   const tex = backend === 'circuitikz';
   return {
     svg,

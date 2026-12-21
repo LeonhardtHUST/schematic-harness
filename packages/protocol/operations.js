@@ -347,6 +347,7 @@ function normalizePowerPresentation(value, defaultContext) {
 }
 
 const RENDER_OPTIONS = [
+  'colorScheme',
   'layout',
   'preset',
   'backend',
@@ -422,6 +423,7 @@ function renderOptions(ir, options, config) {
       : logicOverrides(ir, options);
   return {
     ...(options.layout === undefined ? {} : { layout: options.layout }),
+    colorScheme: options.colorScheme ?? 'classic',
     preset: resolvedPreset(ir, options, config),
     backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
     powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),
@@ -748,7 +750,11 @@ export function createOperations(runtime) {
     },
 
     async draw_text(request, env) {
-      const { text, backend = 'svg' } = actionOptions(request, ['text', 'backend']);
+      const {
+        text,
+        backend = 'svg',
+        colorScheme = 'classic',
+      } = actionOptions(request, ['text', 'backend', 'colorScheme']);
       if (env.attachments?.length || !['svg', 'circuitikz', 'schemdraw'].includes(backend))
         throw new ProtocolError(
           'INVALID_REQUEST',
@@ -765,7 +771,11 @@ export function createOperations(runtime) {
       }
       const job = startJob(readConfig(), { action: 'draw_text' });
       const config = readConfig();
-      const result = await renderSchematic(ir, { preset: resolvedPreset(ir, {}, config), backend });
+      const result = await renderSchematic(ir, {
+        preset: resolvedPreset(ir, {}, config),
+        backend,
+        colorScheme,
+      });
       return {
         ...result,
         ir,
