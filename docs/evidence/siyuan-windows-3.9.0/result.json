@@ -1,0 +1,21 @@
+{
+  "version": "3.9.0",
+  "electron": "44.11.5",
+  "browser": "152.0.7977.169",
+  "pluginDigest": "800db4bfee934615160d90fdeadd935235db195756efa45c1950df6c82433db5",
+  "document": "20261221182448-5eymkix",
+  "anchor": "20261221182448-e858w1v",
+  "imageId": "20261221182455-3ylrqk9",
+  "images": [
+    "assets/schematic-harness/9dd152c5-3032-40a0-8755-0c2e95174a3f.svg",
+    "assets/schematic-harness/8f44fbcb-a310-4ba6-aa9a-348d8914c30b.png",
+    "assets/schematic-harness/ac32f090-81c2-4757-85a8-c7a0712657f8.png"
+  ],
+  "rotations": [
+    0,
+    90,
+    0
+  ],
+  "preserved": "keep",
+  "offline": true
+}

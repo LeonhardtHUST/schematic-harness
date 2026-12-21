@@ -2,21 +2,30 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-const digest = (value) => createHash('sha256').update(value).digest('hex');
-const proof = 'dist/siyuan-host';
-mkdirSync(proof, { recursive: true });
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createService } from '../apps/server/index.js';
-const base = 'http://127.0.0.1:38175';
+const digest = (value) => createHash('sha256').update(value).digest('hex');
+const native = process.env.SIYUAN_NATIVE_WORKSPACE;
+const proof = native ? 'dist/siyuan-native' : 'dist/siyuan-host';
+mkdirSync(proof, { recursive: true });
+const base = native ? 'http://127.0.0.1:16827' : 'http://127.0.0.1:38175';
 const plugin = 'siyuan-schematic-harness';
 const { server, pairing } = createService();
 
-const browser = await chromium.launch({
-  executablePath: process.env.SCHEMATIC_EDITOR_BROWSER,
-  args: ['--renderer-process-limit=2', '--disable-gpu', '--disable-background-networking'],
-});
-const page = await browser.newPage({ viewport: { width: 1450, height: 950 }, locale: 'en-US' });
+const desktop = 'https://127.0.0.1:16827/stage/build/app/';
+const browser = native
+  ? await chromium.connectOverCDP('http://127.0.0.1:16828', { noDefaults: true })
+  : await chromium.launch({
+      executablePath: process.env.SCHEMATIC_EDITOR_BROWSER,
+      args: ['--renderer-process-limit=2', '--disable-gpu', '--disable-background-networking'],
+    });
+const page = native
+  ? browser
+      .contexts()[0]
+      .pages()
+      .find((p) => p.url().startsWith(desktop))
+  : await browser.newPage({ viewport: { width: 1450, height: 950 }, locale: 'en-US' });
 page.setDefaultTimeout(10000);
 page.on('pageerror', (e) => console.error('browser', e.message.slice(0, 160)));
 page.on('console', (msg) => {
@@ -41,11 +50,16 @@ const api = async (path, data = {}) => {
 try {
   server.listen(47831, '127.0.0.1');
   await once(server, 'listening');
-  await api('system/loginAuth', {
-    authCode: readFileSync(process.env.SIYUAN_FIXTURE_LOGIN, 'utf8').trim(),
-    captcha: '',
-    rememberMe: false,
-  });
+  const electron = native
+    ? await page.evaluate(() => navigator.userAgent.match(/Electron\/([\d.]+)/)?.[1])
+    : undefined;
+  if (native) assert.ok(electron);
+  else
+    await api('system/loginAuth', {
+      authCode: readFileSync(process.env.SIYUAN_FIXTURE_LOGIN, 'utf8').trim(),
+      captcha: '',
+      rememberMe: false,
+    });
   const version = await api('system/version');
   console.log('version', version);
   const file = async (path) => {
@@ -62,13 +76,26 @@ try {
   const pluginDigest = digest(await file('/data/plugins/' + plugin + '/index.js'));
   assert.equal(pluginDigest, digest(readFileSync('plugins/siyuan/plugin.cjs')));
   const info = await api('system/getWorkspaceInfo');
-  assert.equal(info.workspaceDir, '/siyuan/workspace');
+  assert.equal(info.workspaceDir, native || '/siyuan/workspace');
+  const wait = async (fn) => {
+    for (let i = 0; i < 35; i++) {
+      const result = await fn();
+      if (result) return result;
+      await delay(300);
+    }
+    throw Error('Host readback timeout');
+  };
   const notebooks = (await api('notebook/lsNotebooks')).notebooks;
   console.log('initial notebook count', notebooks.length);
   const title = 'HarnessFixture';
-  assert.ok(notebooks.every((n) => n.name === title));
+  assert.ok(notebooks.every((n) => n.name === title || (native && n.name === 'My Notebook')));
   let notebook = notebooks.find((n) => n.name === title)?.id;
-  if (!notebook) notebook = (await api('notebook/createNotebook', { name: title })).notebook.id;
+  if (!notebook) {
+    notebook = (await api('notebook/createNotebook', { name: title })).notebook.id;
+    await wait(async () =>
+      (await api('notebook/lsNotebooks')).notebooks.some((n) => n.id === notebook && !n.closed),
+    );
+  }
   assert.match(notebook, /^\d{14}-[a-z0-9]{7}$/);
   await api('setting/setBazaar', { trust: true });
   const enabled = await api('petal/setPetalEnabled', { packageName: plugin, enabled: true });
@@ -83,7 +110,10 @@ try {
   const id = typeof data === 'string' ? data : data.id;
   assert.match(id, /^\d{14}-[a-z0-9]{7}$/);
   console.log('fixture', id);
-  await page.goto(base + '/?id=' + id, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto((native ? desktop : base + '/') + '?id=' + id, {
+    waitUntil: 'domcontentloaded',
+    timeout: 30000,
+  });
   await page.waitForFunction(
     () => window.siyuan?.ws?.app?.plugins?.some((p) => p.name === 'siyuan-schematic-harness'),
     null,
@@ -106,6 +136,16 @@ try {
     await frame.locator('#pair').click();
     await frame.locator('#canvas svg').waitFor();
   }
+  if (native) {
+    const skip = page
+      .locator('.onboarding')
+      .getByText('Skip and start writing', { exact: true })
+      .last();
+    if (await skip.isVisible()) {
+      await skip.click();
+      await skip.waitFor({ state: 'hidden' });
+    }
+  }
   await pair();
   console.log('slash opens tab; anchor', targetId);
   await frame.locator('#sample').click();
@@ -113,14 +153,6 @@ try {
   await frame.locator('#save').click();
   await page.getByText('已保存至笔记', { exact: true }).last().waitFor({ timeout: 12000 });
 
-  const wait = async (fn) => {
-    for (let i = 0; i < 35; i++) {
-      const result = await fn();
-      if (result) return result;
-      await delay(300);
-    }
-    throw Error('Host readback timeout');
-  };
   const imageId = await wait(
     async () =>
       (
@@ -137,7 +169,10 @@ try {
   const anchor = await api('block/getBlockKramdown', { id: targetId });
   console.log('anchor', anchor.kramdown.split('\n')[0], 'saved image', imageId);
   const loadNote = async () => {
-    await page.goto(base + '/?id=' + id, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto((native ? desktop : base + '/') + '?id=' + id, {
+      waitUntil: 'domcontentloaded',
+      timeout: 30000,
+    });
     const img = page
       .locator('[data-node-id="' + imageId + '"] img[src*="schematic-harness"]:visible')
       .last();
@@ -160,6 +195,9 @@ try {
     targetId,
   );
   assert.match(first['custom-schematic-image'], /\.svg$/);
+  const svg = await page.request.get(base + '/' + first['custom-schematic-image']);
+  assert.match(await svg.text(), /<svg[^>]*><rect [^>]*fill="#fff"/);
+  await page.mouse.move(5, 5);
   await page.screenshot({ path: proof + '/insert.png' });
   const rect = await image.boundingBox();
   await page.mouse.click(rect.x + rect.width * 0.3, rect.y + rect.height * 0.4, {
@@ -206,7 +244,11 @@ try {
   assert.equal(b.previous, first['custom-data-assets']);
   assert.deepEqual(a.ir, b.ir);
   assert.equal(b.layout.parts[1].rotation, 90);
-  await page.getByText('打开上一版本', { exact: true }).filter({ visible: true }).last().click();
+  await page
+    .getByText('打开上一版本', { exact: true })
+    .filter({ visible: true })
+    .last()
+    .click({ timeout: native ? 120000 : 10000 });
   await wait(async () => (await resistor.getAttribute('transform')) === before);
   console.log('history OK');
   await frame.locator('#save').click();
@@ -222,6 +264,7 @@ try {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   const offline = await loadNote();
+  await page.mouse.move(5, 5);
   assert.ok((await offline.getAttribute('src')).includes(third['custom-schematic-image']));
   assert.equal(
     await page.evaluate(() =>
@@ -233,6 +276,7 @@ try {
   await page.screenshot({ path: proof + '/offline.png' });
   const report = {
     version,
+    electron,
     browser: browser.version(),
     pluginDigest,
     document: id,

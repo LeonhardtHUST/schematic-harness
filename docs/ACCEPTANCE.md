@@ -15,3 +15,5 @@
 运行 vp run test。浏览器路径未配置时两类浏览器套件跳过。浏览器中的思源父页面为模拟宿主。
 
 [独立真实宿主验收](evidence/siyuan-3.9.0/README.md)使用思源 3.9.0 Docker 和 Chromium，单独运行，不计入上述模拟测试。
+
+[Windows 原生客户端](evidence/siyuan-windows-3.9.0/README.md)在思源 3.9.0 商店版通过插图、编辑、回退与独立图片阅读。此前 Docker 验收使用白底修改前的版本，两个入口摘要分别见对应报告。

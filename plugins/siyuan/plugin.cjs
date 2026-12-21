@@ -84,6 +84,12 @@ function cleanSvg(text) {
   const box = clean.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);
   if (box?.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0)
     throw Error('画布尺寸无效');
+  // The renderer uses dark labels. Keep them readable on dark notebook pages.
+  const paper = document.createElementNS(ns, 'rect');
+  for (const [i, attr] of ['x', 'y', 'width', 'height'].entries())
+    paper.setAttribute(attr, String(box[i]));
+  paper.setAttribute('fill', '#fff');
+  clean.prepend(paper);
   const scale = Math.min(1, 1200 / box[2], 1000 / box[3]);
   clean.setAttribute('width', String(Math.max(1, Math.round(box[2] * scale))));
   clean.setAttribute('height', String(Math.max(1, Math.round(box[3] * scale))));
