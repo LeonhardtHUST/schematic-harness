@@ -78,7 +78,14 @@ test('mixed note content and concurrent asset revisions prevent replacement', as
   const source = base + '.schematic.json';
   const state = { id: '20261221111111-abcde12', source };
   const block = {
-    kramdown: '![原理图](' + base + '.svg)\n{: custom-data-assets="' + source + '"}',
+    kramdown:
+      '![原理图](' +
+      base +
+      '.svg)\n{: custom-data-assets="' +
+      source +
+      '" custom-schematic-image="' +
+      base +
+      '.svg" custom-test="keep"}',
   };
   const attrs = { 'custom-data-assets': source };
   ctx.FormData = FormData;
@@ -86,10 +93,15 @@ test('mixed note content and concurrent asset revisions prevent replacement', as
     ok: true,
     json: async () => ({ code: 0, data: path.includes('/attr/') ? attrs : block }),
   });
-  assert.equal(await ctx.canReplace(state), true);
+  const current = await ctx.replaceableBlock(state);
+  assert.ok(current);
+  const modified = ctx.updateMarkdown(current, source, 'new-source', 'new-preview');
+  assert.match(modified, /custom-test="keep"/);
+  assert.match(modified, /custom-data-assets="new-source"/);
+  assert.ok(!modified.includes(base));
   attrs['custom-data-assets'] = 'newer.schematic.json';
-  assert.equal(await ctx.canReplace(state), false);
+  assert.equal(await ctx.replaceableBlock(state), null);
   attrs['custom-data-assets'] = source;
   block.kramdown = 'User text\n' + block.kramdown;
-  assert.equal(await ctx.canReplace(state), false);
+  assert.equal(await ctx.replaceableBlock(state), null);
 });

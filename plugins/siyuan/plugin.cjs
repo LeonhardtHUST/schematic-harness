@@ -80,7 +80,14 @@ function cleanSvg(text) {
     }
     return el;
   }
-  return new XMLSerializer().serializeToString(copy(root, 0));
+  const clean = copy(root, 0);
+  const box = clean.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);
+  if (box?.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0)
+    throw Error('画布尺寸无效');
+  const scale = Math.min(1, 1200 / box[2], 1000 / box[3]);
+  clean.setAttribute('width', String(Math.max(1, Math.round(box[2] * scale))));
+  clean.setAttribute('height', String(Math.max(1, Math.round(box[3] * scale))));
+  return new XMLSerializer().serializeToString(clean);
 }
 async function png(svg) {
   const image = new Image();
@@ -105,37 +112,47 @@ async function currentSource(id) {
   const attrs = await request('attr/getBlockAttrs', { id });
   return attrs['custom-data-assets'];
 }
-async function canReplace(state) {
-  if (!safeSource(state.source) || (await currentSource(state.id)) !== state.source) return false;
+async function replaceableBlock(state) {
+  if (!safeSource(state.source) || (await currentSource(state.id)) !== state.source) return null;
   const { kramdown } = await request('block/getBlockKramdown', { id: state.id });
-  const content = kramdown.replace(/\n\{:[^\n]*\}\s*$/u, '').trim();
+  const ial = kramdown.match(/\n(\{:[^\n]*\})\s*$/u)?.[1];
+  if (!ial || !ial.includes(' custom-data-assets="' + state.source + '"')) return null;
+  const content = kramdown.slice(0, kramdown.lastIndexOf(ial)).trim();
   const base = state.source.slice(0, -'.schematic.json'.length);
-  return ['png', 'svg'].some((ext) => content === '![原理图](' + base + '.' + ext + ')');
+  const image = ['png', 'svg']
+    .map((ext) => base + '.' + ext)
+    .find((path) => content === '![原理图](' + path + ')');
+  if (!image || !ial.includes(' custom-schematic-image="' + image + '"')) return null;
+  return { ial, image };
+}
+function updateMarkdown(block, oldSource, source, preview) {
+  const attrs = block
+    ? block.ial
+        .replace(' custom-data-assets="' + oldSource + '"', ' custom-data-assets="' + source + '"')
+        .replace(
+          ' custom-schematic-image="' + block.image + '"',
+          ' custom-schematic-image="' + preview + '"',
+        )
+    : '{: custom-data-assets="' + source + '" custom-schematic-image="' + preview + '"}';
+  return '![原理图](' + preview + ')\n' + attrs;
 }
 async function save(state, data, format) {
   const project = projectData(data.project);
   const svg = cleanSvg(data.svg);
   const image = format === 'png' ? await png(svg) : svg;
   if (!BLOCK.test(state.id)) throw Error('未找到目标块');
+  const update = state.source ? await replaceableBlock(state) : null;
+  if (state.source && !update && !window.confirm('图片块已有改动或包含其他内容。另存为副本？'))
+    throw Error('保存已取消');
   // Immutable asset pairs keep the previous image readable even after a failed write.
   const base = ASSETS + crypto.randomUUID();
   const source = base + '.schematic.json';
   const preview = base + '.' + format;
   await writeAsset(source, JSON.stringify({ ...project, previous: state.source }));
   await writeAsset(preview, image);
-  let update = !!state.source;
-  if (update && !(await canReplace(state))) {
-    if (!window.confirm('图片块已有改动或包含其他内容。另存为副本？')) throw Error('保存已取消');
-    update = false;
-  }
-  const dataText =
-    '![原理图](' +
-    preview +
-    ')\n{: custom-data-assets="' +
-    source +
-    '" custom-schematic-image="' +
-    preview +
-    '"}';
+  const latest = update ? await replaceableBlock(state) : null;
+  if (update && !latest) throw Error('图片块已有改动，请重新打开');
+  const dataText = updateMarkdown(latest, state.source, source, preview);
   const params = { dataType: 'markdown', data: dataText };
   if (update) await request('block/updateBlock', { ...params, id: state.id });
   else {
@@ -260,11 +277,20 @@ module.exports = class SchematicPlugin extends Plugin {
       id: 'schematic',
       filter: ['schematic', '原理图'],
       html: '<span class="b3-list-item__text">插入原理图</span>',
-      callback: () =>
-        launch(
-          window.getSelection()?.anchorNode?.parentElement?.closest('[data-node-id]')?.dataset
-            .nodeId,
-        ),
+      callback: (_protyle, block) => {
+        const selection = window.getSelection();
+        const id = block?.dataset.nodeId;
+        if (!BLOCK.test(id)) return report(Error('请先选择笔记正文块'));
+        // Only remove the slash range selected by SiYuan, never arbitrary text.
+        if (
+          selection?.rangeCount &&
+          block.contains(selection.anchorNode) &&
+          block.contains(selection.focusNode) &&
+          /^[／/](?:schematic|原理图)?$/iu.test(selection.toString())
+        )
+          document.execCommand('delete');
+        launch(id);
+      },
     });
     this.onMenu = ({ detail }) => {
       const block = (detail.element ?? detail.blockElements?.[0])?.closest('[data-node-id]');

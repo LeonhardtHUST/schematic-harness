@@ -1,0 +1,20 @@
+{
+  "version": "3.9.0",
+  "browser": "151.0.7922.34",
+  "pluginDigest": "c2bbf035e53b11d4607bd80400ae1719e8c52c88d1b3ac21f1ba76ada22b9cef",
+  "document": "20261221181156-aglik3t",
+  "anchor": "20261221181156-o01e9m5",
+  "imageId": "20261221181204-2olb6mx",
+  "images": [
+    "assets/schematic-harness/4bcadb20-2008-4144-80c6-16c47c17d1f0.svg",
+    "assets/schematic-harness/f4e4de24-ad72-472b-90f0-6c70b4674520.png",
+    "assets/schematic-harness/a8d64628-6f4d-4fae-a2bf-95a7b8d240e2.png"
+  ],
+  "rotations": [
+    0,
+    90,
+    0
+  ],
+  "preserved": "keep",
+  "offline": true
+}
