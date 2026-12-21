@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { embedFonts } from '../../packages/editor/fonts/index.js';
 
 function fixture() {
   let handler;
@@ -25,6 +26,8 @@ function fixture() {
   });
   const ctx = {
     require: () => ({ Plugin: class {}, showMessage() {} }),
+    crypto,
+    TextEncoder,
     module: {},
     window,
     document: { createElement: el },
@@ -33,7 +36,7 @@ function fixture() {
   vm.runInNewContext(readFileSync(new URL('plugin.cjs', import.meta.url), 'utf8'), ctx);
   return { ctx, sender, messages, el, handle: (e) => handler(e) };
 }
-test('project paths are constrained to versioned workspace assets', () => {
+test('project paths are constrained to versioned workspace assets', async () => {
   const { ctx } = fixture();
   for (const source of [
     '../outside',
@@ -49,7 +52,7 @@ test('project paths are constrained to versioned workspace assets', () => {
     true,
   );
   assert.throws(() => ctx.projectData({ ir: { ir_version: 'legacy' } }));
-  assert.throws(() => ctx.cleanSvg('<!DOCTYPE svg><svg/>'));
+  await assert.rejects(() => ctx.cleanSvg('<!DOCTYPE svg><svg/>'));
 });
 test('embed bridge binds to the intended window and origin and rejects invalid saves', async () => {
   const { ctx, sender, messages, el, handle } = fixture();
@@ -104,4 +107,15 @@ test('mixed note content and concurrent asset revisions prevent replacement', as
   attrs['custom-data-assets'] = source;
   block.kramdown = 'User text\n' + block.kramdown;
   assert.equal(await ctx.replaceableBlock(state), null);
+});
+
+test('offline SVG accepts only complete built-in font subsets', async () => {
+  const { ctx } = fixture();
+  for (const label of ['R1 10 kΩ', '输出 2 μF']) {
+    const svg = embedFonts('<svg><text>' + label + '</text></svg>');
+    const css = svg.match(/<style>(.*?)<\/style>/)[1];
+    assert.equal(css.match(/@font-face/g).length, label.startsWith('R') ? 1 : 2);
+    await ctx.verifyFonts(css);
+    await assert.rejects(ctx.verifyFonts(css + '@import "external";'), /字体/);
+  }
 });

@@ -562,10 +562,11 @@ test('CircuiTikZ voltage polarity uses coordinates on the same row, not bipole p
 test('both mechanical sources keep the golden terminal labels and are not executed', () => {
   const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
   assert.equal(tex.format, 'tex');
+  assert.match(tex.source, /JetBrains Maple Mono/);
   assert.equal(tex.report.source_execution, 'not-executed');
   assert.equal(tex.report.claim_strict_compliance, false);
   assert.doesNotMatch(tex.source, /<svg|Ω/);
-  assert.ok(tex.source.includes('R1: 100 \\ensuremath{\\Omega}'));
+  assert.ok(tex.source.includes('l={R1},a={100 \\ensuremath{\\Omega}'));
   assert.match(tex.source, /\\begin\{circuitikz\}/);
   assert.doesNotMatch(tex.source, /\\write18|pdflatex|dvisvgm|child_process/);
   const texRows = tex.source
@@ -573,7 +574,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
     .filter((line) => line.startsWith('\\draw['))
     .map((line) => {
       const match =
-        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
+        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{([^}]*)\},a=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
           line,
         );
       assert.ok(match, `unexpected TeX draw line: ${line}`);
@@ -582,8 +583,9 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         y: Number(match[2]),
         left: match[3],
         primitive: match[4],
-        caption: match[5],
-        right: match[6],
+        ref: match[5],
+        caption: match[6],
+        right: match[7],
       };
     });
   assert.equal(texRows.length, COMPONENTS.length);
@@ -592,13 +594,15 @@ test('both mechanical sources keep the golden terminal labels and are not execut
       {
         left: texRows[index].left,
         primitive: texRows[index].primitive,
+        ref: texRows[index].ref,
         caption: texRows[index].caption,
         right: texRows[index].right,
       },
       {
         left: expected.pin1,
         primitive: TEX_PRIMITIVES[expected.id],
-        caption: `${expected.id}: ${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
+        ref: expected.id,
+        caption: `${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
         right: expected.pin2,
       },
       `TeX row ${index} for ${expected.id}`,
@@ -607,6 +611,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
 
   const py = renderSchematic(clone(), { backend: 'schemdraw', preset: 'default' });
   assert.equal(py.format, 'py');
+  assert.match(py.source, /JetBrains Maple Mono/);
   assert.equal(py.report.source_execution, 'not-executed');
   assert.equal(py.report.claim_strict_compliance, false);
   for (const result of [tex, py]) {
@@ -641,7 +646,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         pyRows[index * 3],
       );
     const middle =
-      /^ {4}drawing \+= elm\.([A-Za-z]+)\(\)\.at\(\(0, -?[\d.]+\)\)\.right\(\)\.length\(4\)(\.reverse\(\))?\.label\("([^"]*)"\)$/.exec(
+      /^ {4}drawing \+= elm\.([A-Za-z]+)\(\)\.at\(\(0, -?[\d.]+\)\)\.right\(\)\.length\(4\)(\.reverse\(\))?\.label\("([^"]*)", loc='top'\)\.label\("([^"]*)", loc='bottom'\)$/.exec(
         pyRows[index * 3 + 1],
       );
     const right = /^ {4}drawing \+= elm\.Dot\(\)\.label\("([^"]*)", loc='right'\)$/.exec(
@@ -655,14 +660,16 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         left: left[1],
         primitive: middle[1],
         reversed: middle[2] === '.reverse()',
-        caption: middle[3],
+        ref: middle[3],
+        caption: middle[4],
         right: right[1],
       },
       {
         left: expected.pin1,
         primitive: PY_PRIMITIVES[expected.id],
         reversed: expected.id === 'V1',
-        caption: `${expected.id}: ${expected.label}`,
+        ref: expected.id,
+        caption: expected.label,
         right: expected.pin2,
       },
       `schemdraw row ${index} for ${expected.id}`,

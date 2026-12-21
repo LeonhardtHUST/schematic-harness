@@ -333,9 +333,9 @@ for (const [name, expected] of Object.entries(circuits)) {
       }
       assert.doesNotMatch(source, /Ω|\\write18|pdflatex|dvisvgm/);
       assert.ok(
-        source.includes(`${name === 'inverting' ? 'RIN' : 'RG'}: 10 k\\ensuremath{\\Omega}`),
+        source.includes(`${name === 'inverting' ? 'RIN' : 'RG'}},a={10 k\\ensuremath{\\Omega}`),
       );
-      assert.ok(source.includes('RF: 20 k\\ensuremath{\\Omega}'));
+      assert.ok(source.includes('RF},a={20 k\\ensuremath{\\Omega}'));
       const component = result.report.components.find(({ id }) => id === 'U1');
       assert.deepEqual(component.terminals, original.components[0].terminals);
       assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });

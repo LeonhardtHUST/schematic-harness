@@ -389,15 +389,16 @@ function svgDocument(
     );
     content += `<g fill="none" stroke="${COLORS.line}" stroke-width="2">${crossings.map((c, i) => crossingSvg(c, i, crossStart, preset, compatibility)).join('')}</g>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="${height}" viewBox="0 0 760 ${height}" role="img" aria-labelledby="schematic-title schematic-desc"><title id="schematic-title">${xml(title)}</title><desc id="schematic-desc">${xml(warnings.join(' '))}</desc><rect width="760" height="${height}" fill="white"/><g font-family="sans-serif" fill="${COLORS.line}">${content}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="${height}" viewBox="0 0 760 ${height}" role="img" aria-labelledby="schematic-title schematic-desc"><title id="schematic-title">${xml(title)}</title><desc id="schematic-desc">${xml(warnings.join(' '))}</desc><rect width="760" height="${height}" fill="white"/><g font-family="JetBrains Maple Mono, monospace" fill="${COLORS.line}">${content}</g></svg>`;
 }
 function texOpamp(row, index, y) {
   // CircuiTikZ names anchors by electrical role, even when the inputs are flipped.
   const name = `oa${index}`;
-  const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+  const caption = tex(row.component.id);
   const lines = [
     `\\draw (2,${y}) node[op amp, noinv input up](${name}) {};`,
-    `\\node[right] at (3,${y + 0.55}) {${caption}};`,
+    `\\node[right] at (3,${y + 0.95}) {${caption}};`,
+    ...(row.value ? [`\\node[right] at (3,${y + 0.5}) {${tex(row.value)}};`] : []),
   ];
   const lead = (anchor, offset, position, net) =>
     `\\draw (${name}.${anchor}) -- ++(${offset}) node[${position}]{${tex(net)}};`;
@@ -461,7 +462,13 @@ function texSource(rows, referenceLegend) {
     '% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.',
     '\\documentclass[tikz,border=8pt]{standalone}',
     '\\usepackage{circuitikz}',
+    '\\usepackage{iftex}',
+    '\\ifPDFTeX\\else',
+    '\\usepackage{fontspec}',
+    '\\IfFontExistsTF{JetBrains Maple Mono}{\\setmonofont{JetBrains Maple Mono}}{}',
+    '\\fi',
     '\\begin{document}',
+    '\\ttfamily',
     '\\begin{circuitikz}',
   ];
   for (const [index, row] of rows.entries()) {
@@ -476,9 +483,9 @@ function texSource(rows, referenceLegend) {
     }
     const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
-    const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+    const caption = tex(row.component.id);
     lines.push(
-      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
+      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}}${row.value ? `,a={${tex(row.value)}}` : ''},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
     );
     // A CircuiTikZ bipole expands its own path; the historical inline `pos`
     // nodes both landed on its right. Anchor annotations to the row instead.
@@ -496,9 +503,9 @@ function texSource(rows, referenceLegend) {
 function pythonOpamp(row, index, y, quote) {
   // Schemdraw 0.23: in2 is non-inverting, in1 is inverting; vd/vs are supply anchors.
   const opamp = `opamp_${index}`;
-  const caption = quote(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+  const caption = quote(row.component.id);
   const lines = [
-    `    ${opamp} = elm.Opamp(sign=True, leads=True).at((0, ${y})).right().label(${caption})`,
+    `    ${opamp} = elm.Opamp(sign=True, leads=True).at((0, ${y})).right().label(${caption}, loc='top')${row.value ? `.label(${quote(row.value)}, loc='bottom')` : ''}`,
     `    drawing += ${opamp}`,
     `    drawing += elm.Dot().at(${opamp}.in2).label(${quote(row.terminals.IN_PLUS)}, loc='left')`,
     `    drawing += elm.Dot().at(${opamp}.in1).label(${quote(row.terminals.IN_MINUS)}, loc='left')`,
@@ -544,6 +551,7 @@ function pythonSource(rows, referenceLegend) {
       : []),
     '',
     "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1) as drawing:",
+    "    drawing.config(font='JetBrains Maple Mono')",
   ];
   for (const [index, row] of rows.entries()) {
     const y = -index * pitch;
@@ -569,7 +577,7 @@ function pythonSource(rows, referenceLegend) {
     // positive terminal is terminal 1 (left), matching the IR/SPICE order.
     const polarity = row.kind === 'V' ? '.reverse()' : '';
     lines.push(
-      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${quote(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
+      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${quote(row.component.id)}, loc='top')${row.value ? `.label(${quote(row.value)}, loc='bottom')` : ''}`,
     );
     lines.push(`    drawing += elm.Dot().label(${quote(row.terminals['2'])}, loc='right')`);
   }

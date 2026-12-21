@@ -31,6 +31,15 @@ test('Browser: edit, connect, branch, drag bend and undo', { skip: !browser }, a
  if(prev===JSON.stringify(state))throw Error('bend did not move')
  click('撤销')
  if(prev!==JSON.stringify(state))throw Error('undo failed')
+ const topology=JSON.stringify(state.ir)
+ pointer('[data-label="ref"][data-index="0"]')
+ pointer('svg','pointermove',45,40)
+ pointer('svg','pointerup')
+ if(!state.layout.parts[0].labels.ref || JSON.stringify(state.ir)!==topology)throw Error('label drag changed circuit')
+ click('自动标注')
+ if(state.layout.parts[0].labels)throw Error('label reset failed')
+ click('撤销')
+ if(!state.layout.parts[0].labels.ref)throw Error('label undo failed')
  if(!editor.svg().includes('Draft')) throw Error('no draft disclosure')
  editor.destroy()
  document.body.textContent='PASS'
@@ -39,7 +48,7 @@ test('Browser: edit, connect, branch, drag bend and undo', { skip: !browser }, a
     if (req.url === '/') {
       res.setHeader('Content-Type', 'text/html;charset=utf-8');
       res.end(page);
-    } else if (/^\/(index|draw|model)\.js$/.test(req.url)) {
+    } else if (/^\/(index|draw|model|labels|fonts\/index|fonts\/core)\.js$/.test(req.url)) {
       res.setHeader('Content-Type', 'text/javascript');
       res.end(readFileSync(new URL('.' + req.url, import.meta.url)));
     } else {

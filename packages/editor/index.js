@@ -1,3 +1,4 @@
+import { installFonts } from './fonts/index.js';
 import {
   branch,
   index,
@@ -22,24 +23,35 @@ export function mountEditor(element, { project, onChange }) {
     redo = [];
   const ui = { selected: new Set(), wire: null, start: null, bends: [] };
   const root = document.createElement('section');
+  installFonts(root.ownerDocument);
+  root.className = 'schematic-editor';
+  root.setAttribute('aria-label', '原理图编辑器');
   root.tabIndex = 0;
   root.style.cssText =
-    'height:100%;min-height:460px;display:flex;flex-direction:column;gap:6px;color:#17374d;background:white;font:13px sans-serif;outline:none';
+    'height:100%;min-height:460px;display:flex;flex-direction:column;gap:6px;color:#17374d;background:white;font:13px system-ui';
   root.innerHTML =
-    '<div style="display:flex;flex-wrap:wrap;gap:4px"></div><div style="display:flex;flex-wrap:wrap;gap:4px"></div><svg style="display:block;flex:1;width:100%;min-height:320px;touch-action:none;background:radial-gradient(#cadae4 1px,transparent 1px) 0 0 / 16px 16px #f7fafc" font-family="sans-serif" font-size="12" stroke-width="2"></svg><output style="padding:4px"></output>';
+    '<div style="display:flex;flex-wrap:wrap;gap:4px"></div><div style="display:flex;flex-wrap:wrap;gap:4px"></div><svg style="display:block;flex:1;width:100%;min-height:320px;touch-action:none;background:radial-gradient(#cadae4 1px,transparent 1px) 0 0 / 16px 16px #f7fafc" font-family="JetBrains Maple Mono, monospace" font-size="14" stroke-width="2"></svg><output style="padding:4px"></output>';
   element.replaceChildren(root);
   const [palette, bar, canvas, status] = root.children;
-  const tip =
-    '点引脚连线 · 空白处加折点 · 双击属性 · Shift 多选 · 滚轮缩放 · 空白拖动画布 · 图元待核验';
+  palette.setAttribute('aria-label', '器件库');
+  bar.setAttribute('aria-label', '编辑工具');
+  canvas.setAttribute('aria-label', '原理图画布');
+  canvas.style.userSelect = 'none';
+  const tip = '点引脚连线，拖动位号或数值调整位置。滚轮缩放，拖动空白处平移。图元待核验。';
   function draw() {
     canvas.setAttribute('viewBox', box.join(' '));
     const view = scene(p, ui);
     coords = view.coords;
     routes = view.routes;
     canvas.innerHTML = view.html;
+    for (const el of canvas.querySelectorAll('[data-label]')) el.style.cursor = 'move';
+    for (const [b, enabled] of controls) b.disabled = !enabled();
     status.textContent = ui.start
-      ? '连线中 · 选择另一引脚或点导线建接点，Esc 取消 · 折点 ' + ui.bends.length
-      : tip;
+      ? '点另一引脚完成连线，点导线创建接点，点空白处添加折点。按 Esc 取消。折点数 ' +
+        ui.bends.length
+      : ui.selected.size
+        ? '拖动标注可单独移动文字。选择“自动标注”恢复位置。按 R 旋转，按住 Shift 多选。图元待核验。'
+        : tip;
   }
   function clear() {
     ui.selected.clear();
@@ -78,6 +90,7 @@ export function mountEditor(element, { project, onChange }) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = name;
+    b.title = name;
     b.onclick = () => {
       root.focus();
       run();
@@ -139,6 +152,7 @@ export function mountEditor(element, { project, onChange }) {
           y: q.y + 60,
         });
         p.layout.parts.at(-1).rotation = q.rotation;
+        if (q.labels) p.layout.parts.at(-1).labels = structuredClone(q.labels);
         ui.selected.add(id);
       }
     });
@@ -168,7 +182,7 @@ export function mountEditor(element, { project, onChange }) {
     if (['SN74HC00N', 'LM393P', 'ADS8681W'].includes(c.value)) {
       status.textContent =
         c.value +
-        ' · ' +
+        '  ' +
         pins(c)
           .map((t) => t.name + ' = ' + (t.net ?? '—'))
           .join('   ');
@@ -186,12 +200,33 @@ export function mountEditor(element, { project, onChange }) {
       else delete c.spice_value;
     });
   }
+  const controls = new Map();
+  const hasPart = () => ui.selected.size > 0;
+  const hasWire = () => ui.wire !== null;
+  const hasSelection = () => hasPart() || hasWire();
+  const enabled = {
+    撤销: () => undo.length > 0,
+    重做: () => redo.length > 0,
+    '旋转 R': hasPart,
+    复制: hasPart,
+    属性: hasSelection,
+    自动标注: () => selected().some((q) => q.labels),
+    'SPICE 参考地': hasWire,
+    '删除 / 断线': hasSelection,
+    清除折点: () => !!p.layout.wires[ui.wire]?.bends.length,
+  };
   for (const [name, run] of Object.entries({
     撤销: () => history(undo, redo),
     重做: () => history(redo, undo),
     '旋转 R': rotate,
     复制: duplicate,
     属性: props,
+    自动标注: () =>
+      edit(() =>
+        selected().forEach((q) => {
+          delete q.labels;
+        }),
+      ),
     'SPICE 参考地': () => {
       if (ui.wire === null) {
         status.textContent = '请先选择导线';
@@ -215,8 +250,13 @@ export function mountEditor(element, { project, onChange }) {
     },
     '＋': () => zoom(0.8),
     '−': () => zoom(1.25),
-  }))
-    button(bar, name, run);
+  })) {
+    const b = button(bar, name, run);
+    if (enabled[name]) controls.set(b, enabled[name]);
+    if (name === '自动标注') b.title = '恢复所选器件的位号和数值位置';
+    if (name === '＋' || name === '−')
+      b.setAttribute('aria-label', name === '＋' ? '放大' : '缩小');
+  }
   function hit(e) {
     const part = e.target.closest('[data-part]'),
       wire = e.target.closest('[data-wire]');
@@ -227,10 +267,31 @@ export function mountEditor(element, { project, onChange }) {
     };
   }
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || drag) return;
     root.focus();
     const { key, id, wire } = hit(e),
       pos = position(e);
+    const label = e.target.closest('[data-label]');
+    if (label && !ui.start) {
+      const i = Number(label.dataset.index),
+        part = p.layout.parts[i];
+      clear();
+      ui.selected.add(part.id);
+      const inverse = canvas.getScreenCTM().inverse();
+      const start = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
+      drag = {
+        label: label.dataset.label,
+        index: i,
+        inverse,
+        start,
+        prev: structuredClone(p),
+        x: Number(label.getAttribute('x')) - part.x,
+        y: Number(label.getAttribute('y')) - part.y,
+      };
+      canvas.setPointerCapture(e.pointerId);
+      draw();
+      return;
+    }
     if (e.target.dataset.bend !== undefined) {
       canvas.setPointerCapture(e.pointerId);
       drag = {
@@ -284,7 +345,9 @@ export function mountEditor(element, { project, onChange }) {
       ui.wire = wire;
       draw();
       if (e.shiftKey) edit(() => p.layout.wires[wire].bends.push(pos));
-      else status.textContent = 'Shift 点击线路添加折点 · 属性修改网络名 · 删除断线';
+      else
+        status.textContent =
+          '按住 Shift 点击导线添加折点。选择“属性”修改网络名，按 Delete 断开导线。';
       return;
     }
     if (!id) clear();
@@ -307,6 +370,18 @@ export function mountEditor(element, { project, onChange }) {
   canvas.onpointermove = (e) => {
     if (!drag) return;
     const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(drag.inverse);
+    if (drag.label) {
+      const dx = Math.round(point.x - drag.start.x),
+        dy = Math.round(point.y - drag.start.y);
+      const part = p.layout.parts[drag.index];
+      drag.changed = !!(dx || dy);
+      if (drag.changed) {
+        part.labels ??= {};
+        part.labels[drag.label] = { x: drag.x + dx, y: drag.y + dy };
+      } else p.layout.parts[drag.index] = structuredClone(drag.prev.layout.parts[drag.index]);
+      draw();
+      return;
+    }
     const dx = snap(point.x) - drag.pos.x,
       dy = snap(point.y) - drag.pos.y;
     if (drag.bend !== undefined) {
@@ -344,7 +419,10 @@ export function mountEditor(element, { project, onChange }) {
       zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, position(e));
   };
   root.onkeydown = (e) => {
-    if (drag) return;
+    if (drag) {
+      if (e.key === 'Escape') canvas.onpointercancel();
+      return;
+    }
     const key = e.key.toLowerCase(),
       ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && key === 'z') {

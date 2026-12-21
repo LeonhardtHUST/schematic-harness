@@ -2,7 +2,7 @@
   "name": "siyuan-schematic-harness",
   "author": "LeonhardtHUST",
   "url": "https://github.com/LeonhardtHUST/schematic-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": ["linux", "darwin", "windows", "docker"],

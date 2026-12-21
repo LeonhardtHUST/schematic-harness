@@ -11,11 +11,7 @@
     "assets/schematic-harness/8f44fbcb-a310-4ba6-aa9a-348d8914c30b.png",
     "assets/schematic-harness/ac32f090-81c2-4757-85a8-c7a0712657f8.png"
   ],
-  "rotations": [
-    0,
-    90,
-    0
-  ],
+  "rotations": [0, 90, 0],
   "preserved": "keep",
   "offline": true
 }

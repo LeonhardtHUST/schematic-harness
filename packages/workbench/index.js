@@ -1,3 +1,4 @@
+import { prepareFonts } from '../editor/fonts/index.js';
 import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
@@ -15,7 +16,53 @@ let project,
   reader,
   hostOrigin,
   pendingSave;
+const panels = ['library', 'inspector'];
+const compact = matchMedia('(max-width: 1010px)');
+const narrow = matchMedia('(max-width: 1270px)');
+function reveal(id, visible) {
+  $(id).hidden = !visible;
+  $(id + 'Toggle').setAttribute('aria-expanded', String(visible));
+}
+function adapt() {
+  reveal('library', !compact.matches);
+  reveal('inspector', !narrow.matches);
+}
+adapt();
+for (const mode of [compact, narrow]) mode.addEventListener('change', adapt);
+function dismissPanel() {
+  for (const id of panels) {
+    if (!$(id).hidden && (compact.matches || (id === 'inspector' && narrow.matches))) {
+      reveal(id, false);
+      $(id + 'Toggle').focus();
+    }
+  }
+}
+for (const id of [...panels, 'result']) {
+  $(id + 'Toggle').onclick = () => {
+    const show = $(id).hidden;
+    if (compact.matches && id !== 'result') dismissPanel();
+    reveal(id, show);
+    if (show) $(id).querySelector('input,select,button')?.focus();
+  };
+}
+document.querySelector('article').addEventListener('pointerdown', dismissPanel);
+document.addEventListener('keydown', (event) => {
+  if (event.isComposing || document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape') dismissPanel();
+  if (
+    (event.metaKey || event.ctrlKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    event.key.toLowerCase() === 's'
+  ) {
+    event.preventDefault();
+    if (!event.repeat && project) $('save').click();
+  }
+});
+$('openFile').onclick = () => $('file').click();
 const output = (value, bad = false) => {
+  reveal('result', true);
+  $('result').scrollTop = 0;
   $('result').classList.toggle('bad', bad);
   $('result').textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 };
@@ -24,7 +71,11 @@ function wrap(fn) {
     try {
       await fn();
     } catch (error) {
-      output([error.code, error.message].filter(Boolean).join(' · '), true);
+      if ($('json').open) {
+        $('irError').textContent = error.message;
+        return;
+      }
+      output([error.code, error.message].filter(Boolean).join('  '), true);
       if (error.status === 401 && error.code === 'PAIR_REQUIRED') $('login').showModal();
     }
   };
@@ -49,8 +100,12 @@ function discard() {
   return !dirty || confirm('放弃未保存的修改？');
 }
 function state() {
+  for (const b of $('list').children) {
+    if (b.dataset.id === record.id) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  }
   $('state').textContent =
-    (record.revision ? 'r' + record.revision + ' · ' : '') + (dirty ? '未保存' : '就绪');
+    (record.revision ? 'r' + record.revision + '  ' : '') + (dirty ? '未保存' : '就绪');
 }
 function update(next, changed) {
   epoch++;
@@ -59,13 +114,13 @@ function update(next, changed) {
   state();
   $('nets').replaceChildren(
     ...Object.entries(project.ir.nets).map(([net, v]) =>
-      line(net + (v.spice_ground ? ' · GND' : '')),
+      line(net + (v.spice_ground ? ' (SPICE 0)' : '')),
     ),
   );
   const list = project.ir.observations.crossings;
   $('crossings').replaceChildren(
     ...list.map((c) => {
-      const row = line(c.id + ' · ' + c.resolution);
+      const row = line(c.id + '  ' + c.resolution);
       for (const [choice, label] of [
         ['connected', '连接'],
         ['disconnected', '断开'],
@@ -102,13 +157,14 @@ function mount(next, changed = false) {
   const prepared = prepare(next);
   editor = mountEditor($('canvas'), { project: prepared, onChange: (p) => update(p, true) });
   update(prepared, changed);
-  output('图稿已载入 · ' + prepared.ir.components.length + ' 个器件');
+  output('已载入图稿，共 ' + prepared.ir.components.length + ' 个器件');
 }
 function load(data, changed = false) {
   mount(data.project, changed);
   record = data;
   $('title').value = data.title;
   state();
+  dismissPanel();
   if (!embedded) history.replaceState(null, '', data.id ? '/?id=' + data.id : '/');
 }
 const blank = () => ({
@@ -133,10 +189,14 @@ async function open(id) {
 async function list() {
   const items = await client.list();
   $('list').replaceChildren(
-    ...items.map((item) =>
-      button(item.title + ' · r' + item.revision, () => discard() && open(item.id)),
-    ),
+    ...items.map((item) => {
+      const b = button(item.title + '  r' + item.revision, () => discard() && open(item.id));
+      b.dataset.id = item.id;
+      b.title = b.textContent;
+      return b;
+    }),
   );
+  state();
 }
 async function preview() {
   const version = epoch;
@@ -144,7 +204,9 @@ async function preview() {
   await op('render', { backend: 'svg', preset });
   if (preset !== $('preset').value) throw Error('预设已更改，请重新导出');
   current(version);
-  return editor.svg();
+  const svg = await prepareFonts(editor.svg());
+  current(version);
+  return svg;
 }
 async function save(copy = false) {
   const version = epoch;
@@ -170,7 +232,7 @@ async function save(copy = false) {
   state();
   history.replaceState(null, '', '/?id=' + data.id);
   await list();
-  output('已保存 · r' + data.revision);
+  output('已保存版本 r' + data.revision);
 }
 function download(ext, text) {
   const a = document.createElement('a');
@@ -186,7 +248,7 @@ function imported(data) {
 }
 async function check(p) {
   const result = await op('validate', {}, p.ir);
-  if (!result.ir) throw Error(result.errors?.join(' · ') || '无效 IR');
+  if (!result.ir) throw Error(result.errors?.join('  ') || '无效 IR');
   return p;
 }
 $('title').oninput = () => {
@@ -202,14 +264,21 @@ async function sample() {
   load({ title: 'RC 低通滤波器', project: { ir: examples[0].ir, layout: {} } });
 }
 on('sample', () => discard() && sample());
-on('save', () => save());
+on('save', async () => {
+  $('save').disabled = true;
+  try {
+    await save();
+  } finally {
+    $('save').disabled = false;
+  }
+});
 on('copy', () => save(true));
 on('invite', async () => {
   if (!record.id || dirty) throw Error('请先保存当前图稿');
   const version = epoch,
     { code } = await call('invite', { id: record.id });
   current(version);
-  prompt('粘贴至 DSH 原理图面板，仅授权此图稿。两分钟内有效，仅可用一次。', code);
+  prompt('把连接码粘贴到 DSH 原理图面板。它只能打开这份图稿，两分钟内有效，用一次就失效。', code);
 });
 on('download', () =>
   download(
@@ -236,16 +305,19 @@ on('draw', async () => {
   load({ title: ir.document_id, project: { ir, layout: {} } }, true);
 });
 on('ir', () => {
+  $('irError').textContent = '';
   $('raw').value = JSON.stringify(project.ir, null, 2);
   $('json').showModal();
 });
 on('cancelIr', () => $('json').close());
 on('apply', async () => {
   const version = epoch;
-  $('json').close();
-  const p = await check({ ...project, ir: JSON.parse($('raw').value) });
+  const original = $('raw').value;
+  const p = await check({ ...project, ir: JSON.parse(original) });
   current(version);
+  if (!$('json').open || $('raw').value !== original) return;
   mount(p, true);
+  $('json').close();
 });
 for (const b of document.querySelectorAll('[data-action]'))
   b.onclick = wrap(async () => {
@@ -263,8 +335,11 @@ on('generate', async () => {
   current(version);
   output(data.source ?? data.report);
   if (data.svg) {
+    const svg = await prepareFonts(data.svg);
+    current(version);
     const img = new Image();
-    img.src = URL.createObjectURL(new Blob([data.svg], { type: 'image/svg+xml' }));
+    img.alt = '原理图预览';
+    img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.onload = () => URL.revokeObjectURL(img.src);
     $('result').prepend(img);
   } else download(data.format === 'py' ? '.py' : '.tex', data.source);
@@ -310,16 +385,27 @@ on('read', async () => {
   const version = epoch;
   reader?.abort();
   const control = (reader = new AbortController());
-  const image = await new Promise((resolve, reject) => {
-    const f = new FileReader();
-    f.onload = () => resolve(f.result);
-    f.onerror = () => reject(f.error);
-    f.readAsDataURL(file);
-  });
-  const ir = await call('reader', { model, image }, control.signal);
-  current(version);
-  load({ title: file.name, project: { ir, layout: {} } }, true);
-  output('识图结果待人工复核');
+  $('read').disabled = true;
+  $('cancel').disabled = false;
+  output('正在识别图片…');
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const f = new FileReader();
+      f.onload = () => resolve(f.result);
+      f.onerror = () => reject(f.error);
+      f.readAsDataURL(file);
+    });
+    const ir = await call('reader', { model, image }, control.signal);
+    current(version);
+    load({ title: file.name, project: { ir, layout: {} } }, true);
+    output('请核对器件和连线，尤其是导线交点。');
+  } catch (error) {
+    if (control.signal.aborted) output('已取消识别');
+    else throw error;
+  } finally {
+    $('read').disabled = false;
+    $('cancel').disabled = true;
+  }
 });
 async function start() {
   if (embedded) {
@@ -375,6 +461,8 @@ $('code').onkeydown = (event) => {
 };
 $('pair').onclick = async (event) => {
   event.preventDefault();
+  $('pair').disabled = true;
+  $('error').textContent = '';
   try {
     await client.pair($('code').value.trim(), embedded ? 'siyuan' : 'local');
     $('code').value = '';
@@ -383,6 +471,8 @@ $('pair').onclick = async (event) => {
   } catch (error) {
     $('error').textContent = error.message;
     output(error.message, true);
+  } finally {
+    $('pair').disabled = false;
   }
 };
 $('login').oncancel = (e) => e.preventDefault();

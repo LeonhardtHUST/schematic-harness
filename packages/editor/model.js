@@ -78,18 +78,60 @@ export function index(p) {
   return all;
 }
 const validPoint = (p) => [p?.x, p?.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6);
+// A simple series loop has exactly two declared ends per net. Walk the
+// existing terminal map without adding nodes, or leave the generic grid alone.
+function loopPositions(components) {
+  const source = components.find((c) => c.type === 'energy.dc_voltage_source');
+  if (!source || components.length < 3 || components.length > 8) return;
+  const remaining = new Set(components);
+  remaining.delete(source);
+  if ([...remaining].some((c) => !/^passive\.(resistor|capacitor|inductor)$/.test(c.type))) return;
+  const positions = new Map([[source.id, { x: 180, y: 310, rotation: 90 }]]);
+  let net = source.terminals?.[1],
+    step = 0;
+  const end = source.terminals?.[2];
+  if (!net || !end) return;
+  const seen = new Set([end]);
+  while (remaining.size) {
+    if (!net || seen.has(net)) return;
+    seen.add(net);
+    const matches = [...remaining].filter((c) => Object.values(c.terminals).includes(net));
+    if (matches.length !== 1) return;
+    const [part] = matches;
+    remaining.delete(part);
+    const reverse = part.terminals[2] === net;
+    net = part.terminals[reverse ? 1 : 2];
+    const vertical = !remaining.size;
+    positions.set(part.id, {
+      x: 180 + 220 * ++step,
+      y: vertical ? 310 : 180,
+      rotation: (vertical ? 90 : 0) + (reverse ? 180 : 0),
+    });
+  }
+  if (net === end) return positions;
+}
+
 export function prepare(project) {
   const p = structuredClone(project);
   const { parts = [], wires = [], junctions = [], version = 1 } = p.layout ?? {};
   if (version !== 1 || !Array.isArray(parts) || !Array.isArray(wires)) throw Error('不支持的布局');
   const byId = new Map(parts.filter(validPoint).map((v) => [v.id, v]));
+  const initial =
+    !byId.size && !wires.length && !junctions.length ? loopPositions(p.ir.components) : null;
   p.layout = {
     version,
     parts: p.ir.components.map(({ id }, i) => {
-      const old = byId.get(id);
+      const old = byId.get(id) ?? initial?.get(id);
+      // Manual offsets belong to this view, never to the electrical IR.
+      const labels = {};
+      for (const key of ['ref', 'value']) {
+        const offset = old?.labels?.[key];
+        if (validPoint(offset)) labels[key] = { x: offset.x, y: offset.y };
+      }
       return {
         id,
-        x: old?.x ?? 180 + 340 * (i % 3),
+        ...(Object.keys(labels).length ? { labels } : {}),
+        x: old?.x ?? 180 + 280 * (i % 3),
         y: old?.y ?? 180 + 320 * Math.floor(i / 3),
         rotation: [90, 180, 270].includes(old?.rotation) ? old.rotation : 0,
       };

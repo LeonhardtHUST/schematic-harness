@@ -87,3 +87,64 @@ test(
     assert.match(svg, /pending verification/);
   },
 );
+
+test(
+  'Independent labels, keyboard save, narrow panels and embedded font coverage',
+  { skip: !executablePath, timeout: 60000 },
+  async (t) => {
+    const { server, pairing } = createService();
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    const browser = await chromium.launch({ executablePath });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    page.setDefaultTimeout(9000);
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    await page.fill('#code', pairing);
+    await page.click('#pair');
+    const label = page.locator('[data-label="value"][data-index="1"]');
+    await label.waitFor();
+    const ref = page.locator('[data-label="ref"][data-index="1"]');
+    const original = await ref.getAttribute('x');
+    for (const el of [ref, label, page.locator('#source'), page.locator('#result')]) {
+      assert.match(
+        await el.evaluate((e) => getComputedStyle(e).fontFamily),
+        /JetBrains Maple Mono/,
+      );
+    }
+    assert.ok(
+      await page.evaluate(
+        async () =>
+          (await document.fonts.load('14px "JetBrains Maple Mono"', 'R1 1 kΩ µF')).length > 0,
+      ),
+    );
+    const box = await label.boundingBox(),
+      x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 42, y + 52, { steps: 6 });
+    await page.mouse.up();
+    const moved = await label.getAttribute('y');
+    assert.equal(await ref.getAttribute('x'), original);
+    await page.keyboard.press('Control+s');
+    await page.waitForFunction(() => document.querySelector('#state').textContent.startsWith('r1'));
+    await page.reload();
+    assert.equal(await label.getAttribute('y'), moved);
+    await label.click();
+    await page.getByRole('button', { name: '自动标注' }).click();
+    assert.notEqual(await label.getAttribute('y'), moved);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.locator('#library').waitFor({ state: 'hidden' });
+    await page.click('#libraryToggle');
+    assert.ok(await page.locator('#library').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#libraryToggle').getAttribute('aria-expanded'), 'false');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  },
+);

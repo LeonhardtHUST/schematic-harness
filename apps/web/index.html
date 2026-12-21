@@ -8,98 +8,175 @@
   </head>
   <body>
     <header>
-      <strong><b>∿</b> Schematic Harness</strong
-      ><input id="title" aria-label="图稿名" value="RC 低通滤波器" maxlength="120" /><span
-        id="state"
-      ></span
-      ><button id="save" class="primary">保存图稿</button><button id="download">导出工程</button
-      ><button id="svg">导出 SVG</button>
+      <button
+        type="button"
+        id="libraryToggle"
+        aria-controls="library"
+        aria-label="工作空间"
+        title="工作空间"
+        aria-expanded="true"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M9 4v16M5 8h1M5 11h1M5 14h1" />
+        </svg>
+      </button>
+      <strong
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M1 12h4l2-7 4 14 3-14 4 14 2-7h3" /></svg
+        >Schematic Harness</strong
+      >
+      <div class="document">
+        <input id="title" aria-label="图稿名" value="RC 低通滤波器" maxlength="120" />
+        <span id="state" role="status"></span>
+      </div>
+      <button id="sample">示例</button>
+      <button id="download" title="导出工程文件" aria-label="导出工程">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2v13M7 10l5 5 5-5M3 14v5q0 2 2 2h14q2 0 2-2v-5" /></svg
+        ><span>工程</span>
+      </button>
+      <button id="svg" aria-label="导出 SVG" title="导出 SVG">SVG</button>
+      <button
+        id="save"
+        class="primary"
+        aria-keyshortcuts="Control+s Meta+s"
+        title="保存 (Ctrl / ⌘ S)"
+      >
+        保存图稿
+      </button>
+      <button
+        id="inspectorToggle"
+        aria-controls="inspector"
+        aria-expanded="true"
+        aria-label="检查器"
+        title="检查器"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M15 4v16M18 8h1M18 11h1M18 14h1" />
+        </svg>
+      </button>
     </header>
     <main>
-      <aside>
-        <h2>工作空间</h2>
-        <button id="new">＋ 新建图稿</button><button id="sample">示例</button>
-        <label class="upload">打开工程或 IR<input type="file" id="file" accept=".json" /></label>
-        <div class="local">
-          <div id="list"></div>
-          <button id="copy">另存副本</button><button id="invite">连接 DSH</button>
-        </div>
-        <h2>文本绘图</h2>
-        <textarea id="source" rows="6" spellcheck="false">
+      <aside id="library" aria-label="工作空间">
+        <section>
+          <h2>工作空间</h2>
+          <div class="row">
+            <button id="new">＋ 新建图稿</button
+            ><button id="openFile" title="打开工程或 IR 文件">打开文件</button>
+          </div>
+          <input type="file" hidden id="file" accept=".json" />
+          <div class="local">
+            <div id="list"></div>
+            <div class="row">
+              <button id="copy">另存副本</button><button id="invite">连接 DSH</button>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2><label for="source">文本绘图</label></h2>
+          <textarea id="source" rows="7" spellcheck="false">
 schematic-passive/1
 circuit LOWPASS
 ref GND
 V1 VIN GND 5 V
 R1 VIN OUT 1000 Ohm
 C1 OUT GND 0.000001 F</textarea>
-        <button id="draw">从声明生成</button>
+          <button id="draw">从文本绘图</button>
+        </section>
         <section class="local">
           <h2>图片识别</h2>
           <div id="auth"></div>
           <div id="reader" hidden>
-            <select id="models" aria-label="视觉模型"></select
-            ><input id="image" type="file" accept="image/png,image/jpeg,image/webp" /><button
-              id="read"
-            >
-              发送图片并识别</button
-            ><button id="cancel">取消</button>
+            <select id="models" aria-label="视觉模型"></select>
+            <input
+              id="image"
+              aria-label="原理图图片"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+            />
+            <div class="row">
+              <button id="read">发送图片并识别</button><button id="cancel" disabled>取消</button>
+            </div>
           </div>
         </section>
       </aside>
-      <article>
+      <article aria-label="原理图编辑器">
         <div id="canvas"></div>
-        <nav>
-          <button data-action="validate">校验</button><button data-action="erc">ERC</button
-          ><button data-action="report">连接报告</button
-          ><button data-action="components_csv">元件表</button
-          ><button data-action="netlist">SPICE</button
+        <nav aria-label="分析工具">
+          <button data-action="validate">校验</button
+          ><button data-action="erc" title="电气规则检查">ERC</button>
+          <button data-action="report">连接报告</button
+          ><button data-action="components_csv">元件表</button>
+          <button data-action="netlist">SPICE</button
           ><button data-action="simulate">仿真检查</button><button id="ir">编辑 IR</button>
+          <button
+            id="resultToggle"
+            aria-controls="result"
+            aria-expanded="true"
+            title="显示或收起结果"
+          >
+            结果
+          </button>
         </nav>
-        <pre id="result" role="status">就绪</pre>
+        <pre id="result" tabindex="0" role="status">就绪</pre>
       </article>
-      <aside>
-        <h2>输出预设</h2>
-        <select id="preset" aria-label="预设">
-          <option value="default">默认 · IEEE + GB/T</option>
-          <option>gbt-strict</option>
-          <option>iec-standard</option>
-          <option>ieee-classic</option>
-          <option>legacy-textbook</option>
-        </select>
-        <p>图元待核验。画布保存手工布局，机械代码按后端自动排版。</p>
-        <select id="backend" aria-label="输出格式">
-          <option value="svg">SVG 预览</option>
-          <option value="circuitikz">CircuiTikZ</option>
-          <option value="schemdraw">Schemdraw</option>
-        </select>
-        <button id="generate">生成输出</button>
-        <div hidden id="runs">
-          <button id="run">执行渲染</button><button id="op">执行 OP</button>
-        </div>
-        <h2>交点复核</h2>
-        <div id="crossings"></div>
-        <h2>网络</h2>
-        <div id="nets"></div>
+      <aside id="inspector" aria-label="检查器">
+        <section>
+          <h2>输出</h2>
+          <label for="preset">符号标准</label>
+          <select id="preset">
+            <option value="default">默认 (IEEE + GB/T)</option>
+            <option>gbt-strict</option>
+            <option>iec-standard</option>
+            <option>ieee-classic</option>
+            <option>legacy-textbook</option>
+          </select>
+          <label for="backend">输出格式</label>
+          <select id="backend">
+            <option value="svg">SVG 预览</option>
+            <option value="circuitikz">CircuiTikZ</option>
+            <option value="schemdraw">Schemdraw</option>
+          </select>
+          <button id="generate">生成输出</button>
+          <div hidden id="runs">
+            <button id="run">执行渲染</button><button id="op">执行 OP</button>
+          </div>
+          <p>图形符号尚未核验。顶部导出的 SVG 保留手动布局。这里的预览和代码使用自动排版。</p>
+        </section>
+        <section>
+          <h2>交点复核</h2>
+          <div id="crossings"></div>
+        </section>
+        <section>
+          <h2>网络</h2>
+          <div id="nets"></div>
+        </section>
       </aside>
     </main>
-    <dialog id="login">
-      <div>
-        <h1>连接本地工作台</h1>
-        <p>输入启动服务时终端显示的配对码。</p>
-        <input type="password" required autocomplete="off" id="code" aria-label="配对码" /><button
-          class="primary"
-          type="button"
-          id="pair"
-        >
-          连接
-        </button>
-        <p id="error"></p>
-      </div>
+    <dialog id="login" aria-labelledby="loginTitle">
+      <h1 id="loginTitle">连接本地工作台</h1>
+      <p>输入启动服务时终端显示的配对码。</p>
+      <input
+        type="password"
+        required
+        autocomplete="off"
+        id="code"
+        autofocus
+        aria-label="配对码"
+        placeholder="配对码"
+      />
+      <p id="error" role="alert"></p>
+      <button class="primary" type="button" id="pair">连接</button>
     </dialog>
-    <dialog id="json">
-      <textarea rows="24" id="raw" spellcheck="false"></textarea>
-      <div>
-        <button id="cancelIr">取消</button><button type="button" id="apply">校验并应用</button>
+    <dialog id="json" aria-labelledby="irTitle">
+      <h1 id="irTitle">编辑 IR</h1>
+      <textarea rows="24" id="raw" aria-label="图稿 IR" spellcheck="false"></textarea>
+      <p id="irError" role="alert"></p>
+      <div class="row">
+        <button id="cancelIr">取消</button
+        ><button class="primary" type="button" id="apply">校验并应用</button>
       </div>
     </dialog>
     <script type="module" src="/workbench/index.js"></script>

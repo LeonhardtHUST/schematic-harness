@@ -1,9 +1,9 @@
-# Schematic Harness · 思源原理图工作台
+# Schematic Harness 思源原理图工作台
 
-安装本仓发布包中的思源插件，并在同一台计算机启动本地 Schematic Harness 服务（http://127.0.0.1:47831）。仅在信任该服务时打开编辑器，插件会将当前图稿发送给该地址。
+请使用同一版本的插件和工作台。在运行思源的电脑上启动 Schematic Harness 服务（http://127.0.0.1:47831）。仅在信任该服务时打开编辑器，插件会将当前图稿发送给该地址。
 
 1. 在正文输入 `/原理图` 或 `/schematic`，打开编辑器标签。输入服务终端显示的本地配对码。
-2. 在顶部选择 SVG 或 PNG，然后使用工作台的笔记保存按钮，在原块后插入独立图片块。两种格式都保留白底，便于在深色主题下阅读标注。
+2. 拖动位号或数值可以调整位置。顶部选择 SVG 或 PNG，点“保存至笔记”。思源会在原块后插入一张白底图片，深色主题下也能看清标注。
 3. 右键图片，在「插件」（Plugin）子菜单中选择「编辑原理图」。保存将更新整个图片块，请勿在该块内混排其他内容。
 4. 「打开上一版本」可回看旧图，保存后形成新的版本。关闭标签前请先保存。
 
@@ -13,4 +13,4 @@
 
 ## English
 
-Start Schematic Harness on the same computer. Use `/schematic` to insert a diagram. Save before closing the editor. Each diagram occupies a dedicated image block. Edit it from the image or block menu. Back up all versioned assets before cleaning unused files. Viewing saved images needs no plugin or service.
+Use matching versions of the plugin and workbench. Start Schematic Harness on the same computer. Use `/schematic` to insert a diagram. Drag the reference and value separately. Save before closing the editor. Each diagram occupies a dedicated image block. Edit it from the image or block menu. Back up all versioned assets before cleaning unused files. Viewing saved images needs no plugin or service.

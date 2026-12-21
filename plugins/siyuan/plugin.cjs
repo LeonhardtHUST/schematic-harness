@@ -46,8 +46,18 @@ async function writeAsset(path, data) {
   return request('file/putFile', form);
 }
 
-// Build fresh XML. No URL attributes, CSS, processing instructions or foreign elements.
-function cleanSvg(text) {
+// Only the two complete, built-in font styles from the editor are permitted.
+// Never forward arbitrary CSS, attributes or URLs from the workbench.
+async function verifyFonts(css) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
+  const hex = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
+  if (
+    hex !== '83bd72e46fb50bc26d67eaa6acf259471dd676f96cb96ee5680f9563db364fc0' &&
+    hex !== 'fbda56acdb4d87e7010446034dfc7539cc639f4be4f9e089b23086e5fdabb2f1'
+  )
+    throw Error('字体样式不匹配，请检查插件和工作台的版本');
+}
+async function cleanSvg(text) {
   if (typeof text !== 'string' || text.length > 4 * 1024 * 1024 || /<!DOCTYPE/i.test(text))
     throw Error('无效 SVG');
   const ns = 'http://www.w3.org/2000/svg';
@@ -80,7 +90,18 @@ function cleanSvg(text) {
     }
     return el;
   }
+  const style = root.querySelector(':scope > style');
+  const css = style?.textContent;
+  if (style) {
+    await verifyFonts(css);
+    style.remove();
+  }
   const clean = copy(root, 0);
+  if (css) {
+    const fonts = document.createElementNS(ns, 'style');
+    fonts.textContent = css;
+    clean.append(fonts);
+  }
   const box = clean.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);
   if (box?.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0)
     throw Error('画布尺寸无效');
@@ -144,7 +165,7 @@ function updateMarkdown(block, oldSource, source, preview) {
 }
 async function save(state, data, format) {
   const project = projectData(data.project);
-  const svg = cleanSvg(data.svg);
+  const svg = await cleanSvg(data.svg);
   const image = format === 'png' ? await png(svg) : svg;
   if (!BLOCK.test(state.id)) throw Error('未找到目标块');
   const update = state.source ? await replaceableBlock(state) : null;

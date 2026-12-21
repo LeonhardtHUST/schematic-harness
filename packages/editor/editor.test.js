@@ -75,3 +75,15 @@ test('Explicit branch preserves existing net; a cut isolates the branch', () => 
   assert.equal(p.ir.components[1].terminals[2], 'OUT');
   assert.deepEqual(prepare(p), p);
 });
+test('only finite manual offsets survive document and clipboard round trips', () => {
+  const labels = { ref: { x: -20, y: 50 }, value: { x: 300, y: -7 } };
+  const p = prepare({ ir, layout: { parts: [{ id: 'R1', x: 45, y: 32, labels }] } });
+  const resistor = p.layout.parts.find((q) => q.id === 'R1');
+  assert.deepEqual(resistor.labels, labels);
+  assert.deepEqual(prepare(JSON.parse(JSON.stringify(p))), p);
+  resistor.labels.value.y = Infinity;
+  resistor.labels.extra = { x: 22, y: 23 };
+  resistor.labels.ref.inject = 'x';
+  assert.deepEqual(prepare(p).layout.parts.find((q) => q.id === 'R1').labels, { ref: labels.ref });
+  assert.deepEqual(p.ir, ir);
+});

@@ -12,12 +12,19 @@ import { parseUniqueJson } from '../../packages/core/json-text.js';
 
 const token = () => randomBytes(24).toString('base64url');
 const files = new Map([
+  ['/editor/fonts/index.js', '../../packages/editor/fonts/web.js'],
+  ['/editor/fonts/han.woff2', '../../packages/editor/fonts/han.woff2'],
   ['/', '../web/index.html'],
   ['/style.css', '../web/style.css'],
-  ...['client/index', 'workbench/index', 'editor/model', 'editor/draw', 'editor/index'].map((p) => [
-    '/' + p + '.js',
-    '../../packages/' + p + '.js',
-  ]),
+  ...[
+    'client/index',
+    'workbench/index',
+    'editor/model',
+    'editor/labels',
+    'editor/fonts/core',
+    'editor/draw',
+    'editor/index',
+  ].map((p) => ['/' + p + '.js', '../../packages/' + p + '.js']),
 ]);
 async function body(req) {
   const chunks = [];
@@ -68,11 +75,16 @@ export function createService({
       const post = req.method === 'POST';
       if (!post && req.method !== 'GET') throw problem('METHOD', 405);
       if (!post && files.has(route)) {
+        if (route.endsWith('.woff2')) {
+          res.setHeader('Content-Type', 'font/woff2');
+          res.setHeader('Cache-Control', 'private, max-age=3600');
+          return res.end(readFileSync(new URL(files.get(route), import.meta.url)));
+        }
         const embedded = url.searchParams.get('embed') === 'siyuan';
         const frame = embedded ? 'http://127.0.0.1:* http://localhost:*' : '\u0027none\u0027';
         res.setHeader(
           'Content-Security-Policy',
-          `default-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;base-uri 'none';object-src 'none';frame-ancestors ${frame}`,
+          `default-src 'self';font-src 'self' data:;style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;base-uri 'none';object-src 'none';frame-ancestors ${frame}`,
         );
         res.setHeader(
           'Content-Type',
@@ -84,7 +96,7 @@ export function createService({
         );
         return res.end(readFileSync(new URL(files.get(route), import.meta.url)));
       }
-      if (route === '/api/health') return send({ protocol, version: '0.1.0', execution });
+      if (route === '/api/health') return send({ protocol, version: '0.2.0', execution });
       if (
         post &&
         (req.headers['x-schematic'] !== protocol ||

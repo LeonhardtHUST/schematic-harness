@@ -1,3 +1,5 @@
+import { arrange, box } from './labels.js';
+import { embedFonts } from './fonts/index.js';
 import { pins } from './model.js';
 const escape = (s) =>
   String(s)
@@ -31,11 +33,47 @@ const glyphs = new Map(
     'logic_basic.or': path('M-38 -28Q15 -32 38 0Q15 32 -38 28Q-12 0 -38 -28Z'),
   }),
 );
+const dimensions = new Map(
+  Object.entries({
+    'passive.capacitor': [28, 15],
+    'energy.dc_voltage_source': [20, 20],
+    'energy.dc_current_source': [20, 20],
+    'connector.terminal': [5, 5],
+    'switch_control.spst': [28, 15],
+    'analog.opamp': [38, 36],
+    'logic_basic.and': [38, 28],
+    'logic_basic.or': [38, 31],
+  }),
+);
+// Compact only exact base-unit decimals, preserving all significant digits.
+// Imported captions, explicit prefixes and simulation inputs remain untouched.
+function displayValue(c) {
+  const value = c.value ?? c.spice_value;
+  const dc =
+    c.type === 'energy.dc_voltage_source' && !c.value && /^DC (-?\d+(?:\.\d+)?)$/i.exec(value);
+  if (dc) return dc[1] + ' V';
+  const parsed = /^(0|[1-9]\d*)(?:\.(\d+))? (Ω|H|F)$/.exec(value);
+  if (!parsed || !c.type.startsWith('passive.')) return value;
+  const [, whole, fraction = '', unit] = parsed;
+  const digits = (whole + fraction).replace(/^0+/, '');
+  if (!digits) return value;
+  const power = Math.floor((digits.length - fraction.length - 1) / 3);
+  if (power < -4 || power > 3 || power === 0) return value;
+  const point = digits.length - fraction.length - power * 3;
+  const tail = digits.slice(point).replace(/0+$/, '');
+  const prefix = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'][power + 4];
+  return digits.slice(0, point) + (tail ? '.' + tail : '') + ' ' + prefix + unit;
+}
 export function scene(p, ui) {
   const points = new Map(),
     routes = [],
     coords = [],
     dot = new Map();
+  const blocked = [],
+    parts = [],
+    nets = [];
+  const segment = (x, y, u, v) =>
+    blocked.push(box((x + u) / 2, (y + v) / 2, Math.abs(x - u) + 2, Math.abs(y - v) + 2));
   const bodies = p.ir.components
     .map((c, i) => {
       const part = p.layout.parts[i],
@@ -45,18 +83,25 @@ export function scene(p, ui) {
         ic = !glyph,
         gate = type.startsWith('logic_basic.');
       const h = ic ? Math.max(40, Math.ceil(ps.length / 2) * 13 + 10) : 40;
-      let body = ic
-        ? '<rect x="-78" y="-' +
-          h +
-          '" width="156" height="' +
-          h * 2 +
-          '"/>' +
-          label(0, 4, c.value ?? c.type)
-        : glyph;
+      let body = ic ? '<rect x="-78" y="-' + h + '" width="156" height="' + h * 2 + '"/>' : glyph;
       if (type === 'switch_control.spst')
         body += path(c.state === 'closed' ? 'M-18 0H18' : 'M-18 0L16 -14');
       const selected = ui?.selected.has(c.id);
-      const heading = [c.id, !ic && c.value].filter(Boolean).join(' · ');
+      const vertical = part.rotation % 180 !== 0;
+      if (vertical && type === 'energy.dc_voltage_source')
+        body = circle + path('M-28 0h8m40 0h8M-14 0h10m-5 -5v10M9 -5v10');
+      const [width, height] = ic ? [78, h] : (dimensions.get(type) ?? [28, 10]);
+      const w = vertical ? height : width,
+        halfHeight = vertical ? width : height;
+      blocked.push(box(part.x, part.y, 2 * w, 2 * halfHeight));
+      parts.push({
+        ...part,
+        w,
+        h: halfHeight,
+        vertical,
+        id: c.id,
+        value: displayValue(c) ?? (ic ? c.type : undefined),
+      });
       const t = (part.rotation * Math.PI) / 180;
       const pads = ps
         .map(({ name, net, key }, j) => {
@@ -94,6 +139,14 @@ export function scene(p, ui) {
             Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
           ]);
           coords.push(key);
+          segment(
+            a,
+            b,
+            Math.round(part.x + dx * Math.cos(t) - dy * Math.sin(t)),
+            Math.round(part.y + dx * Math.sin(t) + dy * Math.cos(t)),
+          );
+          blocked.push(box(a, b, 10, 10));
+          if (net && !nets.some((n) => n.text === net)) nets.push({ x: a, y: b, text: net });
           const fill = key === ui?.start ? '#e37836' : net ? '#08796b' : 'white';
           return (
             path('M' + dx + ' ' + dy + 'L' + x + ' ' + y) +
@@ -103,10 +156,11 @@ export function scene(p, ui) {
             x +
             '" cy="' +
             y +
-            '" r="5" stroke="#08796b" fill="' +
+            '" r="' +
+            (net ? 2.5 : 5) +
+            '" stroke="#08796b" fill="' +
             fill +
-            '"/>' +
-            (net ? label(x, y + 17, net, '#08796b') : '')
+            '"/>'
           );
         })
         .join('');
@@ -123,7 +177,6 @@ export function scene(p, ui) {
         (selected ? '#e36f20' : '#24455a') +
         '" fill="white">' +
         body +
-        label(0, -h - (type === 'analog.opamp' ? 34 : 4), heading) +
         pads +
         '</g>'
       );
@@ -146,6 +199,14 @@ export function scene(p, ui) {
           add(m.x, m.y);
         }
         add(u, route.at(-1).y);
+      } else if (h && s && (u - x) * h > 0 && (y - v) * s > 0) {
+        add(u, y);
+      } else if (k && r && (v - y) * k > 0 && (x - u) * r > 0) {
+        add(x, v);
+      } else if (k && k === s && x !== u) {
+        const row = (k > 0 ? Math.max(y, v) : Math.min(y, v)) + 70 * k;
+        add(x, row);
+        add(u, row);
       } else if (h * r === -1 && (u - x) * h > 30) {
         add((x + u) / 2, y);
         add((x + u) / 2, v);
@@ -171,6 +232,8 @@ export function scene(p, ui) {
       }
       add(u, v);
       routes.push(route);
+      for (let j = 1; j < route.length; j++)
+        segment(route[j - 1].x, route[j - 1].y, route[j].x, route[j].y);
       const d = 'M' + route.map((pt) => pt.x + ' ' + pt.y).join('L');
       return (
         '<g fill="none" stroke="' +
@@ -193,6 +256,7 @@ export function scene(p, ui) {
     .join('');
   const junctions = p.layout.junctions
     .map(({ id, x, y }) => {
+      blocked.push(box(x, y, 10, 10));
       coords.push(id);
       return (
         '<circle ' +
@@ -219,35 +283,44 @@ export function scene(p, ui) {
         '" width="10" height="10" fill="#e36f20" stroke="white"/>',
     )
     .join('');
-  return { html: lines + bodies + dots + junctions + handles, coords, routes };
+  const captions = arrange(parts, nets, blocked)
+    .map(({ x, y, text, size, role, index }) => {
+      const attrs = ui && role ? `data-label="${role}" data-index="${index}"` : '';
+      const color = role ? '#16384b' : '#08796b';
+      return `<text ${attrs} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="none">${escape(text)}</text>`;
+    })
+    .join('');
+  return { html: lines + bodies + dots + junctions + captions + handles, coords, routes, blocked };
 }
-export function bounds(p) {
-  const pts = [
-    ...p.layout.parts,
-    ...p.layout.junctions,
-    ...scene(p).routes.flat(),
-    ...p.layout.wires.flatMap((w) => w.bends),
-  ];
-  if (!pts.length) return [0, 0, 920, 480];
-  const xs = pts.map((q) => q.x),
-    ys = pts.map((q) => q.y);
-  const x = Math.min(...xs) - 185,
-    y = Math.min(...ys) - 180;
-  return [x, y, Math.max(...xs) - x + 185, Math.max(...ys) - y + 195];
+export function bounds(p, view = scene(p)) {
+  if (!view.blocked.length) return [0, 0, 920, 480];
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity;
+  for (const rect of view.blocked) {
+    left = Math.min(left, rect.left);
+    top = Math.min(top, rect.top);
+    right = Math.max(right, rect.right);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  const width = Math.max(360, right - left + 64);
+  return [(left + right - width) / 2, top - 32, width, bottom - top + 88];
 }
 export function snapshot(p) {
-  const box = bounds(p);
-  return (
+  const view = scene(p);
+  const box = bounds(p, view);
+  return embedFonts(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
-    box.join(' ') +
-    '" font-family="sans-serif" font-size="12" stroke-width="2">' +
-    scene(p).html +
-    label(
-      box[0] + box[2] / 2,
-      box[1] + box[3] - 12,
-      'Draft · Symbols pending verification',
-      '#935418',
-    ) +
-    '</svg>'
+      box.join(' ') +
+      '" font-family="JetBrains Maple Mono, monospace" font-size="14" stroke-width="2">' +
+      view.html +
+      label(
+        box[0] + box[2] / 2,
+        box[1] + box[3] - 12,
+        'Draft: symbols pending verification',
+        '#935418',
+      ) +
+      '</svg>',
   );
 }

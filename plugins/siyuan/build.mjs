@@ -44,6 +44,7 @@ try {
     copyFileSync(join(root, file), join(stage, file));
   copyFileSync(join(root, 'plugin.cjs'), join(stage, 'index.js'));
   copyFileSync(join(root, '../../LICENSE'), join(stage, 'LICENSE'));
+  copyFileSync(join(root, '../../packages/editor/fonts/OFL.txt'), join(stage, 'OFL.txt'));
   writeFileSync(join(stage, 'icon.png'), png(160, 160));
   writeFileSync(join(stage, 'preview.png'), png(1024, 768));
   if (process.platform === 'win32')
@@ -61,6 +62,7 @@ try {
         'plugin.json',
         'README.md',
         'LICENSE',
+        'OFL.txt',
         'index.js',
         'icon.png',
         'preview.png',
