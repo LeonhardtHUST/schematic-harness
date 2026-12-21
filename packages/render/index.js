@@ -1,3 +1,6 @@
+import { prepare, drawing, snapshot, scene } from '../client/editor/canvas.js';
+import { canvasPython } from './canvas-python.js';
+import { canvasTex } from './canvas-tex.js';
 import {
   resolvePreset,
   resolvePower,
@@ -624,9 +627,31 @@ export function renderSchematic(ir, options = {}) {
   if (uncertain && backend !== 'svg')
     throw unsupported('unresolved crossings or uncertainties block render source export');
   requireRecord(powerPresentation, 'power presentation');
+  const canvas = options.layout !== undefined;
+  if (canvas) {
+    requireRecord(options.layout, 'canvas layout');
+    if (
+      ['parts', 'wires', 'junctions'].some(
+        (key) => options.layout[key] !== undefined && !Array.isArray(options.layout[key]),
+      ) ||
+      options.layout.parts?.length > 100 ||
+      options.layout.wires?.length > 2048 ||
+      options.layout.junctions?.length > 2048 ||
+      options.layout.wires?.some((w) => !w || w.bends?.length > 256)
+    )
+      throw unsupported('Canvas routing limits exceeded');
+    if (
+      instanceStyles ||
+      Object.keys(component_overrides).length ||
+      Object.keys(category_overrides).length
+    )
+      throw unsupported('Canvas symbols do not support explicit symbol style overrides');
+  }
   const warnings = [
     WARNING,
-    'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
+    canvas
+      ? 'Canvas geometry uses unverified editor symbols. All connected power pins are shown.'
+      : 'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   // Category overrides can apply to other components in a mixed drawing.
   // A type override, in contrast, explicitly requests a variant for this row.
@@ -636,7 +661,7 @@ export function renderSchematic(ir, options = {}) {
   };
   const rows = ir.components.map((component) => {
     const packagePreview =
-      backend !== 'svg'
+      backend !== 'svg' && !canvas
         ? null
         : component.type === 'logic_basic.nand' && component.value === 'SN74HC00N'
           ? prepareQuadNand
@@ -691,7 +716,7 @@ export function renderSchematic(ir, options = {}) {
       };
     }
     const opamp = component.type === 'analog.opamp';
-    const switchPreview = backend === 'svg' && component.type === 'switch_control.spst';
+    const switchPreview = (canvas || backend === 'svg') && component.type === 'switch_control.spst';
     const terminalPreview =
       backend === 'svg' &&
       ['draft', 'provisional'].includes(ir.read_status) &&
@@ -737,7 +762,7 @@ export function renderSchematic(ir, options = {}) {
     // drawn, not the terminal IDs in the report, IR, or any export contract.
     const polarityPins = ['+', '-'];
     const svgPins =
-      backend === 'svg' &&
+      (canvas || backend === 'svg') &&
       component.type === 'energy.dc_voltage_source' &&
       hasConnectedPins(component.terminals, polarityPins)
         ? polarityPins
@@ -878,11 +903,11 @@ export function renderSchematic(ir, options = {}) {
       warnings.push(
         `${row.component.id}: single observed terminal as a placeholder. Its device identity and conductivity are not verified.`,
       );
-    if (row.component.type === 'energy.dc_current_source')
+    if (!canvas && row.component.type === 'energy.dc_current_source')
       warnings.push(
         `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim. The SVG transverse stroke is not a direction indicator.`,
       );
-    if (row.kind === 'V' && row.origin.system === 'IEC')
+    if (!canvas && row.kind === 'V' && row.origin.system === 'IEC')
       warnings.push(
         `${row.component.id}: the SVG candidate uses S00206 from the ${IEC_LOCAL_REFERENCE}; the selected ${row.origin.standard} and polarity annotation have not been verified.`,
       );
@@ -909,7 +934,7 @@ export function renderSchematic(ir, options = {}) {
     topology_fingerprint: topologyFingerprint(ir),
     topology_fingerprint_scope: 'labelled-IR-not-render-roundtrip-or-net-renaming-isomorphism',
     source_execution: 'not-executed',
-    layout: 'net-labelled-component-rows',
+    layout: canvas ? 'editor-canvas' : 'net-labelled-component-rows',
     read_status: ir.read_status,
     unresolved_crossings: [...analysis.topology.ambiguous_crossings],
     components: rows.map((row) => ({
@@ -923,18 +948,28 @@ export function renderSchematic(ir, options = {}) {
       ...(row.kind === 'ads8681w'
         ? {
             terminal_roles: row.terminal_roles,
-            supply_pins_rendered: row.supply_pins_rendered,
-            reference_voltage_pins_rendered: row.reference_voltage_pins_rendered,
+            supply_pins_rendered: canvas || row.supply_pins_rendered,
+            reference_voltage_pins_rendered: canvas || row.reference_voltage_pins_rendered,
           }
         : {}),
       ...(row.package_units
-        ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
+        ? {
+            package_units: row.package_units,
+            supply_pins_rendered: canvas || row.supply_pins_rendered,
+          }
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
       // Cite the SVG glyph's actual reference, not the category registry or
       // the unexamined mechanical backend artwork.
-      symbol_origin: renderedSymbolOrigin(row, backend),
-      ...(auditRecordIds(row.component.type)
+      symbol_origin: canvas
+        ? {
+            element: row.component.type,
+            style: 'editor-candidate',
+            audit: 'not-verified',
+            claim_strict_compliance: false,
+          }
+        : renderedSymbolOrigin(row, backend),
+      ...(!canvas && auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),
       power_presentation: row.power_presentation,
@@ -954,6 +989,22 @@ export function renderSchematic(ir, options = {}) {
     })),
     ...(omitted.size ? { omitted_pullups: [...omitted.values()] } : {}),
   };
+  if (canvas) {
+    if (omitted.size) throw unsupported('Canvas export requires visible pull-ups');
+    const project = prepare({ ir, layout: options.layout });
+    const view = scene(project);
+    const svg = snapshot(project, view);
+    if (backend === 'svg') return { svg, format: 'svg', report, warnings };
+    const geometry = drawing(project, view);
+    const tex = backend === 'circuitikz';
+    return {
+      svg,
+      source: tex ? canvasTex(geometry) : canvasPython(geometry),
+      format: tex ? 'tex' : 'py',
+      report,
+      warnings,
+    };
+  }
   const svg = svgDocument(
     ir,
     rows,

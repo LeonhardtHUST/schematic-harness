@@ -7,32 +7,184 @@ const escape = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const label = (x, y, text, color = '#16384b') =>
-  '<text x="' +
-  x +
-  '" y="' +
-  y +
-  '" text-anchor="middle" fill="' +
-  color +
-  '" stroke="none">' +
-  escape(text) +
-  '</text>';
-const path = (d) => '<path d="' + d + '"/>';
-const circle = '<circle r="20"/>';
+const ink = '#24455a',
+  wire = '#08796b',
+  paper = '#ffffff';
+const line = (points, stroke = ink, fill = 'none') => ({
+  kind: 'path',
+  points,
+  stroke,
+  fill,
+  width: 2,
+});
+const circle = (x, y, r, stroke = ink, fill = paper) => ({
+  kind: 'circle',
+  x,
+  y,
+  r,
+  stroke,
+  fill,
+  width: 2,
+});
+const label = (x, y, text, size, fill = '#16384b') => ({
+  kind: 'text',
+  x,
+  y,
+  text: String(text),
+  size,
+  fill,
+  angle: 0,
+});
+const rect = (x, y) =>
+  line(
+    [
+      [-x, -y],
+      [x, -y],
+      [x, y],
+      [-x, y],
+      [-x, -y],
+    ],
+    ink,
+    paper,
+  );
+const arc = (cx, cy, rx, ry, start, end, n = 24) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const a = start + ((end - start) * i) / n;
+    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  });
+const curve = (a, b, c) =>
+  Array.from({ length: 21 }, (_, i) => {
+    const t = i / 20;
+    return a.map((v, j) => v * (1 - t) ** 2 + 2 * b[j] * t * (1 - t) + c[j] * t * t);
+  });
+const source = [
+  circle(0, 0, 20),
+  line([
+    [-28, 0],
+    [-20, 0],
+  ]),
+  line([
+    [20, 0],
+    [28, 0],
+  ]),
+];
 const glyphs = new Map(
   Object.entries({
-    'passive.resistor': path('M-28 -10h56v20h-56z'),
-    'passive.inductor': path('M-28 0a7 9 0 0 1 14 0a7 9 0 0 1 14 0a7 9 0 0 1 14 0a7 9 0 0 1 14 0'),
-    'passive.capacitor': path('M-28 0h23m0 -15v30m10 0v-30m0 15h23'),
-    'energy.dc_voltage_source': circle + path('M-28 0h8m40 0h8M-14 0h10m-5 -5v10M4 0h10'),
-    'energy.dc_current_source': circle + path('M-28 0h8m40 0h8M-12 0h24l-7 -5m0 10l7 -5'),
-    'connector.terminal': '<circle r="5"/>' + path('M-28 0H-5'),
-    'switch_control.spst': path('M-28 0h10m36 0h10'),
-    'analog.opamp': path('M-38 -36L38 0L-38 36Z') + label(-27, -9, '+') + label(-27, 19, '−'),
-    'logic_basic.and': path('M-38 -28H8a30 28 0 0 1 0 56h-46z'),
-    'logic_basic.or': path('M-38 -28Q15 -32 38 0Q15 32 -38 28Q-12 0 -38 -28Z'),
+    'passive.resistor': [rect(28, 10)],
+    'passive.inductor': [
+      line([0, 1, 2, 3].flatMap((i) => arc(i * 14 - 21, 0, 7, 9, Math.PI, 2 * Math.PI, 14))),
+    ],
+    'passive.capacitor': [
+      line([
+        [-28, 0],
+        [-5, 0],
+      ]),
+      line([
+        [-5, -15],
+        [-5, 15],
+      ]),
+      line([
+        [5, 15],
+        [5, -15],
+      ]),
+      line([
+        [5, 0],
+        [28, 0],
+      ]),
+    ],
+    'energy.dc_voltage_source': [
+      ...source,
+      line([
+        [-14, 0],
+        [-4, 0],
+      ]),
+      line([
+        [-9, -5],
+        [-9, 5],
+      ]),
+    ],
+    'energy.dc_current_source': [
+      ...source,
+      line([
+        [-12, 0],
+        [12, 0],
+      ]),
+      line([
+        [5, -5],
+        [12, 0],
+        [5, 5],
+      ]),
+    ],
+    'connector.terminal': [
+      circle(0, 0, 5),
+      line([
+        [-28, 0],
+        [-5, 0],
+      ]),
+    ],
+    'switch_control.spst': [
+      line([
+        [-28, 0],
+        [-18, 0],
+      ]),
+      line([
+        [18, 0],
+        [28, 0],
+      ]),
+    ],
+    'analog.opamp': [
+      line(
+        [
+          [-38, -36],
+          [38, 0],
+          [-38, 36],
+          [-38, -36],
+        ],
+        ink,
+        paper,
+      ),
+      label(-27, -14, '+', 16),
+      label(-27, 14, '−', 16),
+    ],
+    'logic_basic.and': [
+      line(
+        [[-38, -28], ...arc(8, 0, 30, 28, -Math.PI / 2, Math.PI / 2), [-38, 28], [-38, -28]],
+        ink,
+        paper,
+      ),
+    ],
+    'logic_basic.or': [
+      line(
+        [
+          ...curve([-38, -28], [15, -32], [38, 0]),
+          ...curve([38, 0], [15, 32], [-38, 28]),
+          ...curve([-38, 28], [-12, 0], [-38, -28]),
+        ],
+        ink,
+        paper,
+      ),
+    ],
   }),
 );
+const round = (n) => Math.round(n * 1000) / 1000;
+function svgItem(item, attrs = '') {
+  const { kind, x, y, r, fill, stroke, points, text, size } = item;
+  if (kind === 'text')
+    return `<text ${attrs} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${fill}" stroke="none">${escape(text)}</text>`;
+  if (kind === 'circle')
+    return `<circle ${attrs} cx="${x}" cy="${y}" r="${r}" stroke="${stroke}" fill="${fill}"/>`;
+  return `<path d="M${points.map(([a, b]) => round(a) + ' ' + round(b)).join('L')}" stroke="${stroke}" fill="${fill}"/>`;
+}
+// Flatten local coordinates only for export. The interactive SVG keeps groups for hit testing.
+function transform(item, part) {
+  const t = (part.rotation * Math.PI) / 180,
+    c = Math.round(Math.cos(t)),
+    s = Math.round(Math.sin(t));
+  const point = ([x, y]) => [round(part.x + x * c - y * s), round(part.y + y * c + x * s)];
+  if (item.points) return { ...item, points: item.points.map(point) };
+  const [x, y] = point([item.x, item.y]);
+  return { ...item, x, y, angle: (item.angle ?? 0) + part.rotation };
+}
 const dimensions = new Map(
   Object.entries({
     'passive.capacitor': [28, 15],
@@ -65,7 +217,11 @@ function displayValue(c) {
   return digits.slice(0, point) + (tail ? '.' + tail : '') + ' ' + prefix + unit;
 }
 export function scene(p, ui) {
-  const points = new Map(),
+  const symbols = [],
+    traces = [],
+    annotations = [];
+  const owners = new Map(),
+    points = new Map(),
     routes = [],
     coords = [],
     dot = new Map();
@@ -83,13 +239,25 @@ export function scene(p, ui) {
         ic = !glyph,
         gate = type.startsWith('logic_basic.');
       const h = ic ? Math.max(40, Math.ceil(ps.length / 2) * 13 + 10) : 40;
-      let body = ic ? '<rect x="-78" y="-' + h + '" width="156" height="' + h * 2 + '"/>' : glyph;
+      const body = ic ? [rect(78, h)] : [...glyph];
       if (type === 'switch_control.spst')
-        body += path(c.state === 'closed' ? 'M-18 0H18' : 'M-18 0L16 -14');
+        body.push(line([[-18, 0], c.state === 'closed' ? [18, 0] : [16, -14]]));
       const selected = ui?.selected.has(c.id);
       const vertical = part.rotation % 180 !== 0;
-      if (vertical && type === 'energy.dc_voltage_source')
-        body = circle + path('M-28 0h8m40 0h8M-14 0h10m-5 -5v10M9 -5v10');
+      if (type === 'energy.dc_voltage_source')
+        body.push(
+          line(
+            vertical
+              ? [
+                  [9, -5],
+                  [9, 5],
+                ]
+              : [
+                  [4, 0],
+                  [14, 0],
+                ],
+          ),
+        );
       const [width, height] = ic ? [78, h] : (dimensions.get(type) ?? [28, 10]);
       const w = vertical ? height : width,
         halfHeight = vertical ? width : height;
@@ -103,64 +271,75 @@ export function scene(p, ui) {
         value: displayValue(c) ?? (ic ? c.type : undefined),
       });
       const t = (part.rotation * Math.PI) / 180;
-      const pads = ps
-        .map(({ name, net, key }, j) => {
-          const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
-          let x = 60 * sign,
-            y = 0,
-            dx = 28 * sign,
-            dy = 0;
-          if (ic) {
-            const m = Math.ceil(ps.length / 2),
-              side = j < m ? -1 : 1;
-            x = 110 * side;
-            dx = 78 * side;
-            dy = y = (j % m) * 26 - h + 22;
-            body += label(55 * side, y + 4, name);
-          } else if (gate || type === 'analog.opamp') {
-            if (['V_PLUS', 'V_MINUS'].includes(name)) {
-              x = dx = 0;
-              y = name === 'V_PLUS' ? -60 : 60;
-              dy = y * 0.3;
-            } else {
-              const out = ['OUT', 'Y'].includes(name);
-              x = out ? 60 : -60;
-              dx = out ? 38 : type.endsWith('.or') ? -28 : -38;
-              y = dy = out ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
-            }
+      // Numbered DIP packages run down the left and back up the right.
+      const numbered = ic && ps.every(({ name }) => /^\d+$/.test(name));
+      if (numbered) ps.sort((a, b) => Number(a.name) - Number(b.name));
+      const pads = ps.map(({ name, net, key }, j) => {
+        const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
+        let x = 60 * sign,
+          y = 0,
+          dx = 28 * sign,
+          dy = 0;
+        if (ic) {
+          const m = Math.ceil(ps.length / 2),
+            side = j < m ? -1 : 1;
+          x = 110 * side;
+          dx = 78 * side;
+          dy = y = (numbered && side > 0 ? ps.length - 1 - j : j % m) * 26 - h + 23;
+          body.push(label(58 * side, y, name, 13));
+        } else if (gate || type === 'analog.opamp') {
+          if (['V_PLUS', 'V_MINUS'].includes(name)) {
+            x = dx = 0;
+            y = name === 'V_PLUS' ? -60 : 60;
+            dy = y * 0.3;
+          } else {
+            const out = ['OUT', 'Y'].includes(name);
+            x = out ? 60 : -60;
+            dx = out ? 38 : type.endsWith('.or') ? -28 : -38;
+            y = dy = out ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
           }
-          const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),
-            b = Math.round(part.y + x * Math.sin(t) + y * Math.cos(t));
-          const normal = x === 0 ? [0, Math.sign(y)] : [Math.sign(x), 0];
-          points.set(key, [
-            a,
-            b,
-            Math.round(normal[0] * Math.cos(t) - normal[1] * Math.sin(t)),
-            Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
-          ]);
-          coords.push(key);
-          segment(
-            a,
-            b,
-            Math.round(part.x + dx * Math.cos(t) - dy * Math.sin(t)),
-            Math.round(part.y + dx * Math.sin(t) + dy * Math.cos(t)),
-          );
-          blocked.push(box(a, b, 10, 10));
-          if (net && !nets.some((n) => n.text === net)) nets.push({ x: a, y: b, text: net });
-          const fill = key === ui?.start ? '#e37836' : net ? '#08796b' : 'white';
-          return (
-            path('M' + dx + ' ' + dy + 'L' + x + ' ' + y) +
-            '<circle ' +
-            (ui ? 'data-pin="' + (coords.length - 1) + '" ' : '') +
-            'cx="' +
-            x +
-            '" cy="' +
-            y +
-            '" r="' +
-            (net ? 2.5 : 5) +
-            '" stroke="#08796b" fill="' +
-            fill +
-            '"/>'
+        }
+        const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),
+          b = Math.round(part.y + x * Math.sin(t) + y * Math.cos(t));
+        const normal = x === 0 ? [0, Math.sign(y)] : [Math.sign(x), 0];
+        owners.set(key, parts.at(-1));
+        points.set(key, [
+          a,
+          b,
+          Math.round(normal[0] * Math.cos(t) - normal[1] * Math.sin(t)),
+          Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
+        ]);
+        coords.push(key);
+        segment(
+          a,
+          b,
+          Math.round(part.x + dx * Math.cos(t) - dy * Math.sin(t)),
+          Math.round(part.y + dx * Math.sin(t) + dy * Math.cos(t)),
+        );
+        blocked.push(box(a, b, 10, 10));
+        if (net && !nets.some((n) => n.text === net))
+          nets.push({ x: a, y: b, text: net, key, side: ic ? points.get(key)[2] : 0 });
+        const lead = line([
+          [dx, dy],
+          [x, y],
+        ]);
+        const pad = circle(
+          x,
+          y,
+          net ? 2.5 : 5,
+          wire,
+          key === ui?.start ? '#e37836' : net ? wire : paper,
+        );
+        body.push(lead, pad);
+        return pad;
+      });
+      const html = body
+        .map((item) => {
+          if (!ui) symbols.push(transform(item, part));
+          const pin = ui ? pads.indexOf(item) : -1;
+          return svgItem(
+            selected && item.stroke === ink ? { ...item, stroke: '#e36f20' } : item,
+            pin < 0 ? '' : `data-pin="${coords.length - pads.length + pin}"`,
           );
         })
         .join('');
@@ -176,8 +355,7 @@ export function scene(p, ui) {
         ')" stroke="' +
         (selected ? '#e36f20' : '#24455a') +
         '" fill="white">' +
-        body +
-        pads +
+        html +
         '</g>'
       );
     })
@@ -199,6 +377,20 @@ export function scene(p, ui) {
           add(m.x, m.y);
         }
         add(u, route.at(-1).y);
+      } else if ((x === u || y === v) && (!owners.has(a) || !owners.has(b))) {
+        add(u, v);
+      } else if (h && h === r && x === u) {
+        const column = x + h * 78;
+        add(column, y);
+        add(column, v);
+      } else if (h && h === -r && (u - x) * h < 0 && owners.get(a) === owners.get(b)) {
+        // Wrap around the body, never through the chip.
+        const part = owners.get(a);
+        const row = part.y + (y + v > 2 * part.y ? 1 : -1) * (part.h + 65);
+        add(x + h * 90, y);
+        add(x + h * 90, row);
+        add(u + r * 90, row);
+        add(u + r * 90, v);
       } else if (h && s && (u - x) * h > 0 && (y - v) * s > 0) {
         add(u, y);
       } else if (k && r && (v - y) * k > 0 && (x - u) * r > 0) {
@@ -232,6 +424,13 @@ export function scene(p, ui) {
       }
       add(u, v);
       routes.push(route);
+      if (!ui && route.length > 1)
+        traces.push(
+          line(
+            route.map(({ x, y }) => [x, y]),
+            wire,
+          ),
+        );
       for (let j = 1; j < route.length; j++)
         segment(route[j - 1].x, route[j - 1].y, route[j].x, route[j].y);
       const d = 'M' + route.map((pt) => pt.x + ' ' + pt.y).join('L');
@@ -239,7 +438,9 @@ export function scene(p, ui) {
         '<g fill="none" stroke="' +
         (ui?.wire === i ? '#e36f20' : '#08796b') +
         '">' +
-        path(d) +
+        '<path d="' +
+        d +
+        '"/>' +
         (ui
           ? '<path data-wire="' + i + '" stroke="transparent" stroke-width="9" d="' + d + '"/>'
           : '') +
@@ -251,6 +452,7 @@ export function scene(p, ui) {
     .filter(([, count]) => count > 1)
     .map(([key]) => {
       const [x, y] = points.get(key);
+      if (!ui) annotations.push(circle(x, y, 3, 'none', '#072e34'));
       return '<circle pointer-events="none" cx="' + x + '" cy="' + y + '" r="3" fill="#072e34"/>';
     })
     .join('');
@@ -258,6 +460,7 @@ export function scene(p, ui) {
     .map(({ id, x, y }) => {
       blocked.push(box(x, y, 10, 10));
       coords.push(id);
+      if (!ui) annotations.push(circle(x, y, 5, 'none', wire));
       return (
         '<circle ' +
         (ui ? 'data-pin="' + (coords.length - 1) + '" ' : '') +
@@ -283,14 +486,24 @@ export function scene(p, ui) {
         '" width="10" height="10" fill="#e36f20" stroke="white"/>',
     )
     .join('');
+  // Reserve the pin row for unconnected stubs before positioning wire labels.
+  const stub = (n) => (n.side && !dot.has(n.key) ? 1 : 0);
+  nets.sort((a, b) => stub(b) - stub(a));
   const captions = arrange(parts, nets, blocked)
     .map(({ x, y, text, size, role, index }) => {
       const attrs = ui && role ? `data-label="${role}" data-index="${index}"` : '';
-      const color = role ? '#16384b' : '#08796b';
-      return `<text ${attrs} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="none">${escape(text)}</text>`;
+      const item = label(x, y, text, size, role ? '#16384b' : wire);
+      if (!ui) annotations.push(item);
+      return svgItem(item, attrs);
     })
     .join('');
-  return { html: lines + bodies + dots + junctions + captions + handles, coords, routes, blocked };
+  return {
+    html: lines + bodies + dots + junctions + captions + handles,
+    coords,
+    routes,
+    blocked,
+    items: [...traces, ...symbols, ...annotations],
+  };
 }
 export function bounds(p, view = scene(p)) {
   if (!view.blocked.length) return [0, 0, 920, 480];
@@ -307,20 +520,28 @@ export function bounds(p, view = scene(p)) {
   const width = Math.max(360, right - left + 64);
   return [(left + right - width) / 2, top - 32, width, bottom - top + 88];
 }
-export function snapshot(p) {
-  const view = scene(p);
-  const box = bounds(p, view);
+function footer([x, y, w, h]) {
+  return label(x + w / 2, y + h - 17, 'Draft: symbols pending verification', 12, '#935418');
+}
+export function drawing(p, view = scene(p)) {
+  const frame = bounds(p, view);
+  const [x, y, width, height] = frame;
+  return {
+    width,
+    height,
+    items: [...view.items, footer(frame)].map((item) =>
+      transform(item, { x: -x, y: -y, rotation: 0 }),
+    ),
+  };
+}
+export function snapshot(p, view = scene(p)) {
+  const frame = bounds(p, view);
   return embedFonts(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
-      box.join(' ') +
+      frame.join(' ') +
       '" font-family="JetBrains Maple Mono, monospace" font-size="14" stroke-width="2">' +
       view.html +
-      label(
-        box[0] + box[2] / 2,
-        box[1] + box[3] - 12,
-        'Draft: symbols pending verification',
-        '#935418',
-      ) +
+      svgItem(footer(frame)) +
       '</svg>',
   );
 }

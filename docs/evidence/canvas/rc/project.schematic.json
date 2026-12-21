@@ -1,0 +1,104 @@
+{
+  "ir": {
+    "ir_version": "schematic-ir/1.0",
+    "document_id": "rc-lowpass-verified",
+    "read_status": "born-digital",
+    "source": {
+      "kind": "generated"
+    },
+    "interpretation": {
+      "detected_families": ["GB/T"],
+      "crossing_convention": "dot_plain",
+      "convention_verified": true
+    },
+    "components": [
+      {
+        "id": "V1",
+        "type": "energy.dc_voltage_source",
+        "terminals": {
+          "1": "VIN",
+          "2": "GND"
+        },
+        "spice_value": "DC 5"
+      },
+      {
+        "id": "R1",
+        "type": "passive.resistor",
+        "terminals": {
+          "1": "VIN",
+          "2": "VOUT"
+        },
+        "value": "1 kΩ",
+        "spice_value": "1k"
+      },
+      {
+        "id": "C1",
+        "type": "passive.capacitor",
+        "terminals": {
+          "1": "VOUT",
+          "2": "GND"
+        },
+        "value": "1 µF",
+        "spice_value": "1u"
+      }
+    ],
+    "nets": {
+      "VIN": {},
+      "VOUT": {},
+      "GND": {
+        "spice_ground": true
+      }
+    },
+    "observations": {
+      "wires": [],
+      "crossings": []
+    },
+    "uncertainties": [],
+    "render_request": {
+      "preset": "default",
+      "backend": "circuitikz",
+      "crossing_compatibility": "standard"
+    }
+  },
+  "layout": {
+    "version": 1,
+    "parts": [
+      {
+        "id": "V1",
+        "x": 180,
+        "y": 310,
+        "rotation": 90
+      },
+      {
+        "id": "R1",
+        "x": 400,
+        "y": 180,
+        "rotation": 0
+      },
+      {
+        "id": "C1",
+        "x": 620,
+        "y": 310,
+        "rotation": 90
+      }
+    ],
+    "junctions": [],
+    "wires": [
+      {
+        "a": "[\"V1\",\"terminals\",\"1\"]",
+        "b": "[\"R1\",\"terminals\",\"1\"]",
+        "bends": []
+      },
+      {
+        "a": "[\"R1\",\"terminals\",\"2\"]",
+        "b": "[\"C1\",\"terminals\",\"1\"]",
+        "bends": []
+      },
+      {
+        "a": "[\"V1\",\"terminals\",\"2\"]",
+        "b": "[\"C1\",\"terminals\",\"2\"]",
+        "bends": []
+      }
+    ]
+  }
+}

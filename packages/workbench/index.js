@@ -202,7 +202,7 @@ async function list() {
 async function preview() {
   const version = epoch;
   const preset = $('preset').value;
-  await op('render', { backend: 'svg', preset });
+  await op('render', { backend: 'svg', preset, layout: project.layout });
   if (preset !== $('preset').value) throw Error('预设已更改，请重新导出');
   current(version);
   const svg = await prepareFonts(editor.svg());
@@ -328,7 +328,7 @@ for (const b of document.querySelectorAll('[data-action]'))
     output(data.csv ?? data.netlist ?? data, false, true);
   });
 function renderOptions() {
-  return { backend: $('backend').value, preset: $('preset').value };
+  return { layout: project.layout, backend: $('backend').value, preset: $('preset').value };
 }
 on('generate', async () => {
   const version = epoch,
@@ -343,7 +343,8 @@ on('generate', async () => {
     img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.onload = () => URL.revokeObjectURL(img.src);
     $('result').prepend(img);
-  } else download(data.format === 'py' ? '.py' : '.tex', data.source);
+  }
+  if (data.source) download(data.format === 'py' ? '.py' : '.tex', data.source);
 });
 async function execute(mode) {
   const options = mode === 'render' ? renderOptions() : {};

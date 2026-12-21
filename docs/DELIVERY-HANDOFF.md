@@ -1,5 +1,7 @@
 # 交接
 
+带 layout 的 render、confirm_execution 和 render_execute 共用画布排版。修改画布后需要重新确认对应的绘图源码。参见[实测与复验方法](evidence/canvas/README.md)。未传 layout 的旧接口保留分行输出。
+
 [0.2.0 实测](evidence/0.2.0/README.md)覆盖思源 Docker 与 RC 双后端。Schemdraw 的留白已增至 1.6，检查其他图稿时注意长网名和接地说明。
 
 0.2.0 发布时请同时更新工作台和思源插件。思源只接收内置字体样式，变更字体时要一并更新样式摘要。DSH 从同一个上游版本同步字体、许可和编辑器。

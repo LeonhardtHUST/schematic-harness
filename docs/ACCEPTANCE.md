@@ -10,7 +10,7 @@
 | T11–T14 | packages/model-gateway、tests/service.test.js 的模型准入、输出校验和严格预设测试。真实服务待补。 |
 | T15     | 仿真门禁、网表和 Runner 协议测试。未自动执行生成物。                                             |
 | T16–T17 | DSH 宿主会话与配置仍在原仓验收。                                                                 |
-| T18     | RC 示例已编译并回读。其余图稿待测。                                                              |
+| T18     | RC、反相放大器及 SN74HC00N 三种输出已实测。                                                      |
 
 运行 vp run test。浏览器路径未配置时两类浏览器套件跳过。浏览器中的思源父页面为模拟宿主。
 
@@ -18,4 +18,4 @@
 
 [Windows 原生客户端](evidence/siyuan-windows-3.9.0/README.md)在思源 3.9.0 商店版通过插图、编辑、回退与独立图片阅读。此前 Docker 验收使用白底修改前的版本，两个入口摘要分别见对应报告。
 
-0.2.0 的标注顺序、自动避让与工程回读见 `tests/labels.test.js` 和 `packages/editor/editor.test.js`。浏览器测试覆盖拖动、键盘保存、重新打开、恢复自动标注、窄屏侧栏和思源嵌入。思源插件另测内置字体样式校验。上述两份记录来自旧版插件。[0.2.0 实测](evidence/0.2.0/README.md)补充了思源 Docker 的完整操作、附件回读及 T18 的 RC 对照图。T01、T02 的 RLC 和运放仍待复验。
+0.2.0 的标注顺序、自动避让与工程回读见 `tests/labels.test.js` 和 `packages/editor/editor.test.js`。浏览器测试覆盖拖动、键盘保存、重新打开、恢复自动标注、窄屏侧栏和思源嵌入。思源插件另测内置字体样式校验。上述两份记录来自旧版插件。[0.2.0 实测](evidence/0.2.0/README.md)补充了思源 Docker 的完整操作、附件回读及 T18 的 RC 对照图。[共用画布的实际输出](evidence/canvas/README.md)补充了反相放大器等三个工程的图形检查。RLC 和运放的完整电气回读仍待复验。

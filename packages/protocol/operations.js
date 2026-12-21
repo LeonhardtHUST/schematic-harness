@@ -347,6 +347,7 @@ function normalizePowerPresentation(value, defaultContext) {
 }
 
 const RENDER_OPTIONS = [
+  'layout',
   'preset',
   'backend',
   'powerPresentation',
@@ -420,6 +421,7 @@ function renderOptions(ir, options, config) {
       ? {}
       : logicOverrides(ir, options);
   return {
+    ...(options.layout === undefined ? {} : { layout: options.layout }),
     preset: resolvedPreset(ir, options, config),
     backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
     powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),

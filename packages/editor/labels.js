@@ -36,15 +36,15 @@ function* slots(part, f, gap) {
     [x + dx, bottom],
   ];
   const sides = [
-    [right, y - 13],
-    [right, y + 13],
-    [left, y - 13],
-    [left, y + 13],
+    [right, y - 11],
+    [right, y + 11],
+    [left, y - 11],
+    [left, y + 11],
   ];
   for (const [a, b] of vertical ? [...sides, ...horizontal] : [...horizontal, ...sides])
     yield at(f, a, b);
   // Both fields fit above or below when the opposite flank is obstructed.
-  for (const [a, b] of horizontal) yield at(f, a, b + (b < y ? -26 : 26));
+  for (const [a, b] of horizontal) yield at(f, a, b + (b < y ? -22 : 22));
 }
 function priorities(horizontal) {
   return [
@@ -97,7 +97,7 @@ function placePair(part, fields, blocked) {
 }
 export function arrange(parts, nets, blocked) {
   const items = parts.map(({ id, value, labels, x, y }) =>
-    [field(id, 22), value == null || value === '' ? null : field(value, 20)].map((f, i) => {
+    [field(id, 17), value == null || value === '' ? null : field(value, 16)].map((f, i) => {
       const offset = labels?.[i ? 'value' : 'ref'];
       if (!f || !offset) return f;
       const fixed = at(f, x + offset.x, y + offset.y);
@@ -115,9 +115,16 @@ export function arrange(parts, nets, blocked) {
       result.push({ ...item, index: i, role: k ? 'value' : 'ref' });
     });
   });
-  for (const { x, y, text } of nets) {
+  for (const { x, y, text, side } of nets) {
     const f = field(text, 14);
     const options = [
+      // A 26-unit pin pitch leaves room for one label between adjacent wires.
+      ...(side
+        ? [
+            [side * (f.w / 2 + 10), 0],
+            ...[24, 48, 72].flatMap((gap) => [13, -13].map((dy) => [side * (f.w / 2 + gap), dy])),
+          ]
+        : []),
       [0, 18],
       [0, -18],
       [f.w / 2 + 10, 0],
