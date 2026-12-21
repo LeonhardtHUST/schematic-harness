@@ -196,7 +196,12 @@ try {
   );
   assert.match(first['custom-schematic-image'], /\.svg$/);
   const svg = await page.request.get(base + '/' + first['custom-schematic-image']);
-  assert.match(await svg.text(), /<svg[^>]*><rect [^>]*fill="#fff"/);
+  const savedSvg = await svg.text();
+  assert.match(savedSvg, /@font-face[^<]*JetBrains Maple Mono/);
+  assert.match(savedSvg, />R1<\/text>/);
+  assert.match(savedSvg, />1 kΩ<\/text>/);
+  writeFileSync(proof + '/saved.svg', savedSvg);
+  assert.match(savedSvg, /<svg[^>]*><rect [^>]*fill="#fff"/);
   await page.mouse.move(5, 5);
   await page.screenshot({ path: proof + '/insert.png' });
   const rect = await image.boundingBox();
@@ -266,6 +271,9 @@ try {
   const offline = await loadNote();
   await page.mouse.move(5, 5);
   assert.ok((await offline.getAttribute('src')).includes(third['custom-schematic-image']));
+  const savedPng = await page.request.get(base + '/' + third['custom-schematic-image']);
+  assert.equal((await savedPng.body()).subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  writeFileSync(proof + '/saved.png', await savedPng.body());
   assert.equal(
     await page.evaluate(() =>
       window.siyuan.ws.app.plugins.some((p) => p.name === 'siyuan-schematic-harness'),

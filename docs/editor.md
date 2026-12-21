@@ -4,6 +4,8 @@
 
 ![Web 工作台上的 RC 回路](evidence/editor-0.2.0.png)
 
+工作台优先使用系统安装的 HarmonyOS Sans SC，缺少时依次尝试苹方、微软雅黑和系统字体。网络名、芯片型号、模型名、快捷键和配对码优先用 JetBrains Mono，缺字时回退到界面字体。源码、IR、结构化输出和图注保留 JetBrains Maple Mono。
+
 ## 两个字段怎样避让
 
 参考 [Arduino UNO Rev3 原理图](https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf) 第一页中 C1、C3 和 U2 附近的标注。下面的顺序是编辑器的排版选择。横向的左右指文字与器件主体哪一端对齐，竖向的左右指文字在哪一侧。

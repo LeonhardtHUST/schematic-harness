@@ -626,7 +626,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   assert.doesNotMatch(py.source, /subprocess|os\.system|\.save\(|\bdraw\(|\bexec\(/);
   assert.match(
     py.source,
-    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False, margin=1\) as drawing:$/m,
+    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False, margin=1\.6\) as drawing:$/m,
   );
   assert.match(py.source, /^# Execution requires an independent authorized runner/m);
 

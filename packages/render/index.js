@@ -550,7 +550,7 @@ function pythonSource(rows, referenceLegend) {
         ]
       : []),
     '',
-    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1) as drawing:",
+    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1.6) as drawing:",
     "    drawing.config(font='JetBrains Maple Mono')",
   ];
   for (const [index, row] of rows.entries()) {

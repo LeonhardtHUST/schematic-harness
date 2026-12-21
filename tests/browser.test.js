@@ -110,7 +110,7 @@ test(
     await label.waitFor();
     const ref = page.locator('[data-label="ref"][data-index="1"]');
     const original = await ref.getAttribute('x');
-    for (const el of [ref, label, page.locator('#source'), page.locator('#result')]) {
+    for (const el of [ref, label, page.locator('#source'), page.locator('#raw')]) {
       assert.match(
         await el.evaluate((e) => getComputedStyle(e).fontFamily),
         /JetBrains Maple Mono/,
@@ -122,6 +122,22 @@ test(
           (await document.fonts.load('14px "JetBrains Maple Mono"', 'R1 1 kΩ µF')).length > 0,
       ),
     );
+    const family = (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((e) => getComputedStyle(e).fontFamily);
+    assert.match(await family('#save'), /^"HarmonyOS Sans SC"/);
+    for (const selector of [
+      '#code',
+      '#models',
+      '#nets div',
+      '#canvas button[draggable]:last-child',
+    ])
+      assert.match(await family(selector), /^"JetBrains Mono", "HarmonyOS Sans SC"/);
+    await page.click('[data-action=components_csv]');
+    await page.locator('#result.structured').waitFor();
+    assert.match(await family('#result'), /JetBrains Maple Mono/);
     const box = await label.boundingBox(),
       x = box.x + box.width / 2,
       y = box.y + box.height / 2;
@@ -133,6 +149,8 @@ test(
     assert.equal(await ref.getAttribute('x'), original);
     await page.keyboard.press('Control+s');
     await page.waitForFunction(() => document.querySelector('#state').textContent.startsWith('r1'));
+    await page.locator('#result.structured').waitFor({ state: 'hidden' });
+    assert.match(await family('#result'), /^"HarmonyOS Sans SC"/);
     await page.reload();
     assert.equal(await label.getAttribute('y'), moved);
     await label.click();

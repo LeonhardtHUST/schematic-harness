@@ -1,0 +1,58 @@
+{
+  "#save": [
+    {
+      "familyName": "HarmonyOS Sans SC",
+      "postScriptName": "HarmonyOS_Sans_SC_Bold",
+      "isCustomFont": false,
+      "glyphCount": 4
+    }
+  ],
+  "#canvas output": [
+    {
+      "familyName": "HarmonyOS Sans SC",
+      "postScriptName": "HarmonyOS_Sans_SC",
+      "isCustomFont": false,
+      "glyphCount": 37
+    }
+  ],
+  "#result": [
+    {
+      "familyName": "HarmonyOS Sans SC",
+      "postScriptName": "HarmonyOS_Sans_SC",
+      "isCustomFont": false,
+      "glyphCount": 13
+    }
+  ],
+  "#nets div": [
+    {
+      "familyName": "JetBrains Mono",
+      "postScriptName": "JetBrainsMono-Regular",
+      "isCustomFont": false,
+      "glyphCount": 3
+    }
+  ],
+  "#canvas [data-label=\"ref\"]": [
+    {
+      "familyName": "JetBrains Maple Mono",
+      "postScriptName": "JetBrainsMapleMono-Regular",
+      "isCustomFont": false,
+      "glyphCount": 2
+    }
+  ],
+  "#canvas button[draggable]:last-child": [
+    {
+      "familyName": "JetBrains Mono",
+      "postScriptName": "JetBrainsMono-Regular",
+      "isCustomFont": false,
+      "glyphCount": 8
+    }
+  ],
+  "#nets div:nth-child(2)": [
+    {
+      "familyName": "JetBrains Mono",
+      "postScriptName": "JetBrainsMono-Regular",
+      "isCustomFont": false,
+      "glyphCount": 4
+    }
+  ]
+}

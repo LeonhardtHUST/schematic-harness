@@ -1,0 +1,16 @@
+{
+  "version": "3.9.0",
+  "browser": "151.0.7922.34",
+  "pluginDigest": "8a379850123b7977a82d46f630851e5e600c4ed4c82e9247c2c91857214369d9",
+  "document": "20261221190055-ixi279m",
+  "anchor": "20261221190055-hs9zkb8",
+  "imageId": "20261221190111-fzwft9e",
+  "images": [
+    "assets/schematic-harness/15bf0eea-2bc8-4421-8954-b8ddada6263b.svg",
+    "assets/schematic-harness/923b2deb-ca04-4046-8fdd-81c6c537dd33.png",
+    "assets/schematic-harness/8a71f20d-f731-4cf5-b078-97e1d83ca8af.png"
+  ],
+  "rotations": [0, 90, 0],
+  "preserved": "keep",
+  "offline": true
+}

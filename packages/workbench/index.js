@@ -60,10 +60,11 @@ document.addEventListener('keydown', (event) => {
   }
 });
 $('openFile').onclick = () => $('file').click();
-const output = (value, bad = false) => {
+const output = (value, bad = false, structured = typeof value !== 'string') => {
   reveal('result', true);
   $('result').scrollTop = 0;
   $('result').classList.toggle('bad', bad);
+  $('result').classList.toggle('structured', structured);
   $('result').textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 };
 function wrap(fn) {
@@ -324,7 +325,7 @@ for (const b of document.querySelectorAll('[data-action]'))
     const version = epoch,
       data = await op(b.dataset.action);
     current(version);
-    output(data.csv ?? data.netlist ?? data);
+    output(data.csv ?? data.netlist ?? data, false, true);
   });
 function renderOptions() {
   return { backend: $('backend').value, preset: $('preset').value };
@@ -333,7 +334,7 @@ on('generate', async () => {
   const version = epoch,
     data = await op('render', renderOptions());
   current(version);
-  output(data.source ?? data.report);
+  output(data.source ?? data.report, false, true);
   if (data.svg) {
     const svg = await prepareFonts(data.svg);
     current(version);
