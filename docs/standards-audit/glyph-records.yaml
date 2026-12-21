@@ -1,0 +1,247 @@
+# 逐图元核对记录（机器可读，供未来的受信放行登记使用）
+#
+# 本文件只记录“我们能证明什么”。`conformance` 仅描述当前候选几何与标准文本描述的
+# 关系；`reviewer` 是技术笔记，不是运行时批准。2026-12-07 项目所有者决定：标准原文不进仓库，图形是项目自绘产出，许可不再作为阻塞；技术签署（原页对照）仍待独立审核，因此记录不得用于运行时放行。
+# builtin_geometry_checks 仅索引 geometry-audit.json 的内置候选读数，不引用机械产物或核准实现。
+# 生成依据见 ../standards-audit/README.md 与三份核对记录；不复制标准图形或正文。
+schema_version: 'glyph-audit/1.0'
+runtime_release: false # 技术签署/原页对照仍待独立审核；许可已由项目所有者确认
+reviewer_default: pending
+license_default: owner-confirmed-original-drawings-20261207
+records:
+  - id: passive.resistor.rect
+    our_element: passive.resistor
+    our_backend: builtin-svg
+    builtin_geometry_checks: [passive.resistor.rect]
+    our_geometry: '矩形体 120×24（5:1），两端共轴引线，无极性'
+    standard: 'GB/T 4728.4—2018 / IEC 60617:2025-06-03 快照'
+    symbol: S00555
+    page: 'GB/T PDF 5（印刷 1）；IEC 快照 PDF 500'
+    clause_or_shape: '矩形类；两侧有同轴引线'
+    normative: '两版所核原图为同类矩形主体；尺寸和端子仍须按 GB/T 4728.1—2018 §4.4.4、§4.6 另核'
+    conformance: aligned-with-text-partial
+    notes: '固定内置读数分别锁定 120×24 和引线接点，不以宽高比单独放行。原页可见模数点阵，未定量核对规范比例或容差。IEEE 锯齿和机械源码不复用此报告出处。'
+    reviewer: 'reviewer-4（复签 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: passive.resistor.zigzag
+    our_element: passive.resistor
+    our_backend: builtin-svg（IEEE 分支）
+    builtin_geometry_checks: [passive.resistor.zigzag]
+    our_geometry: '七段交替折线，主体跨 120、峰谷高差 24；两侧共轴引线接回端子圆心'
+    standard: 'IEEE Std 315-1975'
+    symbol: '§2.1.1 Resistor, General'
+    page: 'PDF 39–40（印刷 19–20）'
+    clause_or_shape: '§2.1.1 以锯齿和矩形两种形式表示一般电阻；不同于带抽头或调节箭头的后续子项'
+    normative: 'Note 2.1A 的星号不是图元笔画；用矩形时在框内或邻近标识'
+    conformance: aligned-with-text
+    notes: '队长复看 PDF 39–40，确认锯齿图不带抽头或方向标记；示意图不用于推定候选的折线数量、高宽或合规尺寸。机械后端不沿用此几何回执。'
+    reviewer: 'reviewer-7（复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: passive.capacitor.plates
+    our_element: passive.capacitor
+    our_backend: builtin-svg
+    builtin_geometry_checks: [passive.capacitor.plates]
+    our_geometry: '两平行极板，间距 16，板长 48'
+    standard: 'GB/T 4728.4—2018 / IEC 60617:2025-06-03 快照'
+    symbol: S00567
+    page: 'GB/T PDF 8–9（印刷 4–5）；IEC 快照 PDF 511'
+    clause_or_shape: '直线类；两片等长、平行的直线极板与两侧共轴引线'
+    normative: '所核图样支持主体构型，不以图上比例作板长/间距的规范尺寸'
+    conformance: aligned-with-text-partial
+    notes: '内置数值为自定；原图无正极标记。GB/T PDF 9 的 S00571、S00573 分别采用此构型再加 S00077（正极标记）、S00081（调节箭头）。固定 C1 回读检查两板长 48，并拒绝附加标记或箭头路径；不认定派生变体合规。机械后端读数另记，不纳入本条实现证明。'
+    reviewer: 'reviewer-3（技术核对 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: passive.inductor.semicircles
+    our_element: passive.inductor
+    our_backend: builtin-svg
+    builtin_geometry_checks: [passive.inductor.semicircles]
+    our_geometry: '四个 r=15 半圆，单弧跨 30、弧高 15（弧高/跨=0.5；对总跨 120 为 0.125）'
+    standard: 'GB/T 4728.4—2018 / IEC 60617:2025-06-03 快照'
+    symbol: S00583
+    page: 'GB/T PDF 12（印刷 8）；IEC 快照 PDF 519'
+    clause_or_shape: '形状类别：半圆（S00585 才是「半圆,直线」）'
+    normative: 'A00263 允许改变半圆数；A00127 将平行线用于需要表示磁芯时；未从原图推定半径尺寸'
+    conformance: aligned-with-text
+    notes: '图已确认：四个半圆鼓包、无磁芯直线（PDF 第 12 页首图）；我们画四段 r=15，数量一致。半径绝对值仍非规范要求。'
+    reviewer: 'reviewer-4（复签 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: logic.or.rectangular
+    our_element: logic_basic.or
+    our_backend: builtin-svg
+    builtin_geometry_checks: [logic.or.rectangular]
+    our_geometry: '矩形轮廓 + 体内 ≥1，左入右出'
+    standard: 'GB/T 4728.12—2022 / IEC 60617'
+    symbol: S01566
+    page: '54（图与属性同页）'
+    clause_or_shape: '形状类别：字符,矩形；图中为矩形轮廓 + 体内 ≥1；备注允许 ≥1 以 1 代替'
+    normative: 'GB/T 4728.12 PAGE 166（A00269 正文自 PAGE 165 起）：符号=轮廓+限定符号，需补画 I/O 线；§4.6 说明默认左入右出、为布局可镜像；A00270（第 167 页）针对元件框 S01463–S01465 规定框架长宽比任意'
+    conformance: aligned-with-text
+    notes: 'IEC 快照 A00269 §4.1/§4.6 与 GB/T 一致；p.54 上图（矩形+≥1）已比对'
+    reviewer: 'reviewer-4（复签 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: logic.and.rectangular
+    our_element: logic_basic.and
+    our_backend: builtin-svg
+    builtin_geometry_checks: [logic.and.rectangular]
+    our_geometry: '矩形轮廓 + 体内 &，左入右出'
+    standard: 'GB/T 4728.12—2022 / IEC 60617'
+    symbol: S01567
+    page: '54（图）/ 55（条目属性）'
+    clause_or_shape: '形状类别：字符,矩形；图中为矩形轮廓 + 体内 &，左侧多条输入、右侧单输出'
+    normative: 'GB/T 4728.12 PAGE 166（A00269 正文自 PAGE 165 起）：符号=轮廓+限定符号，需补画 I/O 线；§4.6 说明默认左入右出、为布局可镜像；A00270（第 167 页）针对元件框 S01463–S01465 规定框架长宽比任意'
+    conformance: aligned-with-text
+    notes: '图已确认 & 在矩形内（PDF 第 54 页下图）；图中以三点表示多输入，我们按 IR 用两输入，属输入数而非字形差异'
+    reviewer: 'reviewer-7（复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: logic.and.distinctive
+    our_element: logic_basic.and
+    our_backend: builtin-svg
+    builtin_geometry_checks: [logic.and.distinctive]
+    our_geometry: '特征形（D 形）轮廓，无体内标记'
+    standard: 'GB/T 4728.12—2022（A00348）/ IEEE 91/91a'
+    symbol: 'S01566/S01567 的特征形替代'
+    page: '205（PDF 页序；印刷页 201）'
+    clause_or_shape: 'A00348（第 205 页）：可用特征形替代，不推荐但「不应视为与本文件相抵触」，且不准许用于组合复杂符号'
+    normative: '允许但不推荐；IEEE 91 本机件只有封面与通知页、无正文，IEEE 侧未核'
+    conformance: allowed-not-preferred
+    notes: '与 IEEE→ieeestd 映射一致，不构成违规'
+    reviewer: 'reviewer-7（复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: logic.or.distinctive
+    our_element: logic_basic.or
+    our_backend: builtin-svg
+    builtin_geometry_checks: [logic.or.distinctive]
+    our_geometry: '特征形（弧背）轮廓'
+    standard: 'GB/T 4728.12—2022（A00348）/ IEEE 91/91a'
+    symbol: 'S01566/S01567 的特征形替代'
+    page: '205（PDF 页序；印刷页 201）'
+    clause_or_shape: 'A00348（第 205 页）：允许但不推荐、不应视为与本文件相抵触、不准许用于组合复杂符号'
+    normative: '允许但不推荐，但 A00348 后半句要求「应逐步地用本文件规定的符号代替」；适用于 S01566 等九项'
+    conformance: allowed-not-preferred
+    notes: '与 IEEE→ieeestd 映射一致（后端命名映射，不是 IEEE 91 核对；本机 IEEE 91 件无正文，IEEE 侧未核）；A00348 适用于 S01566 等九项，不构成违规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: analog.opamp.triangle
+    our_element: analog.opamp
+    our_backend: builtin-svg
+    builtin_geometry_checks: [analog.opamp.triangle, analog.opamp.supply-stub]
+    our_geometry: '等边三角：底 90、深 77.94（0.8660）'
+    standard: 'GB/T 4728.13—2022 / IEC 60617:2025-06-03 快照'
+    symbol: S01782
+    page: 'GB/T PDF 22（印刷 18）；IEC 快照 PDF 1501、1948'
+    clause_or_shape: '形状类别：等边三角形,矩形'
+    normative: 'A00352 §2.3（IEC 快照 PDF 1948）：加权因子的符号指示 `+`/`−` 放在轮廓内、紧邻对应输入，±1 时可省略数字'
+    conformance: aligned-with-text-partial
+    notes: '两版 S01782 原图均是含小三角和 ∞ 的矩形；形状类别不能单独证明整机三角轮廓获该条目许可。候选轮廓、引线、字体与包体脚号不作为该原图的等同实现。'
+    reviewer: 'reviewer-3（技术核对 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: power.dc-voltage-source.circle
+    our_element: energy.dc_voltage_source
+    our_backend: 'builtin-svg（GB/T 分支）'
+    builtin_geometry_checks: [power.dc-voltage-source.circle]
+    our_geometry: '圆 r=32；同轴直径与两端引线连续；+ 左、− 右，均移至轴线上方'
+    standard: 'GB/T 4728.2—2018（另对照 IEC 60617:2025 快照）'
+    symbol: S00206
+    page: 'GB/T 4728.2 PDF 第 61 页（印刷 57）；IEC 快照 PDF 第 194 页'
+    clause_or_shape: '理想电压源；圆与沿引线轴贯穿的直径；不同于 S00205 的垂直直径'
+    normative: 'A00054（GB/T PDF 第 76 页）指向 IEC 60375；此处不规定补充标记的位置'
+    conformance: aligned-with-text-partial
+    notes: '技术复核覆盖主体和端子，不覆盖圆内尺寸、极性标记、IEC 60375 或许可。实现证据仅指 GB/T 内置预览，不是 4728.6 的长短线直流电源功能符号，也不外推到 IEC:2026、IEEE 或机械后端。'
+    reviewer: 'glyph-voltage-audit（2026-12-02；仅 S00206 主体及端子技术复核）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: power.reference-ground.lines
+    our_element: reference-ground（渲染标记）
+    our_backend: builtin-svg
+    our_geometry: '历史候选为一段竖线与三条递减横线；当前 SPICE 参考地只显示文字，无地符号'
+    standard: 'GB/T 4728.2—2018'
+    symbol: S00200
+    page: 'GB/T PDF 59（印刷 55）；IEC 2025-06-03 快照 PDF 190'
+    clause_or_shape: '物理接地的一般图样；竖线与三条递减横线'
+    normative: 'S00200 不为 SPICE 节点 0 提供物理接地依据；S00202 与 S01408 另有用法'
+    conformance: not-standardized
+    notes: '保留旧记录 ID 以追溯。当前三个后端都只以文字披露 SPICE 参考；不从网名或 spice_ground 推断物理、保护或功能接地。'
+    reviewer: 'reviewer-4（复签 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: switch.spst.blade
+    our_element: switch_control.spst
+    our_backend: builtin-svg
+    builtin_geometry_checks: [switch.spst.blade, switch.spst.open-blade, switch.spst.terminals]
+    our_geometry: '两个内侧触点圆环（r=4）与直线刀片；闭合时水平，断开时刀片末端抬升 25 SVG 单位'
+    standard: 'GB/T 4728.7—2022 / IEC 60617:2025-06-03 快照'
+    symbol: S00227
+    page: 'GB/T PDF 10（印刷 4）；IEC 快照 PDF 212'
+    clause_or_shape: '名称「动合触点一般符号;开关一般符号」；形状类别「直线」。GB/T 条目列 A00061；IEC 快照还列 A00060。'
+    normative: 'GB/T PDF 75 的 A00060 未列 S00227；IEC 快照 PDF 1672 的 A00060 列入 S00227，允许表示铰接点的小圆，不是固定触点端圆环的依据。A00061 的 GB/T 版指向 IEC 617-12/-13 旧章节，IEC 快照 PDF 1673 指向数据库条目。'
+    conformance: aligned-with-text-partial
+    notes: 'S00227 原图是断开的直线符号，无触点圆环。GB/T PDF 86（印刷 80）的旧式 S00228 仅供参考，其图有一个圆环，不能用来认证我们的双圆环。S00229 为动断触点，不等同于通用 SPST 的已知闭合位置；刀片角度、内侧圆环和位移都是实现取值。'
+    reviewer: 'reviewer-6（复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: energy.dc-current-source.circle-arrow
+    our_element: energy.dc_current_source
+    our_backend: builtin-svg
+    builtin_geometry_checks: [energy.dc-current-source.transverse-diameter]
+    our_geometry: '圆 r=32、横于端子轴的直径、止于圆周的两端引线；不画方向箭头'
+    standard: 'GB/T 4728.2—2018 / IEC 60617:2025'
+    symbol: S00205
+    page: 'GB/T 4728.2 PDF 第 61 页（印刷 57）；IEC 快照 PDF 第 193 页'
+    clause_or_shape: '名称「理想电流源」；形状类别「圆,直线」；应用注释 A00054'
+    normative: 'A00054（GB/T 4728.2 第 76 页）：根据 IEC 60375，补充的说明可附加在 S00205–S00207 上；该注未限定为方向或极性'
+    conformance: aligned-with-text-partial
+    notes: '沿用旧记录 ID 以保留引用；旧箭头已移除。独立复核确认原图的横向直径及止于圆周的引线，不核尺寸、IEC 60375 方向约定、其他变体或机械后端。报告仍为 generic-unregistered。'
+    reviewer: 'source-directions（参考原图与旧实现）；current-source-scope-check（独立复核 GB/T PDF 61、76 的主体与应用注）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: device.lm393p.comparator
+    our_element: analog.comparator
+    our_backend: builtin-svg
+    builtin_geometry_checks: [device.lm393p.comparator]
+    our_geometry: '双比较器单元与独立共享供电行；全显候选四个输入、两个输出、两个供电编号端子各核引线接点、标记与网标'
+    standard: 'GB/T 4728.13—2022 S01800/S01801（功能图元对照，不是 LM393P 封装依据）'
+    symbol: S01800/S01801
+    page: 'PDF 32–33（印刷 28–29）'
+    clause_or_shape: 'PDF 32 中 S01800 的矩形标 *COMP，星号是可替换的文字占位，不是固定标记；S01801 的矩形标 UCOMP 和 X>Y，PDF 33 续列备注例举 LM339 的一部分'
+    normative: '不能从功能图中的示例引脚或标记推导 LM393P 封装引脚、供电或输出实现'
+    conformance: not-standardized
+    notes: '器件级预览用两个三角单元、OC 说明和共享供电，不映射 S01800/S01801。固定全显夹具核对两个单元的 +／− 与 OC、六个信号端子和两个共享供电端子的引线接点与同组网标；OC 注记不证明输出级行为，不得据此声称型号合规。'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: device.ads8681w.adc
+    our_element: mixed_signal.adc
+    our_backend: builtin-svg
+    builtin_geometry_checks: [device.ads8681w.adc]
+    our_geometry: '全显器件级预览：四域共 16 引脚，每个编号脚的圆心接独立引线，同列分读脚号、功能名及固定夹具网标'
+    standard: 'GB/T 4728.13—2022 S01793（功能对照，不是 ADS8681W 封装依据）'
+    symbol: S01793
+    page: 'PDF 28–29（印刷 24–25）'
+    clause_or_shape: 'S01793 原图为带转换限定符与并行输出的矩形示例，备注例举 AD573；不转用例图脚号或供电标记'
+    normative: '标准规定 ADC 功能图元，不规定具体型号的引脚排布与供电分组'
+    conformance: not-standardized
+    notes: '器件级预览（16 脚、分信号/供电/基准域）；我们画的是器件级引脚图而非 S01793 功能图元；报告标记 generic-unregistered，不得据此声称型号合规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: device.sn74hc00n.quad-nand
+    our_element: logic_basic.nand
+    our_backend: builtin-svg
+    our_geometry: '四单元 + 共享供电脚；14 脚器件级预览'
+    standard: 'GB/T 4728.12—2022 S01579 / IEC 60617:2025-06-03 快照 S01579、S01467（功能对照）'
+    symbol: S01579
+    page: 'GB/T PDF 59–60（印刷 55–56）；IEC 快照 PDF 1272、1153'
+    clause_or_shape: 'S01579 为矩形 AND 与输出逻辑非的组合；原图示例为 SN7410 的一部分，不能用于 SN74HC00N 排脚'
+    normative: 'S01467 的圆限定逻辑输出，导线可穿过圆；不能把它当作接点或独立端子'
+    conformance: not-standardized
+    notes: '器件级预览为四个特征形单元、输出非圆及共享供电，未映射矩形 S01579；本夹具只测圆与输出引线的几何接触，不得据此声称型号合规。'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207
+  - id: connection.junction-dot
+    our_element: crossing glyph（dot_plain）
+    our_backend: builtin-svg
+    builtin_geometry_checks: [connection.junction-dot]
+    our_geometry: 'Default 对已判连接 T／X 各画一个实心点，圆心位于两轴接点，r=5；合成 T 的点是预设画法，不是输入观察'
+    standard: 'GB/T 4728.3—2018'
+    symbol: S00016
+    page: 'PDF 11–13（印刷 7–9）'
+    clause_or_shape: 'PDF 11 的 S00016 为实心接点；PDF 12、13 中 S00020 和 S00022 的“采用符号”均列 S00016'
+    normative: '此读数对照接点构型，不从示意图推定规范点径，不将 Default 图例认作 S00020 或 S00022 的等同实现。'
+    conformance: aligned-with-text-partial
+    notes: 'S00020 为带点 T，S00022 条目名为双 T 连接形式 2，图样是四臂加中心实心点。交叉互连的使用规则另见 GB/T 6988.1 §7.1.3.1 图 29–30；该节引用 S00022，不直接引用 S00016，亦未规定裸 X 一律不接。'
+    reviewer: 'reviewer-4（复签 2026-12-01）'
+    license: owner-confirmed-original-drawings-20261207

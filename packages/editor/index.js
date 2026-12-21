@@ -1,0 +1,373 @@
+import {
+  branch,
+  index,
+  devices,
+  prepare,
+  add,
+  connect,
+  cut,
+  remove,
+  rename,
+  pins,
+} from './model.js';
+import { scene, bounds, snapshot } from './draw.js';
+
+export function mountEditor(element, { project, onChange }) {
+  let p = prepare(project),
+    box = bounds(p),
+    coords,
+    routes,
+    drag;
+  const undo = [],
+    redo = [];
+  const ui = { selected: new Set(), wire: null, start: null, bends: [] };
+  const root = document.createElement('section');
+  root.tabIndex = 0;
+  root.style.cssText =
+    'height:100%;min-height:460px;display:flex;flex-direction:column;gap:6px;color:#17374d;background:white;font:13px sans-serif;outline:none';
+  root.innerHTML =
+    '<div style="display:flex;flex-wrap:wrap;gap:4px"></div><div style="display:flex;flex-wrap:wrap;gap:4px"></div><svg style="display:block;flex:1;width:100%;min-height:320px;touch-action:none;background:radial-gradient(#cadae4 1px,transparent 1px) 0 0 / 16px 16px #f7fafc" font-family="sans-serif" font-size="12" stroke-width="2"></svg><output style="padding:4px"></output>';
+  element.replaceChildren(root);
+  const [palette, bar, canvas, status] = root.children;
+  const tip =
+    '点引脚连线 · 空白处加折点 · 双击属性 · Shift 多选 · 滚轮缩放 · 空白拖动画布 · 图元待核验';
+  function draw() {
+    canvas.setAttribute('viewBox', box.join(' '));
+    const view = scene(p, ui);
+    coords = view.coords;
+    routes = view.routes;
+    canvas.innerHTML = view.html;
+    status.textContent = ui.start
+      ? '连线中 · 选择另一引脚或点导线建接点，Esc 取消 · 折点 ' + ui.bends.length
+      : tip;
+  }
+  function clear() {
+    ui.selected.clear();
+    ui.wire = null;
+    ui.start = null;
+    ui.bends = [];
+  }
+  function commit(prev) {
+    undo.push(prev);
+    if (undo.length > 80) undo.shift();
+    redo.length = 0;
+    draw();
+    onChange(structuredClone(p));
+  }
+  function edit(fn) {
+    const prev = structuredClone(p);
+    try {
+      fn();
+    } catch (error) {
+      p = prev;
+      draw();
+      status.textContent = error.message;
+      return;
+    }
+    commit(prev);
+  }
+  function history(from, to) {
+    if (!from.length) return;
+    to.push(p);
+    p = from.pop();
+    clear();
+    draw();
+    onChange(structuredClone(p));
+  }
+  function button(parent, name, run) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.onclick = () => {
+      root.focus();
+      run();
+    };
+    parent.append(b);
+    return b;
+  }
+  const snap = (x) => Math.round(x / 10) * 10;
+  function center() {
+    return { x: snap(box[0] + box[2] / 2), y: snap(box[1] + box[3] / 2) };
+  }
+  function insert(device, pos) {
+    if (!device) return;
+    clear();
+    edit(() => ui.selected.add(add(p, device, pos)));
+  }
+  devices.forEach((d, i) => {
+    const b = button(palette, d[1], () => {
+      const pos = center();
+      while (p.layout.parts.some((q) => q.x === pos.x && q.y === pos.y)) {
+        pos.x += 30;
+        pos.y += 30;
+      }
+      insert(d, pos);
+    });
+    b.draggable = true;
+    b.ondragstart = (e) => e.dataTransfer.setData('application/x-schematic-part', String(i));
+  });
+  function position(e) {
+    const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      canvas.getScreenCTM().inverse(),
+    );
+    return { x: snap(x), y: snap(y) };
+  }
+  canvas.ondragover = (e) => e.preventDefault();
+  canvas.ondrop = (e) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('application/x-schematic-part');
+    if (/^\d+$/.test(id)) insert(devices[id], position(e));
+  };
+  function zoom(f, pos = center()) {
+    box = [pos.x + (box[0] - pos.x) * f, pos.y + (box[1] - pos.y) * f, box[2] * f, box[3] * f];
+    draw();
+  }
+  const selected = () => p.layout.parts.filter((q) => ui.selected.has(q.id));
+  function rotate() {
+    if (ui.selected.size)
+      edit(() => selected().forEach((q) => (q.rotation = (q.rotation + 90) % 360)));
+  }
+  function duplicate() {
+    if (!ui.selected.size) return;
+    const parts = selected();
+    clear();
+    edit(() => {
+      for (const q of parts) {
+        const c = p.ir.components.find((t) => t.id === q.id);
+        const id = add(p, [c.id.match(/^[a-z]+/i)?.[0] ?? 'X', '', c], {
+          x: q.x + 60,
+          y: q.y + 60,
+        });
+        p.layout.parts.at(-1).rotation = q.rotation;
+        ui.selected.add(id);
+      }
+    });
+  }
+  function del() {
+    if (ui.wire === null && !ui.selected.size) return;
+    edit(() => {
+      if (ui.wire !== null) cut(p, ui.wire);
+      else remove(p, ui.selected);
+      clear();
+    });
+  }
+  function props() {
+    if (ui.wire !== null) {
+      const w = p.layout.wires[ui.wire];
+      const net = index(p).get(w.a).net;
+      const name = prompt('网络名称', net);
+      if (name && name !== net) edit(() => rename(p, net, name));
+      return;
+    }
+    const c = p.ir.components.find((t) => ui.selected.has(t.id));
+    if (!c) return;
+    if (c.type === 'switch_control.spst') {
+      edit(() => (c.state = c.state === 'open' ? 'closed' : 'open'));
+      return;
+    }
+    if (['SN74HC00N', 'LM393P', 'ADS8681W'].includes(c.value)) {
+      status.textContent =
+        c.value +
+        ' · ' +
+        pins(c)
+          .map((t) => t.name + ' = ' + (t.net ?? '—'))
+          .join('   ');
+      return;
+    }
+    const value = prompt(c.id + ' 标注', c.value ?? '');
+    if (value === null) return;
+    const spice = /^(passive|energy)\./.test(c.type)
+      ? prompt('SPICE 值（留空清除）', value === c.value ? (c.spice_value ?? '') : '')
+      : null;
+    if (/^(passive|energy)\./.test(c.type) && spice === null) return;
+    edit(() => {
+      c.value = value;
+      if (spice) c.spice_value = spice;
+      else delete c.spice_value;
+    });
+  }
+  for (const [name, run] of Object.entries({
+    撤销: () => history(undo, redo),
+    重做: () => history(redo, undo),
+    '旋转 R': rotate,
+    复制: duplicate,
+    属性: props,
+    'SPICE 参考地': () => {
+      if (ui.wire === null) {
+        status.textContent = '请先选择导线';
+        return;
+      }
+      const w = p.layout.wires[ui.wire];
+      const net = index(p).get(w.a).net;
+      if (!confirm('将 ' + net + ' 设为唯一 SPICE 参考地？')) return;
+      edit(() => {
+        for (const entry of Object.values(p.ir.nets)) delete entry.spice_ground;
+        p.ir.nets[net].spice_ground = true;
+      });
+    },
+    '删除 / 断线': del,
+    清除折点: () => {
+      if (ui.wire !== null) edit(() => (p.layout.wires[ui.wire].bends = []));
+    },
+    适应: () => {
+      box = bounds(p);
+      draw();
+    },
+    '＋': () => zoom(0.8),
+    '−': () => zoom(1.25),
+  }))
+    button(bar, name, run);
+  function hit(e) {
+    const part = e.target.closest('[data-part]'),
+      wire = e.target.closest('[data-wire]');
+    return {
+      key: coords[e.target.dataset.pin],
+      id: part ? p.layout.parts[Number(part.dataset.part)].id : null,
+      wire: wire ? Number(wire.dataset.wire) : null,
+    };
+  }
+  canvas.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    root.focus();
+    const { key, id, wire } = hit(e),
+      pos = position(e);
+    if (e.target.dataset.bend !== undefined) {
+      canvas.setPointerCapture(e.pointerId);
+      drag = {
+        bend: Number(e.target.dataset.bend),
+        pos,
+        prev: structuredClone(p),
+        inverse: canvas.getScreenCTM().inverse(),
+      };
+      return;
+    }
+    if (key) {
+      if (!ui.start) {
+        clear();
+        ui.start = key;
+        draw();
+        return;
+      }
+      const { start, bends } = ui;
+      clear();
+      if (start === key) {
+        draw();
+        return;
+      }
+      const ts = index(p),
+        net = (k) => ts.get(k).net;
+      if (
+        net(start) &&
+        net(key) &&
+        net(start) !== net(key) &&
+        !confirm('合并网络 ' + net(key) + ' → ' + net(start) + '？')
+      ) {
+        draw();
+        return;
+      }
+      edit(() => connect(p, start, key, bends, true));
+      return;
+    }
+    if (ui.start) {
+      if (wire !== null) {
+        const { start, bends } = ui;
+        clear();
+        edit(() => branch(p, wire, routes[wire], pos, start, bends));
+        return;
+      }
+      ui.bends.push(pos);
+      draw();
+      return;
+    }
+    if (wire !== null) {
+      clear();
+      ui.wire = wire;
+      draw();
+      if (e.shiftKey) edit(() => p.layout.wires[wire].bends.push(pos));
+      else status.textContent = 'Shift 点击线路添加折点 · 属性修改网络名 · 删除断线';
+      return;
+    }
+    if (!id) clear();
+    else {
+      ui.wire = null;
+      if (!e.shiftKey && !ui.selected.has(id)) ui.selected.clear();
+      if (e.shiftKey && ui.selected.has(id)) ui.selected.delete(id);
+      else ui.selected.add(id);
+    }
+    canvas.setPointerCapture(e.pointerId);
+    drag = {
+      pos,
+      id,
+      prev: structuredClone(p),
+      box: [...box],
+      inverse: canvas.getScreenCTM().inverse(),
+    };
+    draw();
+  };
+  canvas.onpointermove = (e) => {
+    if (!drag) return;
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(drag.inverse);
+    const dx = snap(point.x) - drag.pos.x,
+      dy = snap(point.y) - drag.pos.y;
+    if (drag.bend !== undefined) {
+      p.layout.wires[ui.wire].bends[drag.bend] = { x: snap(point.x), y: snap(point.y) };
+      drag.changed = true;
+    } else if (drag.id) {
+      for (const q of selected()) {
+        const old = drag.prev.layout.parts.find((v) => v.id === q.id);
+        q.x = old.x + dx;
+        q.y = old.y + dy;
+      }
+      drag.changed = !!(dx || dy);
+    } else {
+      box[0] = drag.box[0] - dx;
+      box[1] = drag.box[1] - dy;
+    }
+    draw();
+  };
+  canvas.onpointerup = () => {
+    const last = drag;
+    drag = null;
+    if (last?.changed) commit(last.prev);
+  };
+  canvas.onpointercancel = () => {
+    if (drag) p = drag.prev;
+    drag = null;
+    draw();
+  };
+  canvas.ondblclick = (e) => {
+    if (!hit(e).key) props();
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    if (e.deltaY > 0 ? box[2] < 50000 : box[2] > 150)
+      zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, position(e));
+  };
+  root.onkeydown = (e) => {
+    if (drag) return;
+    const key = e.key.toLowerCase(),
+      ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && key === 'z') {
+      if (e.shiftKey) history(redo, undo);
+      else history(undo, redo);
+    } else if (ctrl && key === 'y') history(redo, undo);
+    else if (ctrl && key === 'd') duplicate();
+    else if (!ctrl && key === 'r') rotate();
+    else if (key === 'delete' || key === 'backspace') del();
+    else if (key === 'escape') {
+      clear();
+      draw();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  draw();
+  return {
+    destroy() {
+      root.remove();
+    },
+    svg() {
+      return snapshot(p);
+    },
+  };
+}

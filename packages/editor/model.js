@@ -1,0 +1,291 @@
+const empty = (keys) => Object.fromEntries(keys.split(' ').map((k) => [k, null]));
+function chip(type, value, device_kind, signals, power, units) {
+  const shared = value === 'SN74HC00N';
+  return {
+    type,
+    value,
+    device_kind,
+    device_class: 'independently_powered_ic',
+    terminals: empty(signals),
+    [shared ? 'power_unit_connections' : 'power_terminals']: empty(power),
+    required_supply_pins: power.split(' '),
+    ...(units ? { package_units: units } : {}),
+  };
+}
+const simple = (type, pins = '1 2') => ({ type, terminals: empty(pins) });
+export const devices = [
+  ['R', '电阻', simple('passive.resistor')],
+  ['C', '电容', simple('passive.capacitor')],
+  ['L', '电感', simple('passive.inductor')],
+  ['V', '直流电压源', simple('energy.dc_voltage_source')],
+  ['I', '直流电流源', simple('energy.dc_current_source')],
+  ['S', '开关', { ...simple('switch_control.spst'), state: 'open' }],
+  ['J', '端子', simple('connector.terminal', '1')],
+  ['U', '运放', chip('analog.opamp', 'OP', 'opamp', 'IN_PLUS IN_MINUS OUT', 'V_PLUS V_MINUS')],
+  ['U', 'AND', simple('logic_basic.and', 'A B Y')],
+  ['U', 'OR', simple('logic_basic.or', 'A B Y')],
+  [
+    'U',
+    'SN74HC00N',
+    chip('logic_basic.nand', 'SN74HC00N', 'logic_gate_ic', '1 2 3 4 5 6 8 9 10 11 12 13', '7 14', {
+      A: { A: '1', B: '2', Y: '3' },
+      B: { A: '4', B: '5', Y: '6' },
+      C: { A: '9', B: '10', Y: '8' },
+      D: { A: '12', B: '13', Y: '11' },
+    }),
+  ],
+  [
+    'U',
+    'LM393P',
+    chip('analog.comparator', 'LM393P', 'oc_comparator', '1 2 3 5 6 7', '4 8', {
+      A: { IN_PLUS: '3', IN_MINUS: '2', OUT: '1' },
+      B: { IN_PLUS: '5', IN_MINUS: '6', OUT: '7' },
+    }),
+  ],
+  [
+    'U',
+    'ADS8681W',
+    {
+      ...chip('mixed_signal.adc', 'ADS8681W', 'adc', '2 4 5 6 7 8 9 10 11 12 13', '1 3 14 15 16'),
+      terminal_roles: {
+        1: 'AGND',
+        2: 'VREF',
+        3: 'REFGND',
+        4: 'REFCAP',
+        14: 'DVDD',
+        15: 'DGND',
+        16: 'AVDD',
+      },
+    },
+  ],
+];
+const fields = ['terminals', 'power_terminals', 'power_unit_connections'];
+export function pins(c) {
+  return fields.flatMap((field) =>
+    Object.keys(c[field] ?? {}).map((name) => ({
+      key: JSON.stringify([c.id, field, name]),
+      name,
+      field,
+      table: c[field],
+      net: c[field][name],
+    })),
+  );
+}
+export function index(p) {
+  const all = new Map(p.ir.components.flatMap((c) => pins(c).map((t) => [t.key, t])));
+  for (const point of p.layout.junctions)
+    all.set(point.id, { key: point.id, net: point.net, table: point, name: 'net', junction: true });
+  return all;
+}
+const validPoint = (p) => [p?.x, p?.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6);
+export function prepare(project) {
+  const p = structuredClone(project);
+  const { parts = [], wires = [], junctions = [], version = 1 } = p.layout ?? {};
+  if (version !== 1 || !Array.isArray(parts) || !Array.isArray(wires)) throw Error('不支持的布局');
+  const byId = new Map(parts.filter(validPoint).map((v) => [v.id, v]));
+  p.layout = {
+    version,
+    parts: p.ir.components.map(({ id }, i) => {
+      const old = byId.get(id);
+      return {
+        id,
+        x: old?.x ?? 180 + 340 * (i % 3),
+        y: old?.y ?? 180 + 320 * Math.floor(i / 3),
+        rotation: [90, 180, 270].includes(old?.rotation) ? old.rotation : 0,
+      };
+    }),
+    junctions: [
+      ...new Map(
+        junctions
+          .filter(
+            (q) =>
+              validPoint(q) &&
+              typeof q.id === 'string' &&
+              /^j[0-9]+$/.test(q.id) &&
+              typeof q.net === 'string' &&
+              Object.hasOwn(p.ir.nets, q.net),
+          )
+          .map(({ id, x, y, net }) => [id, { id, x, y, net }]),
+      ).values(),
+    ],
+    wires: [],
+  };
+  // IR assigns nets. Untrusted layout data can never introduce a connection.
+  const all = index(p),
+    first = new Map(),
+    groups = new Map();
+  function root(key) {
+    while (groups.has(key)) key = groups.get(key);
+    return key;
+  }
+  for (const { a, b, bends = [] } of wires) {
+    const net = all.get(a)?.net;
+    if (!net || net !== all.get(b)?.net || a === b) continue;
+    p.layout.wires.push({
+      a,
+      b,
+      bends: Array.isArray(bends) ? bends.filter(validPoint).map(({ x, y }) => ({ x, y })) : [],
+    });
+    if (root(a) !== root(b)) groups.set(root(a), root(b));
+  }
+  // A layout junction cannot supply its own IR connectivity. Discard floating islands.
+  const anchored = new Set([...all.values()].filter((t) => !t.junction).map((t) => root(t.key)));
+  p.layout.junctions = p.layout.junctions.filter((j) => anchored.has(root(j.id)));
+  p.layout.wires = p.layout.wires.filter((w) => anchored.has(root(w.a)));
+  prune(p);
+  for (const [key, { net, junction }] of all) {
+    if (junction) continue;
+    if (!net) continue;
+    if (!first.has(net)) first.set(net, key);
+    const a = first.get(net);
+    if (root(a) !== root(key)) {
+      groups.set(root(key), root(a));
+      p.layout.wires.push({ a, b: key, bends: [] });
+    }
+  }
+  return p;
+}
+function next(prefix, used) {
+  let i = 1;
+  while (used(prefix + i)) i++;
+  return prefix + i;
+}
+export function add(p, [prefix, , template], point) {
+  const id = next(prefix, (k) => p.ir.components.some((c) => c.id === k));
+  const c = structuredClone(template);
+  for (const { table, name } of pins(c)) table[name] = null;
+  p.ir.components.push({ ...c, id });
+  p.layout.parts.push({ id, x: point.x, y: point.y, rotation: 0 });
+  return id;
+}
+function newNet(p) {
+  const name = next('N', (k) => Object.hasOwn(p.ir.nets, k));
+  p.ir.nets[name] = { origin: 'author' };
+  return name;
+}
+export function connect(p, a, b, bends = [], merge = false) {
+  const all = index(p),
+    left = all.get(a),
+    right = all.get(b);
+  if (!left || !right || a === b) throw Error('请选择两个不同引脚');
+  if (p.layout.wires.some((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a)))
+    throw Error('已有连线');
+  const net = left.net || right.net || newNet(p);
+  if (left.net && right.net && left.net !== right.net) {
+    if (!merge) throw Error('合并网络需要确认');
+    if (Object.keys(p.ir.nets[right.net]).some((k) => k !== 'origin'))
+      throw Error('目标网络有附加属性，无法安全合并');
+    for (const t of all.values()) if (t.net === right.net) t.table[t.name] = net;
+    delete p.ir.nets[right.net];
+  }
+  left.table[left.name] = right.table[right.name] = net;
+  p.layout.wires.push({ a, b, bends });
+}
+// Split an existing polyline at its closest point, never at an inferred crossing.
+export function branch(p, i, route, pos, start, bends = []) {
+  const { a, b } = p.layout.wires[i];
+  const all = index(p),
+    net = all.get(a).net;
+  if (!all.has(start) || !net || (all.get(start).net && all.get(start).net !== net))
+    throw Error('跨网络分支需先明确合并网络');
+  let distance = Infinity,
+    at,
+    point;
+  for (let k = 1; k < route.length; k++) {
+    const before = route[k - 1],
+      after = route[k];
+    const clamp = (axis) =>
+      Math.max(
+        Math.min(before[axis], after[axis]),
+        Math.min(pos[axis], Math.max(before[axis], after[axis])),
+      );
+    const x = clamp('x'),
+      y = clamp('y'),
+      d = Math.hypot(x - pos.x, y - pos.y);
+    if (d < distance) {
+      at = k;
+      point = { x, y };
+      distance = d;
+    }
+  }
+  if (!point || [route[0], route.at(-1)].some((v) => v.x === point.x && v.y === point.y))
+    throw Error('请选择导线中段');
+  const id = next('j', (k) => all.has(k));
+  p.layout.junctions.push({ id, ...point, net });
+  p.layout.wires.splice(
+    i,
+    1,
+    { a, b: id, bends: route.slice(1, at) },
+    { a: id, b, bends: route.slice(at, -1) },
+  );
+  connect(p, id, start, [...bends].reverse());
+}
+function prune(p) {
+  let changed = true;
+  while (changed) {
+    const count = new Map();
+    for (const { a, b } of p.layout.wires)
+      for (const key of [a, b]) count.set(key, (count.get(key) ?? 0) + 1);
+    const drop = new Set(
+      p.layout.junctions.filter((j) => !j.net || !(count.get(j.id) >= 2)).map((j) => j.id),
+    );
+    changed = drop.size > 0;
+    if (changed) {
+      p.layout.junctions = p.layout.junctions.filter((j) => !drop.has(j.id));
+      p.layout.wires = p.layout.wires.filter((w) => !drop.has(w.a) && !drop.has(w.b));
+    }
+  }
+}
+export function cut(p, i) {
+  const [wire] = p.layout.wires.splice(i, 1);
+  if (!wire) return;
+  const all = index(p),
+    net = all.get(wire.a).net;
+  // Preserve the original name and metadata on side A. Explicitly isolate
+  // side B unless another path still joins the endpoints.
+  const reached = new Set([wire.b]);
+  for (const k of reached)
+    for (const { a, b } of p.layout.wires) {
+      if (k === a) reached.add(b);
+      if (k === b) reached.add(a);
+    }
+  if (reached.has(wire.a)) return prune(p);
+  const other = [...reached].filter((k) => !all.get(k).junction).length <= 1 ? null : newNet(p);
+  const left = [...all.values()].filter((t) => !t.junction && t.net === net && !reached.has(t.key));
+  for (const k of reached) {
+    const t = all.get(k);
+    t.table[t.name] = other;
+  }
+  if (
+    left.length === 1 &&
+    /^N\d+$/.test(net) &&
+    p.ir.nets[net]?.origin === 'author' &&
+    Object.keys(p.ir.nets[net]).length === 1
+  ) {
+    left[0].table[left[0].name] = null;
+    delete p.ir.nets[net];
+    for (const j of p.layout.junctions) if (j.net === net) j.net = null;
+  }
+  prune(p);
+}
+export function remove(p, ids) {
+  const incident = new Set(
+    p.ir.components.filter((c) => ids.has(c.id)).flatMap((c) => pins(c).map((t) => t.key)),
+  );
+  let i;
+  while ((i = p.layout.wires.findIndex((w) => incident.has(w.a) || incident.has(w.b))) !== -1)
+    cut(p, i);
+  p.ir.components = p.ir.components.filter((c) => !ids.has(c.id));
+  p.layout.parts = p.layout.parts.filter((c) => !ids.has(c.id));
+}
+export function rename(p, old, name) {
+  if (
+    !/^[a-zA-Z_0-9+.-]{1,64}$/.test(name) ||
+    ['__proto__', 'constructor', 'prototype'].includes(name) ||
+    Object.hasOwn(p.ir.nets, name)
+  )
+    throw Error('网络名称不合法或已存在');
+  p.ir.nets[name] = p.ir.nets[old];
+  delete p.ir.nets[old];
+  for (const t of index(p).values()) if (t.net === old) t.table[t.name] = name;
+}

@@ -1,0 +1,20 @@
+{
+  "name": "siyuan-schematic-harness",
+  "author": "LeonhardtHUST",
+  "url": "https://github.com/LeonhardtHUST/schematic-harness",
+  "version": "0.1.0",
+  "minAppVersion": "3.8.10",
+  "disabledInPublish": true,
+  "backends": ["linux", "darwin", "windows", "docker"],
+  "kernels": ["linux", "darwin", "windows", "docker"],
+  "frontends": ["desktop", "desktop-window", "browser-desktop"],
+  "displayName": { "default": "Schematic Harness", "zh-CN": "原理图工作台" },
+  "description": {
+    "default": "Edit schematics in a local workbench and embed portable images and sources.",
+    "zh-CN": "在本地工作台编辑原理图，向思源笔记插入图片和可编辑源文件。"
+  },
+  "readme": { "default": "README.md" },
+  "icon": "icon.png",
+  "preview": "preview.png",
+  "keywords": ["schematic", "circuit", "原理图", "电路图"]
+}

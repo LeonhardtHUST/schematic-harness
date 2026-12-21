@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Schematic Harness</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><b>∿</b> Schematic Harness</strong
+      ><input id="title" aria-label="图稿名" value="RC 低通滤波器" maxlength="120" /><span
+        id="state"
+      ></span
+      ><button id="save" class="primary">保存图稿</button><button id="download">导出工程</button
+      ><button id="svg">导出 SVG</button>
+    </header>
+    <main>
+      <aside>
+        <h2>工作空间</h2>
+        <button id="new">＋ 新建图稿</button><button id="sample">示例</button>
+        <label class="upload">打开工程或 IR<input type="file" id="file" accept=".json" /></label>
+        <div class="local">
+          <div id="list"></div>
+          <button id="copy">另存副本</button><button id="invite">连接 DSH</button>
+        </div>
+        <h2>文本绘图</h2>
+        <textarea id="source" rows="6" spellcheck="false">
+schematic-passive/1
+circuit LOWPASS
+ref GND
+V1 VIN GND 5 V
+R1 VIN OUT 1000 Ohm
+C1 OUT GND 0.000001 F</textarea>
+        <button id="draw">从声明生成</button>
+        <section class="local">
+          <h2>图片识别</h2>
+          <div id="auth"></div>
+          <div id="reader" hidden>
+            <select id="models" aria-label="视觉模型"></select
+            ><input id="image" type="file" accept="image/png,image/jpeg,image/webp" /><button
+              id="read"
+            >
+              发送图片并识别</button
+            ><button id="cancel">取消</button>
+          </div>
+        </section>
+      </aside>
+      <article>
+        <div id="canvas"></div>
+        <nav>
+          <button data-action="validate">校验</button><button data-action="erc">ERC</button
+          ><button data-action="report">连接报告</button
+          ><button data-action="components_csv">元件表</button
+          ><button data-action="netlist">SPICE</button
+          ><button data-action="simulate">仿真检查</button><button id="ir">编辑 IR</button>
+        </nav>
+        <pre id="result" role="status">就绪</pre>
+      </article>
+      <aside>
+        <h2>输出预设</h2>
+        <select id="preset" aria-label="预设">
+          <option value="default">默认 · IEEE + GB/T</option>
+          <option>gbt-strict</option>
+          <option>iec-standard</option>
+          <option>ieee-classic</option>
+          <option>legacy-textbook</option>
+        </select>
+        <p>图元待核验。画布保存手工布局，机械代码按后端自动排版。</p>
+        <select id="backend" aria-label="输出格式">
+          <option value="svg">SVG 预览</option>
+          <option value="circuitikz">CircuiTikZ</option>
+          <option value="schemdraw">Schemdraw</option>
+        </select>
+        <button id="generate">生成输出</button>
+        <div hidden id="runs">
+          <button id="run">执行渲染</button><button id="op">执行 OP</button>
+        </div>
+        <h2>交点复核</h2>
+        <div id="crossings"></div>
+        <h2>网络</h2>
+        <div id="nets"></div>
+      </aside>
+    </main>
+    <dialog id="login">
+      <div>
+        <h1>连接本地工作台</h1>
+        <p>输入启动服务时终端显示的配对码。</p>
+        <input type="password" required autocomplete="off" id="code" aria-label="配对码" /><button
+          class="primary"
+          type="button"
+          id="pair"
+        >
+          连接
+        </button>
+        <p id="error"></p>
+      </div>
+    </dialog>
+    <dialog id="json">
+      <textarea rows="24" id="raw" spellcheck="false"></textarea>
+      <div>
+        <button id="cancelIr">取消</button><button type="button" id="apply">校验并应用</button>
+      </div>
+    </dialog>
+    <script type="module" src="/workbench/index.js"></script>
+  </body>
+</html>

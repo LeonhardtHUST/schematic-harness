@@ -1,0 +1,46 @@
+import { mkdirSync, readFileSync, copyFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+const { version } = JSON.parse(readFileSync('package.json'));
+mkdirSync('dist', { recursive: true });
+const release = 'schematic-harness-' + version + '.tar.gz';
+const files = [
+  'apps',
+  'packages',
+  'spec',
+  'docs/standards-audit/glyph-records.yaml',
+  'README.md',
+  'LICENSE',
+  'package.json',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'vite.config.ts',
+  'scripts',
+  'plugins/siyuan',
+  'tests',
+  'commitlint.config.cjs',
+];
+execFileSync('tar', [
+  '--exclude=dist',
+  '--exclude=node_modules',
+  '--exclude=__pycache__',
+  '--exclude=*.pyc',
+  '-czf',
+  'dist/' + release,
+  ...files,
+]);
+copyFileSync('plugins/siyuan/dist/package.zip', 'dist/package.zip');
+writeFileSync(
+  'dist/SHA256SUMS',
+  [release, 'package.zip']
+    .map(
+      (file) =>
+        createHash('sha256')
+          .update(readFileSync('dist/' + file))
+          .digest('hex') +
+        '  ' +
+        file +
+        '\n',
+    )
+    .join(''),
+);

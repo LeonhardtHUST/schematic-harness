@@ -1,0 +1,35 @@
+# Schematic Harness
+
+本地电路原理图工作台。无需 DeepSeek Harness 即可编辑、复核和分析图稿，导出 SVG、CircuiTikZ、Schemdraw 以及满足条件的 SPICE 网表。
+
+## 启动
+
+使用 Node.js 22.18+ 和 Vite+。在仓库根目录运行以下命令。
+
+```sh
+vp install --frozen-lockfile
+vp run start
+```
+
+打开 http://127.0.0.1:47831/ 并输入本次启动时终端显示的配对码。只在本机可信环境使用，勿将终端输出发给他人。服务仅绑定 IPv4 回环地址，数据写在当前用户的 `~/.schematic-harness/projects.sqlite`。关闭服务后可备份该文件。服务重启需重新配对和复核。
+
+- 画布支持选择、拖放、旋转、复制、撤销、缩放。点击两个引脚布线，点击空白处添加折点，点已有线段建立显式分支。几何相交不会自动并网。
+- 工程文件 `*.schematic.json` 保存 IR 与布局。左侧可以导入裸 IR、工程或明确的无源电路声明。手工排版的 SVG 带待核验标记。机械代码由后端按自己的布局生成。
+- 生成源码不会运行源码。外部执行默认禁用。需另行配置兼容的隔离 Runner、显式启用 SCHEMATIC_ALLOW_EXECUTION=1 并在界面逐次授权。当前仿真执行仅支持满足条件的直流工作点。
+- [模型网关](packages/model-gateway/README.md) 使用外部 OIDC 和注册视觉模型。默认不联网识图。图片及其元数据仅在明确确认后发送，识别结果需要人工复核。
+- [思源插件](plugins/siyuan/README.md) 在独立标签中编辑，笔记保存图片和可编辑工程。桌面版请使用本机 HTTP 工作空间。已存图片可离线打开。
+- [DSH 插件](https://github.com/LeonhardtHUST/dsh-electronic-schematic) 保留原生会话与模型能力。保存图稿后点击「连接 DSH」，在插件面板输入单图邀请码。邀请码两分钟内有效，仅可使用一次，不能替代本机配对码。
+
+## 开发和分发
+
+```sh
+vp check
+vp run test
+vp run build
+```
+
+设置 SCHEMATIC_EDITOR_BROWSER 为 Chromium 可执行文件路径可启用浏览器测试。Linux 构建需 tar 和 zip，输出到 dist，包括工作台源码包、思源 package.zip 与 SHA256SUMS。运行源码包需先安装锁定的依赖。SDK 协议为 schematic-harness/1，DSH 通过版本化源码快照分发共享模块。服务与模型网关均不依赖 DSH 进程。
+
+## 来源与边界
+
+基于 [dsh-electronic-schematic 8cfdff3](https://github.com/LeonhardtHUST/dsh-electronic-schematic/tree/8cfdff3) 的筛选快照，保留原作者及贡献者归属和 [GPL-3.0 许可](LICENSE)。原始需求与验收文件保留在 spec 下。思源图片与可编辑源文件的交互参考 [Analog Canvas](https://github.com/BUGdefender404/siyuan-analog-canvas)。未引入其编辑器或文件格式。当前支持范围和待验证项见 [计划](PLAN.md)。

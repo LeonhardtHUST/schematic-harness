@@ -1,0 +1,31 @@
+# Check text files out with LF on every platform so byte-bound evidence
+# and line-oriented fixtures compare identically; binary files stay untouched.
+* text=auto eol=lf
+
+# Preserve the delivery archive's exact source bytes for MANIFEST verification.
+spec/delivery-v1.0/** -text
+
+# These reviewed solver fixtures are authorized by exact byte digest on all hosts.
+tests/fixtures/rlc-waveform-*.cir text eol=lf
+
+# Fixed source-plan input, verified by byte digest before dry generation.
+tests/fixtures/mixed-gates.ir.json text eol=lf
+
+# Raw browser downloads are compared byte-for-byte, even on CRLF checkouts.
+docs/evidence/workbench-live-text/downloaded-ir.txt -text
+docs/evidence/workbench-live-text/schematic.tex -text
+docs/evidence/workbench-live-text/schematic.py.txt -text
+
+# Archived solver inputs, raw output and sample hashes refer to exact bytes.
+docs/evidence/rlc-ngspice/*.cir -text
+docs/evidence/rlc-ngspice-waveform/**/*.cir -text
+docs/evidence/rlc-ngspice-waveform/**/*.raw -text
+docs/evidence/rlc-ngspice-waveform/**/samples.json -text
+
+# The review pack reports the digest of the exact ledger file as well.
+docs/standards-audit/reference-files.sha256 text eol=lf
+
+# Fixed offline backend evidence is linked to the original source and SVG bytes.
+docs/evidence/rlc-backends/*.diagram.svg -text
+docs/evidence/rlc-backends/*.diagram.tex -text
+docs/evidence/rlc-backends/*.diagram.py -text
