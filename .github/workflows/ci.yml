@@ -78,7 +78,7 @@ jobs:
           SCHEMATIC_TEST_ICARUS: '1'
           SCHEMATIC_TEST_HDL: '1'
           SCHEMATIC_YOSYS_TEST: '1'
-        run: vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js
+        run: vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js
       - name: Replay full adder artifacts and negative controls
         run: vp exec node formal/lean/replay.mjs --full
       - name: Replay XOR lowering
@@ -97,20 +97,5 @@ jobs:
         run: vp exec node formal/lean/clocked/replay.mjs
       - name: Replay fanout checks and NAND fusion
         run: vp exec node formal/lean/fusion/replay.mjs
-      - name: Check hierarchy, sequential and archived host reports
-        run: |
-          for suite in hierarchy sequential hosts; do
-            vp exec node "formal/lean/$suite/replay.mjs" > "$RUNNER_TEMP/hdl/$suite.json"
-          done
-          vp exec node --input-type=module <<'JS'
-          import { readFileSync } from 'node:fs';
-          import assert from 'node:assert/strict';
-          const read = path => JSON.parse(readFileSync(path, 'utf8'));
-          for (const suite of ['hierarchy', 'sequential', 'hosts']) {
-            const evidence = suite === 'hosts' ? 'host-proof' : suite;
-            assert.deepEqual(
-              read(process.env.RUNNER_TEMP + '/hdl/' + suite + '.json'),
-              read('docs/evidence/hdl/' + evidence + '/report.json'),
-            );
-          }
-          JS
+      - name: Check optimization, elaboration, state and archived host reports
+        run: vp exec node formal/lean/check-reports.mjs

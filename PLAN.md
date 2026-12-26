@@ -14,8 +14,8 @@
 
 - M0–M2 已打通[实际引脚到两种 Verilog 输出](docs/HDL-EXPORT.md)，工作台可定位源码和下载。全加器完成[独立仿真、Lean 证明和反例检查](docs/evidence/hdl/README.md)。
 - M3–M4 已支持[源码导入](docs/HDL-FRONTEND.md)、[混合封装与抽象门](docs/HDL-MAPPING.md)和[等价检查](docs/HDL-EQUIVALENCE.md)。五个扩展样例通过两种映射及实际导出回读。大电路可在开发环境显式启用 Yosys SAT，反例由独立标量求值器复核。
-- M5 已完成[通用 XOR 替换](docs/evidence/hdl/examples/README.md)和[带扇出约束的 NAND 合并](docs/evidence/hdl/fusion/README.md)。下一项证明覆盖拓扑重排及两种优化的组合。
-- M6 命令行支持[命名实例与参数传递](docs/evidence/hdl/hierarchy/README.md)及独立的[单时钟 SystemVerilog](docs/evidence/hdl/sequential/README.md)入口。后者用[时序 IR](spec/sequential-ir/README.md)检查同步和异步复位、多寄存器同时更新、任意有限轨迹。接下来统一总线和状态位，再推进 [generate 与位序验证](docs/HDL-ROADMAP.md)。[四值与多驱动](docs/HDL-FOUR-STATE.md)尚在提案阶段。
-- M7 在 Linux 上完成 [DSH Web 与思源真实宿主联调](docs/evidence/hdl/hosts.md)。下一步升级下游快照、按修订绑定验证状态，补齐反例高亮和 Windows 客户端实测。
+- M5 [拓扑重排与组合优化](docs/evidence/hdl/schedule/README.md)支持三段交换、带扇出检查的合并、XOR 替换及无用尾段删除。Lean 验证拓扑、输出和[跨寄存器边界的轨迹](docs/evidence/hdl/schedule-trace/README.md)。下一步为公共子表达式合并生成见证并核对别名。
+- M6 [层次与参数](docs/evidence/hdl/hierarchy/README.md)支持[定界 generate-for](docs/evidence/hdl/generate/README.md)。独立的[单时钟入口](docs/evidence/hdl/sequential/README.md)已支持[向量状态、位号与差异事件](docs/evidence/hdl/state-vector/README.md)。[逻辑锥证明](docs/evidence/hdl/cones/README.md)覆盖八位流水线的 16 个 D 和 16 个外部输出。下一步推进 generate-if、参数化时序模块与寄存器封装。[四值与多驱动](docs/HDL-FOUR-STATE.md)尚在提案阶段。
+- M7 在 Linux 的 [DSH Web 与思源真实宿主](docs/evidence/hdl/hosts.md)复验[证明状态与反例定位](docs/evidence/hdl/verification/README.md)。DSH 使用独立工作台核验，思源使用嵌入工作台。下一步升级下游快照并实测原生面板和 Windows 客户端。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。

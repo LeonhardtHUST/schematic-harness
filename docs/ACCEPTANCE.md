@@ -39,9 +39,16 @@
 - [早期时序模板](evidence/hdl/clocked/README.md)保留六条目标和 372 个上升沿的回归。[独立的 SystemVerilog 入口](evidence/hdl/sequential/README.md)现支持单时钟、多寄存器和同步或异步复位。Lean 验证有限轨迹和 XOR 替换，Icarus 检查流水线、计数器原文与导出共 768 个观察点。
 - [跨宿主测试](evidence/hdl/hosts.md)包括模块回归和隔离环境中的真实 [DSH Web](evidence/hdl/dsh/README.md) 与[思源](evidence/hdl/siyuan/README.md)。两种半加器和一份混合门图稿经过保存和冲突检查。[独立规约](evidence/hdl/host-proof/README.md)复核三份输入和六份归档导出。
 
+### 拓扑调度、向量时序与宿主核验
+
+- [组合优化](evidence/hdl/schedule/README.md)在三阶段共交换六次，经过一次融合、一次 XOR 替换和一次无用门删除。Icarus 复核 16 行。Lean 核对 17 项门级目标和 [8 项轨迹目标](evidence/hdl/schedule-trace/README.md)，拒绝抵消的非法交换及遗漏 D。两位状态机由验证模型提供，另测 48 次转移。
+- [定界 generate-for](evidence/hdl/generate/README.md)用四种位宽和三种生成写法完成 1,892 行仿真。Lean 核对 15 项，覆盖逐位实例化规律及 W=3 的展开表、两种提取和四份导出。两端同时反接位序仍会被独立规约拒绝。
+- [两位及八位向量流水线](evidence/hdl/state-vector/README.md)的六份文件共通过 6,156 个 Icarus 观察点。两位错线文件在 1,024 个观察点中有 320 个偏差，与故障模型一致。两位回执含 10 项目标。[八位证明](evidence/hdl/cones/README.md)另核对 11 项。32 个逻辑锥覆盖全部 D 和外部输出，验证 72 门原图与 96 门实际回读图的任意有限轨迹。
+- [三次宿主联调](evidence/hdl/verification/README.md)分别定位到双芯片 U2.2、裸门 G1.Y 和思源 G5.Y。DSH 在插件中保存 r4，独立工作台撤销 r3 的核验记录。思源另用错参考检查导出匹配 Lean 归档时仍能显示比较失败。
+
 ### 本轮 Linux 联合复测
 
-在 Linux x86_64、Node 26.15.1 中运行。先按[工具环境](evidence/hdl/ci.md)设置 Lean、Icarus、Yosys 路径，DSH 测试仅指定已复核的本地源码目录。浏览器为 Playwright 缓存的 Chromium 构建 1234。
+在 Linux x86_64、Node 26.15.1 中运行。先按[工具环境](evidence/hdl/ci.md)设置 Lean、Icarus、Yosys 路径，DSH 测试仅指定已复核的本地源码目录。浏览器为 Playwright 缓存的 Chromium 构建 1234。浏览器命令串行运行在与 [DSH 测试](evidence/hdl/dsh/README.md)相同的临时网络环境，只有回环和无外网路由的 dummy 接口。
 
 ```sh
 SCHEMATIC_DSH_REPO="$(cd ../dsh-electronic-schematic && pwd)" \
@@ -53,6 +60,6 @@ vp check
 vp run build
 ```
 
-首组 846 项，837 项通过，9 项浏览器用例跳过。串行复测 12 项全部通过，包含这 9 项和 3 项已在首组运行的用例。两次运行均无失败。
+首组 888 项，877 项通过，11 项浏览器用例跳过。串行复测 14 项全部通过，包含这 11 项和 3 项已在首组运行的用例。两次运行均无失败。
 
-[七组 Lean 脚本](evidence/hdl/ci.md)另行重放。格式、lint、源码包与思源插件构建通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行 NAND 合并、W=3 的四位层次化模块和带 XOR 替换的流水线示例。尚无远程 CI 回执。
+[十二组 Lean 脚本](evidence/hdl/ci.md)另行重放。格式、lint、源码包与思源插件构建通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行组合优化与 Lean 见证检查、W=3 的生成块、两位和八位流水线、错线负例及宿主核验回归。尚无远程 CI 回执。

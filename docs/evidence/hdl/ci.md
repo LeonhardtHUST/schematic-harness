@@ -12,8 +12,13 @@
 | 层次与参数                         | [显式顶层](hierarchy/) W=3 的四张实际图及高位接错反例                                                                   |
 | 通用时序 IR                        | [流水线与计数器](sequential/)的状态关系、复位、事件、轨迹及错误进位                                                     |
 | 宿主归档                           | [DSH 与思源的六份导出](host-proof/)及实际输入、导出摘要、独立规约和故障注入                                             |
+| 拓扑调度                           | [三段重排、合并、替换和删除](schedule/)的见证以及结构级实际回读                                                         |
+| 命名生成块                         | [逐位连接](generate/)、实例路径、七张图及颠倒位序的负例                                                                 |
+| 向量流水线                         | [旧状态、复位、位号和导出](state-vector/)，第三个事件的错线反例                                                         |
+| 优化后的轨迹                       | [所有 D 及外部输出](schedule-trace/)是否受保护，漏掉一个 D 的跨周期反例                                                 |
+| 输出逻辑锥                         | [八位流水线](cones/)的 32 个观察点、单步与轨迹，遗漏和错接的拒绝结果                                                    |
 
-合并规则的重放脚本直接比较已审回执。层次、通用时序和宿主归档重放输出 JSON，由 CI 与各自目录的 `report.json` 深比较。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。
+共十二组 Lean 重放。前四组按各自脚本验收。其余八组由[统一入口](../../../formal/lean/check-reports.mjs)逐项重放，按 JSON 数据与各目录的 `report.json` 深比较。每个重放器都可以通过 `node formal/lean/<目录名>/replay.mjs` 单独运行，其中 `hosts` 对应 `host-proof`，`vector` 对应 `state-vector`。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。档案的程序化核对见[宿主回归](../../../tests/hdl/verification.test.js)。
 
 ## 环境与复现
 
@@ -25,14 +30,12 @@
 vp install --frozen-lockfile --ignore-scripts
 "${YOSYS:-yowasp-yosys}" -V
 SCHEMATIC_TEST_ICARUS=1 SCHEMATIC_TEST_HDL=1 SCHEMATIC_YOSYS_TEST=1 \
-  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js
+  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js
 vp exec node formal/lean/replay.mjs --full
 vp exec node formal/lean/replay-lowering.mjs
 vp exec node formal/lean/clocked/replay.mjs
 vp exec node formal/lean/fusion/replay.mjs
-vp exec node formal/lean/hierarchy/replay.mjs
-vp exec node formal/lean/sequential/replay.mjs
-vp exec node formal/lean/hosts/replay.mjs
+vp exec node formal/lean/check-reports.mjs
 ```
 
 作业使用 `pull_request` 和只读仓库权限，检出后不保留凭据。测试会执行当前提交中的代码和 HDL 样例。不要在携带密钥的开发环境直接重放未经审查的外部变更。

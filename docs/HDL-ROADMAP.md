@@ -6,18 +6,18 @@
 
 ## 本轮行动和下一阶段验收
 
-本轮从 `5eddf7d` 出发。先分开验证器件变换、模块展开、状态转移和宿主读写，再把实际落盘的 HDL 文件交给独立规约检查。全量复验和重放入口见[验收记录](ACCEPTANCE.md#hdl-组合逻辑)。
+本轮以 `63eb8d9` 为基线。四组并行处理门级证明、语言展开、时序语义与宿主联调。在门级见证和向量位号表固定后，再检查跨周期行为和八位流水线。实际命令及测试范围见[验收记录](ACCEPTANCE.md#hdl-组合逻辑)。
 
-| 工作             | 本轮已验证范围                                                                                                                                                                                        | 下一项验收                                                                                                      |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| M0–M2 语义和导出 | [标量 Logic IR](../spec/logic-ir/README.md)、[六款 SN74HC](HDL-DEVICES.md)及[两种导出](HDL-EXPORT.md)                                                                                                 | 加入带低有效控制的 157、138，分别检查所有使能组合及错误接线                                                     |
-| M3–M4 逆向和等价 | [标量](HDL-FRONTEND.md)、[总线](HDL-VECTOR.md)、[层次展开](evidence/hdl/hierarchy/README.md)到可编辑图，支持[穷举和显式 SAT](HDL-EQUIVALENCE.md)                                                      | 保留多个端口观察同一驱动的别名，复核引脚定位。大图 PASS 继续研究可独立重放的证书                                |
-| M5 门级变换      | [XOR 替换](evidence/hdl/examples/README.md)与[带扇出检查的 AND/NOT 合并](evidence/hdl/fusion/README.md)。后者对两个可合并单元和两类必须保留的中间线作正反测试                                         | 把调度重排与规则证明接起来。验证任意两条无依赖指令互换的条件，复核连续执行两种变换时的见证                      |
-| M6 层次和参数    | [三层模块及五个实例](evidence/hdl/hierarchy/README.md)，两种参数配置，四张实际图的独立规约证明                                                                                                        | 先支持定界 generate-for，再证明展开长度、位序和每个实例的端口对应关系。加入零次循环、同名块和索引越界负例       |
-| M6 时序          | [时序 IR](../spec/sequential-ir/README.md)、单时钟 `always_ff`、受限 `always_comb`、同步与异步复位、[任意有限轨迹](evidence/hdl/sequential/README.md)。已单列[四值提案](HDL-FOUR-STATE.md)            | 统一总线与状态位映射，验证带使能的向量流水线。按原始位号展示首个差异事件，随后接入寄存器封装                    |
-| M7 宿主          | [DSH Web](evidence/hdl/dsh/README.md)和[思源 3.9.0](evidence/hdl/siyuan/README.md)在 Linux 真实进程中完成单图编辑、回读、再导出和冲突检查。[Lean 校验六份归档导出](evidence/hdl/host-proof/README.md) | 更新下游器件快照。按工程修订和导出摘要绑定验收状态，过期结果必须失效。增加 Windows 原生端及图片人工复核后的联调 |
+| 工作             | 已通过的验收                                                                                                                                                                                                                                               | 下一项验收                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| M0–M2 语义和导出 | [标量 Logic IR](../spec/logic-ir/README.md)、[六款 SN74HC](HDL-DEVICES.md)及[两种导出](HDL-EXPORT.md)                                                                                                                                                      | 加入带低有效控制的 157、138，分别检查所有使能组合及错误接线                                       |
+| M3–M4 逆向和等价 | [标量](HDL-FRONTEND.md)、[总线](HDL-VECTOR.md)、[层次展开](evidence/hdl/hierarchy/README.md)到可编辑图，支持[穷举和显式 SAT](HDL-EQUIVALENCE.md)                                                                                                           | 保留多个端口观察同一驱动的别名，复核引脚定位。研究大图 SAT 通过时可独立重放的证书                 |
+| M5 门级变换      | [拓扑重排](evidence/hdl/schedule/README.md)串联 AND/NOT 合并、XOR 替换和无用尾段删除。保护全部 D 与输出时，[任意有限轨迹不变](evidence/hdl/schedule-trace/README.md)                                                                                       | 为公共子表达式合并生成见证。验证等价门复用、扇出和多输出别名，注入跨寄存器错误替换                |
+| M6 层次和参数    | 命名实例与参数传递、定界 [generate-for](evidence/hdl/generate/README.md)。Lean 验证逐位展开规律及 W=3 的实例表和七张图                                                                                                                                     | 加入命名 generate-if 和常量条件。用两组参数分别选择两条分支，检查端口、位序、未选分支和越界负例   |
+| M6 时序          | [标量时序](evidence/hdl/sequential/README.md)扩展到[向量时序 IR](../spec/sequential-vector/README.md)。[两位流水线](evidence/hdl/state-vector/README.md)按独立规约核验旧值与复位，[八位流水线](evidence/hdl/cones/README.md)按逻辑锥证明源图与回读轨迹一致 | 接收参数化的单时钟模块，复用层次位号表。将 D、Q、时钟和复位映射到触发器引脚，核对不同位宽及错边沿 |
+| M7 宿主          | [真实 DSH Web 与思源](evidence/hdl/hosts.md)完成修订失效、[证明匹配和反例定位](evidence/hdl/verification/README.md)。核验界面由本仓库工作台提供                                                                                                            | 更新下游快照后由 DSH 原生面板调用核验接口。补齐 Windows 与图片人工复核后导出的实测                |
 
-下一轮仍分四组。证明组先固定重排前提和负例。语言组负责展开、位序与来源映射。时序组先用当前 IR 校验单步和轨迹，向量测试依赖语言组冻结的位号表。宿主组可独立落实版本和摘要核对。交付时由另一人从新目录重放已审样例，再核对[功能矩阵](FEATURE-MATRIX.md)。原仓库和本仓库各自提交，版本待定。
+**下一轮按依赖顺序交付。** 先冻结共享端口别名、参数求值和位号表的格式。证明组可独立实现公共子表达式合并，宿主组对接现有版本接口。语言组交付两种分支的展开表后，时序组再用同一表核对不同位宽的寄存器连接。每组保留一份能通过内部回读、却被独立规约或接线检查拒绝的反例。最后从空目录重放通过与拒绝用例，同步[功能矩阵](FEATURE-MATRIX.md)与归档。四值与多驱动仍按[独立提案](HDL-FOUR-STATE.md)推进。
 
 ## 审核基线与首期范围
 
@@ -135,6 +135,6 @@ schematic-ir/1.0  ↔  可编辑工程  →  SVG、CircuiTikZ、Schemdraw
 
 ## 代码与协作边界
 
-数字逻辑模块位于 `packages/` 下的 `logic`、`logic-devices`、`hdl` 和 `equivalence`。规格放在 `spec/logic-ir/` 与 `spec/sequential-ir/`，证明放在 `formal/lean/`，样例和回执见 `docs/evidence/hdl/`。外部工具当前只供开发验证，工作台不执行 HDL。
+数字逻辑模块位于 `packages/` 下的 `logic`、`logic-devices`、`hdl` 和 `equivalence`。规格放在 `spec/logic-ir/`、`spec/sequential-ir/` 和 `spec/sequential-vector/`，证明放在 `formal/lean/`，样例和回执见 `docs/evidence/hdl/`。外部工具当前只供开发验证，工作台不执行 HDL。
 
 schematic-harness 维护原理图、组合逻辑和时序 IR、器件语义、转换器、验证和版本化结果协议。DSH 负责 Agent 编排、宿主交互和结果展示。双方共享冻结样例与反例，按产物摘要联合验收，避免维护两套转换器。
