@@ -1,23 +1,52 @@
 // Emit data only. Running HDL or proof tools is a separate, explicit action.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { readVector } from '../packages/hdl/read-vector.js';
+import { emitVerilog } from '../packages/hdl/index.js';
+import { compareLogic } from '../packages/equivalence/index.js';
 import { createOperations } from '../packages/protocol/operations.js';
 import { parseUniqueJson } from '../packages/core/json-text.js';
 
-const [irFile, interfaceFile, out] = process.argv.slice(2);
-if (process.argv.length !== 5)
-  throw Error('Usage: node scripts/hdl-export.mjs input.ir.json interface.json NEW_DIRECTORY');
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { 'vector-source': { type: 'string' } },
+});
+const [irFile, interfaceFile, out] = positionals;
+if (positionals.length !== 3)
+  throw Error(
+    'Usage: node scripts/hdl-export.mjs INPUT_JSON interface.json NEW_DIRECTORY [--vector-source FILE.v]',
+  );
 const read = (file) =>
   parseUniqueJson(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file)));
 // Use the same review checks and operation as the workbench.
-const ir = read(irFile);
+const input = read(irFile);
+const ir = input.format === 'schematic-project/1' ? input.ir : input;
+const original =
+  values['vector-source'] === undefined
+    ? null
+    : readVector(
+        new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(values['vector-source'])),
+      );
 const contract = read(interfaceFile);
 const { operate } = createOperations({});
 const outputs = new Map();
 for (const style of ['assign', 'structural']) {
   const result = await operate({ action: 'verilog', ir, options: { contract, style } });
   if (!result.ok) throw Error(result.error.code + ' ' + result.error.message);
-  outputs.set(style, result.data);
+  if (original) {
+    const { logic, origins, source_execution } = result.data;
+    if (original.logic.module !== logic.module) throw Error('Vector module mismatch');
+    const comparison = compareLogic(original.logic, logic);
+    if (comparison.status !== 'PASS')
+      throw Error('Vector source mismatch: ' + JSON.stringify(comparison));
+    outputs.set(style, {
+      ...emitVerilog(logic, { style, buses: original.buses }),
+      logic,
+      origins,
+      source_execution,
+    });
+  } else outputs.set(style, result.data);
 }
 mkdirSync(out);
 function save(name, data) {

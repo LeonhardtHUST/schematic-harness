@@ -13,7 +13,8 @@ import { requireRecord, has } from '../core/data.js';
 import { canonicalLogicType, LOGIC_GATE_TYPES } from '../core/logic-styles.js';
 import { text, xml } from './escape.js';
 import { assertRenderVerification } from './verification.js';
-import { prepareQuadNand } from './quad-nand.js';
+import { prepareLogicPackage } from './logic-package.js';
+import { supportsPackage } from '../logic-devices/sn74hc.js';
 import { prepareLm393 } from './lm393.js';
 import { prepareAds8681w, ads8681wVisibleDomains } from './ads8681w.js';
 import { prepareLogicGate, logicInstanceOverrides } from './logic-gate.js';
@@ -256,8 +257,8 @@ export function renderSchematic(ir, options = {}) {
   };
   const rows = ir.components.map((component) => {
     const packagePreview =
-      component.type === 'logic_basic.nand' && component.value === 'SN74HC00N'
-        ? prepareQuadNand
+      component.type.startsWith('logic_basic.') && supportsPackage(component.value)
+        ? prepareLogicPackage
         : component.type === 'analog.comparator' && component.value === 'LM393P'
           ? prepareLm393
           : component.type === 'mixed_signal.adc' && component.value === 'ADS8681W'
@@ -280,7 +281,11 @@ export function renderSchematic(ir, options = {}) {
       };
     }
     const logicAlias = canonicalLogicType(component.type);
-    if (LOGIC_GATE_TYPES.includes(logicAlias)) {
+    if (
+      LOGIC_GATE_TYPES.includes(logicAlias) ||
+      (component.device_class === 'logic_gate' &&
+        /^logic_basic\.(nand|nor|xor|not)$/.test(logicAlias))
+    ) {
       if (
         backend !== 'svg' &&
         !['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status)
@@ -477,7 +482,7 @@ export function renderSchematic(ir, options = {}) {
   for (const row of rows) {
     if (row.kind === 'logic-gate')
       warnings.push(
-        `${row.component.id}: conceptual two-input logic gate candidate only; no package, power, timing, or full-device validation.`,
+        `${row.component.id}: conceptual ${row.component.type === 'logic_basic.not' ? 'single-input' : 'two-input'} logic gate candidate only; no package, power, timing, or full-device validation.`,
       );
     if (row.kind === 'ads8681w')
       warnings.push(
@@ -488,9 +493,9 @@ export function renderSchematic(ir, options = {}) {
       warnings.push(
         `${row.component.id}: candidate LM393P preview; external resistors are retained in the IR. No standards or electrical ratings claim.`,
       );
-    if (row.kind === 'quad-nand')
+    if (row.kind === 'logic-package')
       warnings.push(
-        `${row.component.id}: candidate NAND preview with one shared power pair; no standards compliance claim.`,
+        `${row.component.id}: candidate ${row.component.type.slice('logic_basic.'.length).toUpperCase()} preview with one shared power pair; no standards compliance claim.`,
       );
     if (row.kind === 'opamp')
       warnings.push(

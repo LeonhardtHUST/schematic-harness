@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +107,27 @@ test('only the confirming session can export a resolved crossing with its audit 
 });
 
 const executablePath = process.env.SCHEMATIC_EDITOR_BROWSER;
+async function openWorkbench(t) {
+  const { server, pairing } = createService();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({ executablePath });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.goto('http://127.0.0.1:' + server.address().port);
+  await page.fill('#code', pairing);
+  await page.click('#pair');
+  await page.waitForSelector('#canvas svg');
+  return page;
+}
+
 test(
   'Web Verilog previews, locates the carry driver, and downloads the displayed bytes',
   {
@@ -113,22 +135,7 @@ test(
     timeout: 120000,
   },
   async (t) => {
-    const { server, pairing } = createService();
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    t.after(() => {
-      server.closeAllConnections();
-      server.close();
-    });
-    const browser = await chromium.launch({ executablePath });
-    t.after(() => browser.close());
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('http://127.0.0.1:' + server.address().port);
-    await page.fill('#code', pairing);
-    await page.click('#pair');
-    await page.waitForSelector('#canvas svg');
+    const page = await openWorkbench(t);
     await page.setInputFiles('#file', adder);
     await page.waitForFunction(() => document.querySelector('#title').value === 'input.ir');
     await page.click('#hdlOpen');
@@ -166,10 +173,263 @@ test(
     await page.fill('#hdlContract', '{}');
     assert.equal(await page.inputValue('#hdlSource'), '');
     assert.ok(await page.isDisabled('#hdlDownload'));
+    assert.ok(await page.isDisabled('#hdlSaveContract'));
     await page.click('#hdlPreview');
     await page.waitForSelector('#hdlError:not(:empty)');
     assert.ok(await page.isDisabled('#hdlDownload'));
     await page.click('#hdlClose');
+  },
+);
+
+test(
+  'Web imports scalar .v as packages and gates, links origins, and clears stale contracts',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    const original = await page.inputValue('#title');
+    await page.click('#hdlRead');
+    await page.setViewportSize({ width: 375, height: 740 });
+    assert.ok(await page.locator('#hdlInput').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.fill('#hdlText', 'module m(input A,output Y);\nassign Y=X;\nendmodule');
+    await page.click('#hdlApply');
+    await page.waitForSelector('#hdlInputError:not(:empty)');
+    assert.match(await page.textContent('#hdlInputError'), /^2:10 .*X/);
+    assert.equal(
+      await page
+        .locator('#hdlText')
+        .evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd)),
+      'X',
+    );
+    assert.equal(await page.inputValue('#title'), original);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    for (const mode of ['packages', 'gates']) {
+      if (mode === 'gates') {
+        await page.click('#hdlRead');
+        assert.equal(await page.inputValue('#hdlText'), '');
+        page.once('dialog', (d) => d.accept());
+      }
+      await page.setInputFiles('#hdlVFile', fixture('hdl/examples/half.v'));
+      await page.waitForFunction(() =>
+        document.querySelector('#hdlText').value.startsWith('module half'),
+      );
+      await page.selectOption('#hdlMode', mode);
+      await page.click('#hdlApply');
+      await page.waitForSelector('#hdlInput', { state: 'hidden' });
+      assert.equal(await page.inputValue('#title'), 'half');
+      assert.match(await page.textContent('#result'), /逻辑核对通过/);
+      assert.match(await page.textContent('#state'), /未保存/);
+      await page.click('#hdlOpen');
+      assert.equal(await page.inputValue('#hdlSource'), '');
+      const [saved] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click('#hdlSaveContract'),
+      ]);
+      assert.equal(saved.suggestedFilename(), 'half.interface.json');
+      const data = JSON.parse(readFileSync(await saved.path()));
+      assert.equal(data.module, 'half');
+      assert.deepEqual(data.outputs, ['COUT', 'SUM']);
+      assert.equal(data.unused.length, mode === 'gates' ? 0 : 6);
+      await page.click('#hdlPreview');
+      await page.waitForSelector('#hdlDownload:enabled');
+      const unit = mode === 'gates' ? 'G1' : 'U1.A';
+      const option = page.locator('#hdlLocation option').filter({ hasText: unit });
+      assert.match(await option.textContent(), /原文 2:16/);
+      assert.match(await page.inputValue('#hdlSource'), / = A \^ B;/);
+      await page.click('#hdlClose');
+    }
+    page.once('dialog', (d) => d.accept());
+    await page.click('#new');
+    await page.click('#hdlOpen');
+    assert.equal(await page.inputValue('#hdlContract'), '');
+    assert.equal(await page.inputValue('#hdlSource'), '');
+    assert.ok(await page.isDisabled('#hdlSaveContract'));
+    assert.ok(await page.isDisabled('#hdlDownload'));
+  },
+);
+
+test(
+  'An inconclusive comparison, late response or cancelled discard leaves the old drawing intact',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    const title = await page.inputValue('#title');
+    await page.click('#hdlRead');
+    await page.fill('#hdlText', readFileSync(fixture('hdl/examples/half.v'), 'utf8'));
+    const api = '**/api/operate';
+    await page.route(
+      api,
+      (route) => route.fulfill({ json: { ok: true, data: { status: 'UNKNOWN' } } }),
+      { times: 1 },
+    );
+    await page.click('#hdlApply');
+    await page.waitForSelector('#hdlInputError:not(:empty)');
+    assert.match(await page.textContent('#hdlInputError'), /核对未通过/);
+    assert.equal(await page.inputValue('#title'), title);
+
+    const hold = Promise.withResolvers();
+    await page.route(
+      api,
+      async (route) => {
+        const response = await route.fetch();
+        await hold.promise;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    const [request] = await Promise.all([page.waitForRequest(api), page.click('#hdlApply')]);
+    assert.equal(Object.hasOwn(request.postDataJSON(), 'ir'), false);
+    await page.fill('#hdlText', 'module replacement');
+    const delivered = page.waitForResponse(api);
+    hold.resolve();
+    assert.equal((await (await delivered).json()).data.status, 'PASS');
+    await page.click('#hdlCancel');
+    assert.equal(await page.inputValue('#title'), title);
+
+    await page.fill('#title', '未保存的工作');
+    await page.click('#hdlRead');
+    await page.fill('#hdlText', readFileSync(fixture('hdl/examples/half.v'), 'utf8'));
+    page.once('dialog', (d) => d.dismiss());
+    await page.click('#hdlApply');
+    await page.waitForSelector('#hdlApply:enabled');
+    assert.equal(await page.inputValue('#title'), '未保存的工作');
+    assert.ok(await page.isVisible('#hdlInput'));
+  },
+);
+
+test('interactive import rejects excessive gate expansion before rendering', async () => {
+  const { operate } = createOperations({});
+  for (const [mode, count] of [
+    ['gates', 101],
+    ['packages', 401],
+    ['packages', 1500],
+  ]) {
+    const source =
+      'module m(input A,output Y); assign Y=' +
+      Array(count + 1)
+        .fill('A')
+        .join(' & ') +
+      '; endmodule';
+    const result = await operate({ action: 'import_verilog', options: { mode, source } });
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /100 个器件/);
+  }
+});
+
+test(
+  'long Verilog names retain their full interface and save under a bounded document title',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    const name = 'm'.repeat(130);
+    await page.click('#hdlRead');
+    await page.fill('#hdlText', 'module ' + name + '(input A,output Y); assign Y=~A; endmodule');
+    await page.click('#hdlApply');
+    await page.waitForSelector('#hdlInput', { state: 'hidden' });
+    assert.equal(await page.inputValue('#title'), name.slice(0, 120));
+    await page.click('#hdlOpen');
+    assert.equal(JSON.parse(await page.inputValue('#hdlContract')).module, name);
+    await page.click('#hdlClose');
+    await page.click('#save');
+    await page.waitForFunction(() => document.querySelector('#state').textContent.includes('r1'));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#state').textContent.includes('r1'));
+    assert.equal(await page.inputValue('#title'), name.slice(0, 120));
+  },
+);
+
+test(
+  'embedded Verilog diagram survives the SiYuan plugin asset writer and reopen',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const { server, pairing } = createService();
+    const host = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<!doctype html><body><div id="tab" style="height:850px"></div></body>');
+    });
+    for (const s of [server, host]) {
+      s.listen(0, '127.0.0.1');
+      await once(s, 'listening');
+      t.after(() => {
+        s.closeAllConnections();
+        s.close();
+      });
+    }
+    const origin = (s) => 'http://127.0.0.1:' + s.address().port;
+    const browser = await chromium.launch({ executablePath });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    await page.goto(origin(host));
+    // Real plugin mount, messages, SVG sanitizer and project serialization.
+    // Replace the notebook and its file API with a local in-memory adapter.
+    await page.evaluate(() => {
+      window.assets = {};
+      window.errors = [];
+      window.fetch = async (url, { body }) => {
+        if (url === '/api/file/putFile')
+          window.assets[body.get('path')] = await body.get('file').text();
+        else if (url === '/api/file/getFile')
+          return Response.json(JSON.parse(window.assets[JSON.parse(body).path]));
+        else if (url === '/api/block/insertBlock') {
+          window.markdown = JSON.parse(body).data;
+          return Response.json({
+            code: 0,
+            data: [{ doOperations: [{ id: '20261221111111-abcde13' }] }],
+          });
+        } else throw Error(url);
+        return Response.json({ code: 0 });
+      };
+      window.tabData = { id: '20261221111111-abcde12', source: null };
+      window.require = () => ({ Plugin: class {}, showMessage: (s) => window.errors.push(s) });
+      window.module = {};
+    });
+    const plugin = readFileSync(new URL('../plugins/siyuan/plugin.cjs', import.meta.url), 'utf8');
+    await page.addScriptTag({ content: plugin.replace('http://127.0.0.1:47831', origin(server)) });
+    const open = async () => {
+      await page.evaluate(() => {
+        window.testTab?.cleanup();
+        window.testTab = { element: document.querySelector('#tab'), data: window.tabData };
+        window.mount(window.testTab);
+      });
+      const frame = page.frameLocator('iframe');
+      await frame.locator('#code').fill(pairing);
+      await frame.locator('#pair').click();
+      await frame.locator('#canvas svg').waitFor();
+      return frame;
+    };
+    const frame = await open();
+    await frame.locator('#hdlRead').click();
+    await frame.locator('#hdlText').fill(readFileSync(fixture('hdl/examples/mixed.v'), 'utf8'));
+    await frame.locator('#hdlMode').selectOption('gates');
+    await frame.locator('#hdlApply').click();
+    await frame.locator('#hdlInput').waitFor({ state: 'hidden' });
+    await frame.locator('#hdlOpen').click();
+    const portText = await frame.locator('#hdlContract').inputValue();
+    await frame.locator('#hdlPreview').click();
+    await frame.locator('#hdlDownload:enabled').waitFor();
+    const first = await frame.locator('#hdlSource').inputValue();
+    await frame.locator('#hdlClose').click();
+    await frame.locator('#save').click();
+    await page.waitForFunction(() => window.markdown || window.errors.length);
+    const { assets, markdown, errors } = await page.evaluate(() => ({
+      assets: window.assets,
+      markdown: window.markdown,
+      errors: window.errors,
+    }));
     assert.deepEqual(errors, []);
+    const saved = Object.entries(assets);
+    assert.equal(saved.length, 2);
+    for (const [path] of saved) assert.ok(markdown.includes(path.slice('/data/'.length)));
+    const svg = saved.find(([name]) => name.endsWith('.svg'))[1];
+    assert.match(svg, /fill="#fff"/);
+    assert.match(svg, /G6/);
+    const project = JSON.parse(saved.find(([name]) => name.endsWith('.schematic.json'))[1]);
+    assert.equal(project.ir.components.length, 6);
+    assert.equal(project.layout.parts.length, 6);
+    const reopened = await open();
+    await reopened.locator('#hdlOpen').click();
+    await reopened.locator('#hdlContract').fill(portText);
+    await reopened.locator('#hdlPreview').click();
+    await reopened.locator('#hdlDownload:enabled').waitFor();
+    assert.equal(await reopened.locator('#hdlSource').inputValue(), first);
   },
 );

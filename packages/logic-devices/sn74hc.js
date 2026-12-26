@@ -29,6 +29,38 @@ const models = new Map([
   ['SN74HC86N', { op: 'xor', units: quad }],
 ]);
 
+export function supportsPackage(value) {
+  return models.has(value);
+}
+
+export function newPackage(id, op, { ground, power }) {
+  const model = [...models].find(([, item]) => item.op === op);
+  if (!model) throw new Error(`no digital package for ${op}`);
+  const [value, { units }] = model;
+  return {
+    type: 'logic_basic.' + op,
+    value,
+    device_kind: 'logic_gate_ic',
+    device_class: 'independently_powered_ic',
+    terminals: {},
+    power_unit_connections: { 7: ground, 14: power },
+    required_supply_pins: ['7', '14'],
+    package_units: structuredClone(units),
+    id,
+  };
+}
+
+// The editor starts with unconnected pins, including both power pins.
+// Derive templates from the same model used to check imported drawings.
+export function packageTemplates() {
+  return [...models.values()].map(({ op }) => {
+    const { id: _id, ...part } = newPackage(null, op, { ground: null, power: null });
+    for (const unit of Object.values(part.package_units))
+      for (const pin of Object.values(unit)) part.terminals[pin] = null;
+    return part;
+  });
+}
+
 function exactKeys(record, keys) {
   return (
     record &&

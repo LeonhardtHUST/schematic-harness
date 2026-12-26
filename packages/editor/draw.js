@@ -166,6 +166,34 @@ const glyphs = new Map(
     ],
   }),
 );
+// Keep the inversion bubble between the body and the output lead.
+const inverted = new Set(['logic_basic.not', 'logic_basic.nand', 'logic_basic.nor']);
+glyphs.set('logic_basic.nand', glyphs.get('logic_basic.and'));
+glyphs.set('logic_basic.nor', glyphs.get('logic_basic.or'));
+glyphs.set('logic_basic.xor', [
+  ...glyphs.get('logic_basic.or'),
+  line(curve([-46, -28], [-20, 0], [-46, 28])),
+]);
+glyphs.set('logic_basic.not', [
+  line(
+    [
+      [-38, -28],
+      [38, 0],
+      [-38, 28],
+      [-38, -28],
+    ],
+    ink,
+    paper,
+  ),
+]);
+const functions = new Map([
+  ['logic_basic.and', '&'],
+  ['logic_basic.nand', '&'],
+  ['logic_basic.or', '≥1'],
+  ['logic_basic.nor', '≥1'],
+  ['logic_basic.xor', '=1'],
+  ['logic_basic.not', '1'],
+]);
 const round = (n) => Math.round(n * 1000) / 1000;
 function svgItem(item, attrs = '') {
   const { kind, x, y, r, fill, stroke, points, text, size } = item;
@@ -195,6 +223,10 @@ const dimensions = new Map(
     'analog.opamp': [38, 36],
     'logic_basic.and': [38, 28],
     'logic_basic.or': [38, 31],
+    'logic_basic.nand': [50, 28],
+    'logic_basic.nor': [50, 31],
+    'logic_basic.xor': [46, 31],
+    'logic_basic.not': [50, 28],
   }),
 );
 // Compact only exact base-unit decimals, preserving all significant digits.
@@ -236,7 +268,7 @@ export function scene(p, ui, styles = new Map()) {
         type = c.type.replace(/^logic\./, 'logic_basic.');
       const style = styles.get(c.id);
       const ps = pins(c),
-        glyph = glyphs.get(type),
+        glyph = Object.keys(c.package_units ?? {}).length ? undefined : glyphs.get(type),
         ic = !glyph,
         gate = type.startsWith('logic_basic.');
       const h = ic ? Math.max(40, Math.ceil(ps.length / 2) * 13 + 10) : 40;
@@ -245,7 +277,7 @@ export function scene(p, ui, styles = new Map()) {
       const body = ic
         ? [rect(78, h)]
         : rectangular
-          ? [rect(38, 28), label(0, 0, type.endsWith('.and') ? '&' : '≥1', 16)]
+          ? [rect(38, 28), label(0, 0, functions.get(type), 16)]
           : zigzag
             ? [
                 line([
@@ -262,6 +294,7 @@ export function scene(p, ui, styles = new Map()) {
                 ]),
               ]
             : [...glyph];
+      if (!ic && inverted.has(type)) body.push(circle(44, 0, 6));
       if (type === 'switch_control.spst')
         body.push(line([[-18, 0], c.state === 'closed' ? [18, 0] : [16, -14]]));
       const selected = ui?.selected.has(c.id);
@@ -319,8 +352,13 @@ export function scene(p, ui, styles = new Map()) {
           } else {
             const out = ['OUT', 'Y'].includes(name);
             x = out ? 60 : -60;
-            dx = out ? 38 : !rectangular && type.endsWith('.or') ? -28 : -38;
-            y = dy = out ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
+            dx = out ? (inverted.has(type) ? 50 : 38) : -38;
+            if (!out && !rectangular) {
+              if (type === 'logic_basic.or' || type === 'logic_basic.nor') dx = -28;
+              if (type === 'logic_basic.xor') dx = -36;
+            }
+            y = dy =
+              out || type === 'logic_basic.not' ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
           }
         }
         const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),

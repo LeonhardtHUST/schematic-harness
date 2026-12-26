@@ -1,30 +1,127 @@
 import { parseUniqueJson } from '../core/json-text.js';
 
-function locations({ ports, nodes, origins }) {
+const $ = (id) => document.getElementById('hdl' + id);
+
+function locations({ ports, nodes, origins }, imported) {
   const labels = new Map();
+  const from = (pos) => (pos ? '  ← 原文 ' + pos.line + ':' + pos.column : '');
   for (const [id, port] of Object.entries(ports)) {
-    labels.set(port.line, '端口 ' + id);
-    if (port.driverLine) labels.set(port.driverLine, '输出 ' + id);
+    const pos = imported?.origins[id];
+    labels.set(port.line, '端口 ' + id + from(pos));
+    if (port.driverLine) labels.set(port.driverLine, '输出 ' + id + from(pos?.assignment));
   }
   for (const [id, node] of Object.entries(nodes)) {
     const { pins, inputNets, net } = origins[id];
     if (!pins) labels.set(node.line, net);
     else {
       const inputs = inputNets.map((n, i) => (i === 0 ? pins.A : pins.B) + '=' + n);
-      labels.set(node.line, id + '  ' + inputs.join('  ') + ' → ' + pins.Y + '=' + net);
+      const source = imported?.ir.source.logic_units[id]?.[0];
+      labels.set(
+        node.line,
+        id +
+          '  ' +
+          inputs.join('  ') +
+          ' → ' +
+          pins.Y +
+          '=' +
+          net +
+          from(imported?.origins[source]),
+      );
     }
   }
   return [...labels].sort(([a], [b]) => a - b);
 }
 
-export function bindVerilog(op, download) {
-  const $ = (id) => document.getElementById('hdl' + id);
+function bindImport(read, accept) {
+  const dialog = $('Input');
+  const source = $('Text');
+  const mode = $('Mode');
+  const error = $('InputError');
+  const apply = $('Apply');
+  let request = 0;
+  function invalidate() {
+    request++;
+    error.textContent = '';
+    apply.disabled = false;
+  }
+  const current = (id) => id === request && dialog.open;
+  $('Read').onclick = () => {
+    invalidate();
+    dialog.showModal();
+  };
+  $('Cancel').onclick = () => dialog.close();
+  dialog.onclose = invalidate;
+  source.oninput = mode.onchange = invalidate;
+  $('Choose').onclick = () => $('VFile').click();
+  $('VFile').onchange = async () => {
+    const file = $('VFile').files[0];
+    $('VFile').value = '';
+    if (!file) return;
+    invalidate();
+    const id = request;
+    apply.disabled = true;
+    source.value = '';
+    try {
+      if (file.size > 1024 * 1024) throw Error('源码文件超过 1 MiB');
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      if (current(id)) source.value = text;
+    } catch (e) {
+      if (current(id)) error.textContent = e.message;
+    } finally {
+      if (current(id)) apply.disabled = false;
+    }
+  };
+  apply.onclick = async () => {
+    invalidate();
+    const id = request;
+    apply.disabled = true;
+    try {
+      if (!source.value.trim()) throw Error('请填写源码或读取 .v 文件');
+      const data = await read({ source: source.value, mode: mode.value });
+      if (!current(id)) return;
+      if (data.status !== 'PASS') throw Error('逻辑核对未通过，保留当前图稿');
+      accept(data);
+    } catch (e) {
+      if (!current(id)) return;
+      error.textContent = e.message;
+      const pos = /^(\d+):(\d+) /.exec(e.message);
+      if (pos) {
+        const offset =
+          source.value
+            .split('\n')
+            .slice(0, Number(pos[1]) - 1)
+            .reduce((sum, line) => sum + line.length + 1, 0) +
+          Number(pos[2]) -
+          1;
+        source.focus();
+        source.setSelectionRange(offset, offset + 1);
+      }
+    } finally {
+      if (current(id)) apply.disabled = false;
+    }
+  };
+  return () => {
+    invalidate();
+    source.value = '';
+    $('Read').disabled = false;
+    if (dialog.open) dialog.close();
+  };
+}
+
+export function bindVerilog({ op, download, read, accept }) {
   const dialog = $('');
   const contract = $('Contract');
   const style = $('Style');
   const source = $('Source');
   const location = $('Location');
   let request = 0;
+  let imported;
+  const resetImport = bindImport(read, (data) => {
+    if (!accept(data)) return;
+    imported = data;
+    contract.value = JSON.stringify(data.contract, null, 2);
+    $('SaveContract').disabled = false;
+  });
 
   // Invalidate in-flight reads and previews on every input or diagram change.
   function invalidate() {
@@ -40,14 +137,18 @@ export function bindVerilog(op, download) {
   $('Open').onclick = () => dialog.showModal();
   $('Close').onclick = () => dialog.close();
   dialog.onclose = invalidate;
-  contract.oninput = invalidate;
+  function editContract() {
+    invalidate();
+    $('SaveContract').disabled = true;
+  }
+  contract.oninput = editContract;
   style.onchange = invalidate;
   $('Import').onclick = () => $('File').click();
   $('File').onchange = async () => {
     const file = $('File').files[0];
     $('File').value = '';
     if (!file) return;
-    invalidate();
+    editContract();
     contract.value = '';
     const id = request;
     try {
@@ -71,7 +172,7 @@ export function bindVerilog(op, download) {
       if (id !== request || !dialog.open) return;
       source.value = data.source;
       location.add(new Option('选择端口或器件引脚', ''));
-      for (const [n, label] of locations(data))
+      for (const [n, label] of locations(data, imported))
         location.add(new Option('第 ' + n + ' 行  ' + label, String(n)));
       location.disabled = false;
       const omitted = data.omittedNodeIds.length
@@ -79,6 +180,7 @@ export function bindVerilog(op, download) {
         : '';
       $('Summary').textContent = '模块 ' + data.moduleName + omitted;
       $('Download').disabled = false;
+      $('SaveContract').disabled = false;
     } catch (error) {
       if (id === request) $('Error').textContent = error.message;
     } finally {
@@ -86,6 +188,7 @@ export function bindVerilog(op, download) {
     }
   };
   $('Download').onclick = () => download('.' + style.value + '.v', source.value);
+  $('SaveContract').onclick = () => download('.interface.json', contract.value + '\n');
   location.onchange = () => {
     if (!location.value) return;
     const index = Number(location.value) - 1;
@@ -103,7 +206,9 @@ export function bindVerilog(op, download) {
   };
 
   return () => {
-    invalidate();
+    resetImport();
+    imported = undefined;
+    editContract();
     contract.value = '';
     $('Open').disabled = false;
     if (dialog.open) dialog.close();

@@ -1,5 +1,9 @@
 import { routeBanks } from './router.js';
 
+const gateSymbol = (c) =>
+  c.device_class === 'logic_gate' && /^logic_basic\.(and|or|nand|nor|xor|not)$/.test(c.type);
+const gatePackage = (c) => c.device_kind === 'logic_gate_ic' && /^SN74HC\d\dN$/.test(c.value);
+
 // Stable signal-flow order. Keep independent front ends in the same column.
 function levels(devices, links) {
   const remaining = new Set(devices),
@@ -206,6 +210,11 @@ function packageBanks(chips, pins) {
     // Allocate whole local fan-outs to banks. Penalize inter-chip signals
     // facing away from their peer and prefer inputs on the left.
     const blocks = [...groups.values()]
+      // Ground can occupy more than one full bank when both spare and
+      // active inputs are tied low. Split only when one side cannot fit it.
+      .flatMap((group) =>
+        gatePackage(c) && group.length > rows ? [group.slice(0, rows), group.slice(rows)] : [group],
+      )
       .map((group) => {
         const net = group[0].net;
         const remote = [...(peers.get(net) ?? [])].filter((j) => j !== i);
@@ -264,6 +273,14 @@ export function multiStage(components, pins, numberedPins) {
   // The general canvas still handles mixed devices and larger documents.
   if (components.length < 2 || components.length > 48) return;
   const sorted = [...components].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const gates = sorted.filter(gateSymbol);
+  if (gates.length) {
+    const chips = sorted.filter(gatePackage);
+    if (gates.length + chips.length !== sorted.length || chips.length > 10) return;
+    const placed = packageBanks(chips, pins);
+    if (!placed || !placeGates(gates, pins, placed)) return;
+    return routed(placed, pins, numberedPins);
+  }
   const active = sorted.filter((c) => !c.type.startsWith('passive.'));
   if (active.length < 2 || active.length > 10) return;
   const passives = sorted.filter((c) => !active.includes(c));
@@ -279,6 +296,20 @@ export function multiStage(components, pins, numberedPins) {
   )
     placed = packageBanks(active, pins);
   if (!placed || placed.size !== components.length) return;
+  const initial = routed(placed, pins, numberedPins);
+  if (initial || !components.every(gatePackage)) return initial;
+  // When a row of packages saturates the available tracks, stagger the
+  // packages and allow extra channels above and below their pin banks.
+  let i = 0;
+  for (const part of placed.values()) {
+    part.x = 220 + i * 510;
+    part.y = 350 + (i % 3) * 156;
+    i++;
+  }
+  return routed(placed, pins, numberedPins, true);
+}
+
+function routed(placed, pins, numberedPins, dense = false) {
   const pads = [],
     obstacles = [];
   for (const [c, part] of placed) {
@@ -287,6 +318,13 @@ export function multiStage(components, pins, numberedPins) {
       obstacles.push({ x, y, w: 110, h: Math.ceil(part.pinOrder.length / 2) * 13 + 48 });
       for (const p of numberedPins(c, part.pinOrder))
         pads.push({ ...p, x: x + p.x, y: y + p.y, dx: p.side, dy: 0 });
+    } else if (gateSymbol(c)) {
+      obstacles.push({ x, y, w: 60, h: 46 });
+      for (const pin of pins(c)) {
+        const dx = pin.name === 'Y' ? 1 : -1;
+        const offset = dx === 1 || c.type === 'logic_basic.not' ? 0 : pin.name === 'A' ? -14 : 14;
+        pads.push({ ...pin, x: x + dx * 60, y: y + offset, dx, dy: 0 });
+      }
     } else if (c.type === 'analog.opamp') {
       obstacles.push({ x, y, w: 60, h: 60 });
       for (const pin of pins(c)) {
@@ -320,5 +358,42 @@ export function multiStage(components, pins, numberedPins) {
     )
       return;
   }
-  return routeBanks([...placed.values()], pads, obstacles);
+  return routeBanks([...placed.values()], pads, obstacles, dense);
+}
+
+// Place conceptual gates by dependency depth. Named A/B/Y terminals must
+// escape the same points the editor uses for both distinctive and IEC shapes.
+function placeGates(components, pins, placed) {
+  const sorted = [...components].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+  const drivers = new Map(sorted.map((chip) => [chip.terminals.Y, chip]));
+  const incoming = new Map();
+  const links = [];
+  for (const to of sorted) {
+    const names = to.type === 'logic_basic.not' ? ['A', 'Y'] : ['A', 'B', 'Y'];
+    if (pins(to).length !== names.length || !names.every((name) => to.terminals[name])) return;
+    const sources = [to.terminals.A, to.terminals.B]
+      .filter(Boolean)
+      .map((net) => drivers.get(net))
+      .filter(Boolean);
+    incoming.set(to, sources);
+    for (const from of sources) links.push({ from, to });
+  }
+  const layers = levels(sorted, links);
+  const mid = 120 + (Math.max(...layers.map((l) => l.length)) - 1) * 90;
+  const startX = 220 + placed.size * 400;
+  for (const [i, layer] of layers.entries()) {
+    const rank = (c) => {
+      const parents = incoming.get(c);
+      return parents.length
+        ? parents.reduce((sum, p) => sum + (placed.get(p)?.y ?? mid), 0) / parents.length
+        : mid;
+    };
+    layer.sort((a, b) => rank(a) - rank(b));
+    for (const [j, chip] of layer.entries()) {
+      const x = startX + i * 340,
+        y = mid + (2 * j - layer.length + 1) * 90;
+      placed.set(chip, { id: chip.id, x, y });
+    }
+  }
+  return true;
 }

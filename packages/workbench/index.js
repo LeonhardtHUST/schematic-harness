@@ -2,6 +2,7 @@ import { prepareFonts } from '../editor/fonts/index.js';
 import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
+import { parseUniqueJson } from '../core/json-text.js';
 import { bindVerilog } from './verilog.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -84,7 +85,33 @@ function wrap(fn) {
 }
 const on = (id, fn) => ($(id).onclick = wrap(fn));
 const op = (action, options, ir = project.ir) => client.operate(action, ir, options);
-const resetVerilog = bindVerilog(op, download);
+const resetVerilog = bindVerilog({
+  op,
+  download,
+  read: (options) => client.operate('import_verilog', undefined, options),
+  accept({ ir, contract }) {
+    const data = { title: contract.module.slice(0, 120), project: prepare({ ir }) };
+    // Check the actual save envelope with the server's JSON limits before
+    // discarding the current drawing, including the generated layout.
+    const serialized = JSON.stringify({ ...data, revision: 0 });
+    try {
+      if (new TextEncoder().encode(serialized).length > 8 * 1024 * 1024) throw Error();
+      parseUniqueJson(serialized);
+    } catch {
+      throw Error('生成图稿超过保存上限，保留当前图稿');
+    }
+    if (!discard()) return false;
+    load(data, true);
+    output(
+      '已导入 ' +
+        contract.module +
+        '，共 ' +
+        ir.components.length +
+        ' 个器件。组合逻辑核对通过。请在 Verilog 中下载接口或预览源码。',
+    );
+    return true;
+  },
+});
 function button(label, action) {
   const b = document.createElement('button');
   b.textContent = label;

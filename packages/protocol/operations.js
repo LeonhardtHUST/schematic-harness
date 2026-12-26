@@ -25,6 +25,8 @@ import { executeSimulation } from '../core/simulation-runner.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { exportSpice } from '../core/spice.js';
 import { checkPackage } from '../logic-devices/index.js';
+import { importVerilog } from '../hdl/import.js';
+import { VerilogError } from '../hdl/read-verilog.js';
 import { emitVerilog } from '../hdl/index.js';
 import { parsePassiveText } from '../core/passive-text.js';
 import { renderSchematic } from './render.js';
@@ -743,6 +745,26 @@ export function createOperations(runtime) {
         netlist: exportSpice(ir),
         job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
       };
+    },
+
+    async import_verilog(request) {
+      const { source, mode } = actionOptions(request, ['source', 'mode']);
+      if (typeof source !== 'string' || !['packages', 'gates'].includes(mode))
+        throw new ProtocolError('INVALID_REQUEST', 'import_verilog requires source and mode');
+      try {
+        const result = importVerilog(source, mode);
+        validateIRLifecycle(result.ir);
+        return { ...result, source_execution: 'not-executed' };
+      } catch (error) {
+        if (error instanceof VerilogError)
+          throw new ProtocolError('VERILOG_INVALID', error.message, {
+            reason: error.code,
+            line: error.line,
+            column: error.column,
+            offset: error.offset,
+          });
+        throw error;
+      }
     },
 
     async verilog(request) {

@@ -22,6 +22,7 @@ export const ACTIONS = Object.freeze([
   'route',
   'netlist',
   'verilog',
+  'import_verilog',
   'render',
   'draw_text',
   'render_execute',
@@ -91,9 +92,9 @@ export function requireRequest(value) {
   if (execution || action === 'verilog')
     return { action, ir: value.ir, options: value.options ?? {} };
   // Keep this action from accepting an IR, a free-form prompt, or runner options.
-  if (action === 'draw_text') {
+  if (action === 'draw_text' || action === 'import_verilog') {
     if (Object.keys(value).some((key) => key !== 'action' && key !== 'options'))
-      throw new ProtocolError('INVALID_REQUEST', 'draw_text accepts only operation options');
+      throw new ProtocolError('INVALID_REQUEST', action + ' accepts only operation options');
     return { action, options: value.options ?? {} };
   }
   if (value.prompt !== undefined && typeof value.prompt !== 'string') {

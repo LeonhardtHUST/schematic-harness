@@ -22,6 +22,7 @@ const files = new Map([
     'workbench/verilog',
     'core/json-text',
     'editor/model',
+    'logic-devices/sn74hc',
     'editor/stages',
     'editor/router',
     'editor/labels',

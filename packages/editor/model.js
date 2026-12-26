@@ -1,19 +1,33 @@
+import { packageTemplates } from '../logic-devices/sn74hc.js';
 import { multiStage } from './stages.js';
 const empty = (keys) => Object.fromEntries(keys.split(' ').map((k) => [k, null]));
 function chip(type, value, device_kind, signals, power, units) {
-  const shared = value === 'SN74HC00N';
   return {
     type,
     value,
     device_kind,
     device_class: 'independently_powered_ic',
     terminals: empty(signals),
-    [shared ? 'power_unit_connections' : 'power_terminals']: empty(power),
+    power_terminals: empty(power),
     required_supply_pins: power.split(' '),
     ...(units ? { package_units: units } : {}),
   };
 }
 const simple = (type, pins = '1 2') => ({ type, terminals: empty(pins) });
+const gate = (label) => [
+  'U',
+  label,
+  {
+    ...simple('logic_basic.' + label.toLowerCase(), label === 'NOT' ? 'A Y' : 'A B Y'),
+    device_class: 'logic_gate',
+  },
+];
+// Keep the original palette indices for saved drag data.
+const [nandPackage, ...additionalPackages] = packageTemplates().map((part) => [
+  'U',
+  part.value,
+  part,
+]);
 export const devices = [
   ['R', '电阻', simple('passive.resistor')],
   ['C', '电容', simple('passive.capacitor')],
@@ -23,18 +37,9 @@ export const devices = [
   ['S', '开关', { ...simple('switch_control.spst'), state: 'open' }],
   ['J', '端子', simple('connector.terminal', '1')],
   ['U', '运放', chip('analog.opamp', 'OP', 'opamp', 'IN_PLUS IN_MINUS OUT', 'V_PLUS V_MINUS')],
-  ['U', 'AND', simple('logic_basic.and', 'A B Y')],
-  ['U', 'OR', simple('logic_basic.or', 'A B Y')],
-  [
-    'U',
-    'SN74HC00N',
-    chip('logic_basic.nand', 'SN74HC00N', 'logic_gate_ic', '1 2 3 4 5 6 8 9 10 11 12 13', '7 14', {
-      A: { A: '1', B: '2', Y: '3' },
-      B: { A: '4', B: '5', Y: '6' },
-      C: { A: '9', B: '10', Y: '8' },
-      D: { A: '12', B: '13', Y: '11' },
-    }),
-  ],
+  gate('AND'),
+  gate('OR'),
+  nandPackage,
   [
     'U',
     'LM393P',
@@ -59,6 +64,8 @@ export const devices = [
       },
     },
   ],
+  ...['XOR', 'NOT', 'NAND', 'NOR'].map(gate),
+  ...additionalPackages,
 ];
 const fields = ['terminals', 'power_terminals', 'power_unit_connections'];
 export function pins(c) {
@@ -71,6 +78,41 @@ export function pins(c) {
       net: c[field][name],
     })),
   );
+}
+// Generated logic diagrams have one derived observation per named net.
+export function logicWires(components) {
+  const groups = new Map();
+  for (const chip of components) {
+    for (const { net, name } of pins(chip)) {
+      if (!net) continue;
+      if (!groups.has(net)) groups.set(net, []);
+      groups.get(net).push(chip.id + '.' + name);
+    }
+  }
+  return [...groups].map(([net, refs], i) => ({
+    id: 'w' + (i + 1),
+    pins: refs,
+    net_labels: [net],
+  }));
+}
+
+// Update derived data only when it still matches the untouched diagram.
+// Never regenerate evidence from a Reader, crossings or manual observations.
+function onLogicEdit(ir) {
+  if (
+    ir.read_status !== 'born-digital' ||
+    ir.source?.kind !== 'generated' ||
+    !ir.source.logic_units ||
+    Object.hasOwn(ir.provenance ?? {}, 'reader') ||
+    ir.uncertainties?.length ||
+    ir.observations?.crossings?.length ||
+    JSON.stringify(ir.observations?.wires) !== JSON.stringify(logicWires(ir.components))
+  )
+    return;
+  return () => {
+    ir.source.logic_units = {};
+    ir.observations.wires = logicWires(ir.components);
+  };
 }
 export function index(p) {
   const all = new Map(p.ir.components.flatMap((c) => pins(c).map((t) => [t.key, t])));
@@ -388,11 +430,18 @@ function next(prefix, used) {
   return prefix + i;
 }
 export function add(p, [prefix, , template], point) {
-  const id = next(prefix, (k) => p.ir.components.some((c) => c.id === k));
+  const refresh = onLogicEdit(p.ir);
+  const id = next(
+    prefix,
+    (k) =>
+      p.ir.components.some((c) => c.id === k) ||
+      (template.device_class === 'logic_gate' && Object.hasOwn(p.ir.nets, k)),
+  );
   const c = structuredClone(template);
   for (const { table, name } of pins(c)) table[name] = null;
   p.ir.components.push({ ...c, id });
   p.layout.parts.push({ id, x: point.x, y: point.y, rotation: 0 });
+  refresh?.();
   return id;
 }
 function newNet(p) {
@@ -407,6 +456,7 @@ export function connect(p, a, b, bends = [], merge = false) {
   if (!left || !right || a === b) throw Error('请选择两个不同引脚');
   if (p.layout.wires.some((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a)))
     throw Error('已有连线');
+  const refresh = onLogicEdit(p.ir);
   const net = left.net || right.net || newNet(p);
   if (left.net && right.net && left.net !== right.net) {
     if (!merge) throw Error('合并网络需要确认');
@@ -417,6 +467,7 @@ export function connect(p, a, b, bends = [], merge = false) {
   }
   left.table[left.name] = right.table[right.name] = net;
   p.layout.wires.push({ a, b, bends });
+  refresh?.();
 }
 // Split an existing polyline at its closest point, never at an inferred crossing.
 export function branch(p, i, route, pos, start, bends = []) {
@@ -487,6 +538,7 @@ export function cut(p, i) {
       if (k === b) reached.add(a);
     }
   if (reached.has(wire.a)) return prune(p);
+  const refresh = onLogicEdit(p.ir);
   const other = [...reached].filter((k) => !all.get(k).junction).length <= 1 ? null : newNet(p);
   const left = [...all.values()].filter((t) => !t.junction && t.net === net && !reached.has(t.key));
   for (const k of reached) {
@@ -504,6 +556,7 @@ export function cut(p, i) {
     for (const j of p.layout.junctions) if (j.net === net) j.net = null;
   }
   prune(p);
+  refresh?.();
 }
 export function remove(p, ids) {
   const incident = new Set(
@@ -512,8 +565,10 @@ export function remove(p, ids) {
   let i;
   while ((i = p.layout.wires.findIndex((w) => incident.has(w.a) || incident.has(w.b))) !== -1)
     cut(p, i);
+  const refresh = onLogicEdit(p.ir);
   p.ir.components = p.ir.components.filter((c) => !ids.has(c.id));
   p.layout.parts = p.layout.parts.filter((c) => !ids.has(c.id));
+  refresh?.();
 }
 export function rename(p, old, name) {
   if (
@@ -522,7 +577,9 @@ export function rename(p, old, name) {
     Object.hasOwn(p.ir.nets, name)
   )
     throw Error('网络名称不合法或已存在');
+  const refresh = onLogicEdit(p.ir);
   p.ir.nets[name] = p.ir.nets[old];
   delete p.ir.nets[old];
   for (const t of index(p).values()) if (t.net === old) t.table[t.name] = name;
+  refresh?.();
 }

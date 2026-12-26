@@ -15,7 +15,13 @@ function blank() {
 test('All palette devices are editable without invented connections', () => {
   const p = blank();
   devices.forEach((d, i) => add(p, d, { x: i * 300, y: 0 }));
-  assert.equal(p.ir.components.length, 13);
+  assert.equal(p.ir.components.length, 22);
+  assert.deepEqual(
+    p.ir.components
+      .filter((c) => c.device_kind === 'logic_gate_ic')
+      .map((c) => [c.value, pins(c).length]),
+    ['00', '02', '04', '08', '32', '86'].map((model) => ['SN74HC' + model + 'N', 14]),
+  );
   assert.equal(validateIR(p.ir).valid, true);
   assert.equal(p.ir.components.flatMap(pins).filter((t) => t.net !== null).length, 0);
   assert.equal(p.layout.wires.length, 0);

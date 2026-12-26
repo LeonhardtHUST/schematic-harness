@@ -84,6 +84,7 @@ V1 VIN GND 5 V
 R1 VIN OUT 1000 Ohm
 C1 OUT GND 0.000001 F</textarea>
           <button id="draw">从文本绘图</button>
+          <button id="hdlRead" disabled>导入 Verilog</button>
         </section>
         <section class="local">
           <h2>图片识别</h2>
@@ -155,6 +156,34 @@ C1 OUT GND 0.000001 F</textarea>
         </section>
       </aside>
     </main>
+    <dialog id="hdlInput" aria-labelledby="hdlInputTitle">
+      <div class="row">
+        <h1 id="hdlInputTitle">导入 Verilog</h1>
+        <button id="hdlCancel">取消</button>
+      </div>
+      <p>单模块、单比特组合逻辑。工作台只解析源码，核对映射前后的逻辑后再载入图稿。</p>
+      <div class="row">
+        <label for="hdlText">Verilog-2005</label>
+        <input type="file" hidden id="hdlVFile" accept=".v" />
+        <button id="hdlChoose">读取 .v 文件</button>
+      </div>
+      <textarea
+        id="hdlText"
+        rows="12"
+        spellcheck="false"
+        wrap="off"
+        placeholder="module half(input A,B, output SUM,COUT);&#10;  assign SUM = A ^ B;&#10;  assign COUT = A &amp; B;&#10;endmodule"
+      ></textarea>
+      <div class="row">
+        <label for="hdlMode">器件</label>
+        <select id="hdlMode">
+          <option value="packages">SN74HC 芯片</option>
+          <option value="gates">裸逻辑门</option>
+        </select>
+        <button id="hdlApply" class="primary">生成图稿</button>
+      </div>
+      <p id="hdlInputError" role="alert"></p>
+    </dialog>
     <dialog id="hdl" aria-labelledby="hdlTitle">
       <div class="row">
         <h1 id="hdlTitle">导出 Verilog</h1>
@@ -169,6 +198,7 @@ C1 OUT GND 0.000001 F</textarea>
             <label for="hdlContract">接口 JSON</label>
             <input type="file" hidden id="hdlFile" accept=".json" />
             <button id="hdlImport">读取接口文件</button>
+            <button id="hdlSaveContract" disabled>下载接口</button>
           </div>
           <textarea
             id="hdlContract"

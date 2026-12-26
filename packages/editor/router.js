@@ -27,16 +27,17 @@ function pop(heap) {
   return result;
 }
 
-export function routeBanks(parts, pads, obstacles) {
+export function routeBanks(parts, pads, obstacles, dense = false) {
   // Bound interactive work on imported documents before allocating the grid.
   if (pads.length > 160) return;
+  const offsets = dense ? [22, 45, 70, 95, 120, 145, 170, 195] : [36, 68, 104];
   const axis = (coord, normal) =>
     [
       ...new Set(
         pads.flatMap((p) => {
           const v = p[coord],
             d = p[normal];
-          return d ? [v, v + 36 * d, v + 68 * d, v + 104 * d] : [v];
+          return d ? [v, ...offsets.map((step) => v + step * d)] : [v];
         }),
       ),
     ].sort((a, b) => a - b);
@@ -59,6 +60,15 @@ export function routeBanks(parts, pads, obstacles) {
       }
     }
     coords.sort((a, b) => a - b);
+  }
+  if (dense) {
+    for (const box of obstacles)
+      for (const sign of [-1, 1])
+        for (let i = 1; i <= 7; i++) {
+          const line = box.y + sign * (box.h + 28 * i);
+          if (ys.every((row) => Math.abs(row - line) >= 18)) ys.push(line);
+        }
+    ys.sort((a, b) => a - b);
   }
   const width = xs.length,
     size = width * ys.length;

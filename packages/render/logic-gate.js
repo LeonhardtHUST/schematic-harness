@@ -23,7 +23,10 @@ export function logicInstanceOverrides(components, input) {
   }
   const allowed = new Set(
     components
-      .filter(({ type }) => LOGIC_GATE_TYPES.includes(canonicalLogicType(type)))
+      .filter(
+        ({ type, package_units }) =>
+          empty(package_units) && LOGIC_GATE_TYPES.includes(canonicalLogicType(type)),
+      )
       .map(({ id }) => id),
   );
   const override = new Map();
@@ -48,10 +51,10 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
       { code: 'RENDER_UNSUPPORTED' },
     );
   };
-  const pins = ['A', 'B', 'Y'];
+  const pins = component.type === 'logic_basic.not' ? ['A', 'Y'] : ['A', 'B', 'Y'];
   if (
     !record(component.terminals) ||
-    Object.keys(component.terminals).length !== 3 ||
+    Object.keys(component.terminals).length !== pins.length ||
     pins.some(
       (pin) =>
         !has(component.terminals, pin) ||

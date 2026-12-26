@@ -55,16 +55,62 @@ function validateSource(ir, contract) {
     throw new Error('expected input, output and unused unit lists');
   const nets = [...inputs, ...outputs, ground, power];
   if (new Set(nets).size !== nets.length) throw new Error('ports and supply nets must be distinct');
+  const conceptual = ir.components.every((c) => c.device_class === 'logic_gate');
   for (const net of nets)
-    if (typeof net !== 'string' || !net.trim() || !Object.hasOwn(ir.nets, net))
+    if (
+      typeof net !== 'string' ||
+      !net.trim() ||
+      (!Object.hasOwn(ir.nets, net) && !(conceptual && (net === ground || net === power)))
+    )
       throw new Error(`missing or undeclared interface net ${net}`);
+}
+
+// A conceptual symbol has named pins and no model, package or supply pins.
+function conceptualGate(chip) {
+  const { id, type, terminals } = chip;
+  const op = type.split('.')[1];
+  if (
+    !/^logic_basic\.(and|nand|or|nor|xor|not)$/.test(type) ||
+    [
+      'value',
+      'model',
+      'spice_value',
+      'device_kind',
+      'package_id',
+      'package_units',
+      'power_terminals',
+      'power_unit_connections',
+      'required_supply_pins',
+    ].some((key) => Object.hasOwn(chip, key))
+  )
+    throw new Error(`${id}: unsupported conceptual gate`);
+  const inputs = op === 'not' ? ['A'] : ['A', 'B'];
+  const names = [...inputs, 'Y'];
+  if (
+    Object.keys(terminals).length !== names.length ||
+    names.some((key) => !terminals[key]?.trim())
+  )
+    throw new Error(`${id}: expected pins ${names.join(', ')}`);
+  return {
+    id,
+    op,
+    inputs,
+    origin: {
+      component: id,
+      pins: Object.fromEntries(names.map((name) => [name, name])),
+      inputNets: inputs.map((pin) => terminals[pin]),
+      net: terminals.Y,
+    },
+  };
 }
 
 /** Extract all gates, including those outside the output cones. */
 export function extractLogic(ir, contract) {
   validateSource(ir, contract);
   const { module, inputs, outputs, ground, power, unused } = contract;
-  const gates = ir.components.flatMap((chip) => packageGates(chip, contract));
+  const gates = ir.components.flatMap((chip) =>
+    chip.device_class === 'logic_gate' ? conceptualGate(chip) : packageGates(chip, contract),
+  );
   const origins = new Map(gates.map(({ id, origin }) => [id, origin]));
   if (new Set(unused).size !== unused.length || unused.some((id) => !origins.has(id)))
     throw new Error('duplicate or unknown unused unit');

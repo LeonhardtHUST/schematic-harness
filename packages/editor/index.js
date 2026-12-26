@@ -179,9 +179,13 @@ export function mountEditor(element, { project, onChange }) {
       edit(() => (c.state = c.state === 'open' ? 'closed' : 'open'));
       return;
     }
-    if (['SN74HC00N', 'LM393P', 'ADS8681W'].includes(c.value)) {
+    if (
+      c.device_class === 'logic_gate' ||
+      c.package_units ||
+      ['SN74HC00N', 'LM393P', 'ADS8681W'].includes(c.value)
+    ) {
       status.textContent =
-        c.value +
+        (c.value ?? c.type) +
         '  ' +
         pins(c)
           .map((t) => t.name + ' = ' + (t.net ?? '—'))
