@@ -13,4 +13,10 @@
 
 [工作台](HDL-WEB.md)可导入单模块标量二值组合 Verilog，生成[裸门或混合芯片工程](HDL-MAPPING.md)，重新提取后[导出两种 Verilog](HDL-EXPORT.md)。命令行另支持[等宽总线的位选和切片](HDL-VECTOR.md)、[Yosys 0.72 标量网表](HDL-READBACK.md)、[纯 NAND 模式](HDL-NAND-MAPPING.md)和[可选 SAT 比较](HDL-EQUIVALENCE.md)。工作台不执行外部编译器和求解器。
 
-[全加器逐件证明](evidence/hdl/README.md)验证解码后的加法规约和真实往返。[五个组合样例](evidence/hdl/examples/README.md)检查两种映射、实际仿真回读与 XOR 替换规则。[两个同步复位样例](evidence/hdl/clocked/README.md)只用于时序预研。工作台尚不接收时序 SystemVerilog。
+[全加器逐件证明](evidence/hdl/README.md)验证解码后的加法规约和真实往返。[五个组合样例](evidence/hdl/examples/README.md)检查两种映射、实际仿真回读与 XOR 替换规则。[两个同步复位样例](evidence/hdl/clocked/README.md)只用于时序预研。另有[带扇出检查的门融合](evidence/hdl/fusion/README.md)验证五个可观察输出。
+
+| 新增能力                                       | 已验收                                                                                                  | 保留边界                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [层次与参数](evidence/hdl/hierarchy/README.md) | 命名实例、参数和切片。两种参数值生成图后导出，四位实例有 Lean 行为证明                                  | 单文件，导出扁平化，不接收 generate                                         |
+| [时序](evidence/hdl/sequential/README.md)      | 独立 CLI，标量 always_comb 和 always_ff，单时钟多寄存器，同步或异步复位。流水线和三位计数器核对两侧轨迹 | 暂无时序制图、多时钟、四值或通用解析证明                                    |
+| [真实宿主](evidence/hdl/hosts.md)              | Linux DSH Web 与思源内核、Chromium 和插件联调，编辑、过期写入及重导出                                   | DSH 仍调用独立服务，旧版画布有符号差异。未覆盖本轮 Windows 原生端或真实模型 |

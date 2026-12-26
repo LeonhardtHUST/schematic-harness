@@ -8,6 +8,12 @@
 | 全加器                             | [实际导出与回读](README.md)的摘要、具名定理、公理清单和故障注入                                                         |
 | XOR 替换                           | 原图和替换结果的绑定、四个 NAND 的接线、错误见证是否被拒绝，重放回执与[已审清单](examples/lowering-report.json)是否一致 |
 | 时序样例                           | [触发器与计数器](clocked/)的状态转移、轨迹及错误复位等负例                                                              |
+| AND/NOT 合并                       | [扇出与输出约束](fusion/)、冻结的五输出规约、改题和复用旧证明的负例                                                     |
+| 层次与参数                         | [显式顶层](hierarchy/) W=3 的四张实际图及高位接错反例                                                                   |
+| 通用时序 IR                        | [流水线与计数器](sequential/)的状态关系、复位、事件、轨迹及错误进位                                                     |
+| 宿主归档                           | [DSH 与思源的六份导出](host-proof/)及实际输入、导出摘要、独立规约和故障注入                                             |
+
+合并规则的重放脚本直接比较已审回执。层次、通用时序和宿主归档重放输出 JSON，由 CI 与各自目录的 `report.json` 深比较。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。
 
 ## 环境与复现
 
@@ -19,10 +25,14 @@
 vp install --frozen-lockfile --ignore-scripts
 "${YOSYS:-yowasp-yosys}" -V
 SCHEMATIC_TEST_ICARUS=1 SCHEMATIC_TEST_HDL=1 SCHEMATIC_YOSYS_TEST=1 \
-  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence
+  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js
 vp exec node formal/lean/replay.mjs --full
 vp exec node formal/lean/replay-lowering.mjs
 vp exec node formal/lean/clocked/replay.mjs
+vp exec node formal/lean/fusion/replay.mjs
+vp exec node formal/lean/hierarchy/replay.mjs
+vp exec node formal/lean/sequential/replay.mjs
+vp exec node formal/lean/hosts/replay.mjs
 ```
 
 作业使用 `pull_request` 和只读仓库权限，检出后不保留凭据。测试会执行当前提交中的代码和 HDL 样例。不要在携带密钥的开发环境直接重放未经审查的外部变更。

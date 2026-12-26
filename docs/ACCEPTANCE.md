@@ -34,8 +34,10 @@
 - [等价检查](HDL-EQUIVALENCE.md)覆盖预算内穷举及显式启用的 17 输入 SAT 正反例。SAT 返回的反例须用 JS 重新验证。超时和伪结果不能算通过。
 - [XOR 替换](evidence/hdl/examples/README.md)通过任意长门列表的通用证明和五个实际见证核对。六条具名目标无公理依赖。负例包括中间线接错、两图同时交换输出、临时线冲突、过期证明和改题。
 - [总线样例](HDL-VECTOR.md)按原始输入位序核对 256 种输入，覆盖升降序、位选、同向切片及非零起点。两种映射各导出两份标量及两份总线文件，Icarus 全部逐行通过。总线展开后的六个 XOR 通过独立 Lean 见证检查。
-- [时序样例](evidence/hdl/clocked/README.md)在两份受限模板上完成六条无公理依赖的目标，Icarus 检查 372 个上升沿。现有生产前端只面向二值组合逻辑。
-- [宿主回归](evidence/hdl/hosts.md)覆盖 DSH Host 模块的单图修订及思源插件的嵌入保存和重开。后者使用模拟笔记 API。两者均未验收安装环境。
+- [带扇出检查的合并](evidence/hdl/fusion/README.md)将五输出电路从十个门缩为八个。共享和直接输出的中间线保持可见。Lean 检查变换前提和实际结果，Icarus 复核原件及导出共 16 行。
+- [层次与参数](evidence/hdl/hierarchy/README.md)用两种位宽、两种映射生成四张图。Icarus 核对原文和八份导出共 1,600 行。Lean 核对展开、引脚与文件回读。
+- [早期时序模板](evidence/hdl/clocked/README.md)保留六条目标和 372 个上升沿的回归。[独立的 SystemVerilog 入口](evidence/hdl/sequential/README.md)现支持单时钟、多寄存器和同步或异步复位。Lean 验证有限轨迹和 XOR 替换，Icarus 检查流水线、计数器原文与导出共 768 个观察点。
+- [跨宿主测试](evidence/hdl/hosts.md)包括模块回归和隔离环境中的真实 [DSH Web](evidence/hdl/dsh/README.md) 与[思源](evidence/hdl/siyuan/README.md)。两种半加器和一份混合门图稿经过保存和冲突检查。[独立规约](evidence/hdl/host-proof/README.md)复核三份输入和六份归档导出。
 
 ### 本轮 Linux 联合复测
 
@@ -51,6 +53,6 @@ vp check
 vp run build
 ```
 
-首组 814 项，805 项通过，9 项浏览器用例跳过。第二组包含这 9 项以及 3 个已在首组运行的非浏览器用例，最终串行复测 12 项全部通过。早先的运行出现 Chromium `ERR_NETWORK_CHANGED`，分别影响静态资源和本机操作请求。复测保留原断言和超时设置。
+首组 846 项，837 项通过，9 项浏览器用例跳过。串行复测 12 项全部通过，包含这 9 项和 3 项已在首组运行的用例。两次运行均无失败。
 
-三套 Lean 脚本单独重放，另用 `--verify` 从空目录复核五例证据包，用 `--check` 核对[单份总线样例](HDL-VECTOR.md)。格式、lint、源码包和思源包构建通过。按 `dist/SHA256SUMS` 复核两份包，在解包目录复用本机依赖重跑 `lanes.v` 导入、总线导出和 Logic IR 比较，256 组输入一致。尚无远程 CI 回执。
+[七组 Lean 脚本](evidence/hdl/ci.md)另行重放。格式、lint、源码包与思源插件构建通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行 NAND 合并、W=3 的四位层次化模块和带 XOR 替换的流水线示例。尚无远程 CI 回执。

@@ -27,7 +27,9 @@ vp run start
 
 在左侧点 **导入 Verilog**，读取[半加器](docs/evidence/hdl/examples/half.v)或[混合门](docs/evidence/hdl/examples/mixed.v)，选择裸门或 SN74HC 芯片。核对通过后可以编辑、下载接口和重新导出。可用语法及限制见[工作台说明](docs/HDL-WEB.md)和[标量前端](docs/HDL-FRONTEND.md)。
 
-开发者可用[命令行导出](docs/HDL-EXPORT.md)、[从网表重建](docs/HDL-MAPPING.md)和[逻辑比较](docs/HDL-EQUIVALENCE.md)。证明及指令见[全加器实际往返](docs/evidence/hdl/README.md)、[五个样例与通用 XOR 替换](docs/evidence/hdl/examples/README.md)及[时序实验](docs/evidence/hdl/clocked/README.md)。
+开发者可用[命令行导出](docs/HDL-EXPORT.md)、[从网表重建](docs/HDL-MAPPING.md)和[逻辑比较](docs/HDL-EQUIVALENCE.md)。证明及指令见[全加器实际往返](docs/evidence/hdl/README.md)、[五个样例与通用 XOR 替换](docs/evidence/hdl/examples/README.md)及[有扇出限制的 NAND 合并](docs/evidence/hdl/fusion/README.md)。
+
+[层次与参数](docs/evidence/hdl/hierarchy/README.md)和[单时钟 SystemVerilog](docs/evidence/hdl/sequential/README.md)使用两个独立的命令行入口。前者生成可编辑的扁平图和总线导出。后者支持复位、状态轨迹和 SV 回读。实际宿主的保存与导出见[联调记录](docs/evidence/hdl/hosts.md)。
 
 ## 开发和分发
 

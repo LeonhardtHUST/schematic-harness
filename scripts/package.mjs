@@ -18,6 +18,7 @@ const files = [
   'docs/HDL-FRONTEND.md',
   'docs/HDL-WEB.md',
   'docs/HDL-VECTOR.md',
+  'docs/HDL-FOUR-STATE.md',
   'docs/DELIVERY-HANDOFF.md',
   '.github/workflows/ci.yml',
   'docs/HDL-MAPPING.md',

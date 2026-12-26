@@ -14,7 +14,8 @@
 
 - M0–M2 已打通[实际引脚到两种 Verilog 输出](docs/HDL-EXPORT.md)，工作台可定位源码和下载。全加器完成[独立仿真、Lean 证明和反例检查](docs/evidence/hdl/README.md)。
 - M3–M4 已支持[源码导入](docs/HDL-FRONTEND.md)、[混合封装与抽象门](docs/HDL-MAPPING.md)和[等价检查](docs/HDL-EQUIVALENCE.md)。五个扩展样例通过两种映射及实际导出回读。大电路可在开发环境显式启用 Yosys SAT，反例由独立标量求值器复核。
-- M5 已完成[通用 XOR 替换及五份实际见证](docs/evidence/hdl/examples/README.md)的证明、目标检查和证据包复核。下一条规则是有明确扇出条件的 AND/NOT 合并。
-- M6–M7 已有[命令行总线与切片](docs/HDL-VECTOR.md)、[同步复位和轨迹证明](docs/evidence/hdl/clocked/README.md)以及[跨宿主模块测试](docs/evidence/hdl/hosts.md)。下一步定义时序 IR 和四值边界，补齐宿主反例展示和真实跨平台联调。
+- M5 已完成[通用 XOR 替换](docs/evidence/hdl/examples/README.md)和[带扇出约束的 NAND 合并](docs/evidence/hdl/fusion/README.md)。下一项证明覆盖拓扑重排及两种优化的组合。
+- M6 命令行支持[命名实例与参数传递](docs/evidence/hdl/hierarchy/README.md)及独立的[单时钟 SystemVerilog](docs/evidence/hdl/sequential/README.md)入口。后者用[时序 IR](spec/sequential-ir/README.md)检查同步和异步复位、多寄存器同时更新、任意有限轨迹。接下来统一总线和状态位，再推进 [generate 与位序验证](docs/HDL-ROADMAP.md)。[四值与多驱动](docs/HDL-FOUR-STATE.md)尚在提案阶段。
+- M7 在 Linux 上完成 [DSH Web 与思源真实宿主联调](docs/evidence/hdl/hosts.md)。下一步升级下游快照、按修订绑定验证状态，补齐反例高亮和 Windows 客户端实测。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。
