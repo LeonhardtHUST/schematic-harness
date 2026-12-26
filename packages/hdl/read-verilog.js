@@ -42,6 +42,19 @@ export function tokenizeVerilog(
   while (offset < source.length) {
     lexeme.lastIndex = offset;
     let text = lexeme.exec(source)?.[0];
+    if (
+      hierarchy &&
+      generate &&
+      ['=', '!'].includes(source[offset]) &&
+      source[offset + 1] === '='
+    ) {
+      text = source[offset] + '=';
+      lexeme.lastIndex = offset + 2;
+    }
+    if (sequential && ranges && source[offset] === "'" && /[01]/.test(source[offset + 1])) {
+      text = source.slice(offset, offset + 2);
+      lexeme.lastIndex = offset + 2;
+    }
     if (!text && hierarchy && '#.+-'.includes(source[offset])) {
       text = source[offset];
       lexeme.lastIndex = offset + 1;
