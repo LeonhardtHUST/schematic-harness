@@ -27,7 +27,8 @@
   "files": {
     "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
     "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
-    "VerifyLowering.lean": "e9bbf27b72072ddcb8f756214645c4c30672cb8216dabcacdf415d085d37275a",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "VerifyLowering.lean": "2737224c35b9a313de4dbd9f9107a5ed60b943a67505384d1b321c074c57c855",
     "AuditLowering.lean": "30d25e49f667b45b2fe0b7d97103e3617373031efdc27cf7b32f1080f38eb659",
     "mux.v": "b58282fb4da5837222a8561f57904b2f1154d5b1e726e74cf6266d041a12bbb3",
     "mux/lowering.json": "1fa62f57c32b3f4a258633deca06ca299fd67f6a59d67876ff92b25233a857bf",

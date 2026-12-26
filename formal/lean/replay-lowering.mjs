@@ -201,6 +201,7 @@ try {
   for (const name of [
     'lean-toolchain',
     'Lowering.lean',
+    'GateDecoder.lean',
     'VerifyLowering.lean',
     'AuditLowering.lean',
   ]) {
@@ -210,6 +211,7 @@ try {
   const version = run('lean', ['--version']);
   assert.match(version, /version 4\.8\.0,/);
   prove('Lowering', rules);
+  prove('GateDecoder', []);
   if (single) check('design');
   else
     for (const args of [

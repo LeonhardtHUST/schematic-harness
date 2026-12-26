@@ -1,0 +1,51 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Fusion.localStep",
+    "Fusion.noPropagation",
+    "Fusion.preserves",
+    "VerifyFusion.admissible",
+    "VerifyFusion.matchesRule",
+    "VerifyFusion.equivalent",
+    "AuditFusion.binding",
+    "Interlock.interfaceOrder",
+    "Interlock.functional"
+  ],
+  "axioms": [],
+  "files": {
+    "input.v": "0e215e51b1e626f2683c3ce8a73fffaabec2629321c07be7e1f0392a817a33be",
+    "fusion.json": "89c2d23a4e1e05a955e6b240337f83d85478b5ab5da77b68857137449bac9674",
+    "logic.json": "d093b6ae3f82e37310f9439a17f382b24d30893f158fc61cf5ddcb8e97855d1d",
+    "comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "structural.v": "029e8b08db6c806d410716a1d658ee9c2f73ce9527373fb5d0e4314d7ab6c0ad",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Fusion.lean": "17004de02a6930f3e63d79da063030cee0d5bcb5b135bb9542e6daba850367af",
+    "VerifyFusion.lean": "807363eb4ab530dfd6b54dbbf41964005117ac2d21c905b1b1d418da3bd0825c",
+    "AuditFusion.lean": "f506095f82eeef1e6b630f8eac99844b38d8be5f861d702e457144bafa4a9b47",
+    "Interlock.lean": "3b10923932700ee44a9481677eb4a710e3a978f0541fd14d2a75d56b905be871",
+    "AuditInterlock.lean": "ef4249fe81c8113a9bcf2b346b2f8252ce6c2a03400aea83892deb153e05cb9a"
+  },
+  "counterexample": {
+    "inputs": {
+      "A": 0,
+      "B": 1,
+      "C": 1
+    },
+    "left": {
+      "Y": 1,
+      "Z": 1,
+      "TAP": 0,
+      "INV": 1,
+      "SHARED": 0
+    },
+    "right": {
+      "Y": 1,
+      "Z": 0,
+      "TAP": 0,
+      "INV": 1,
+      "SHARED": 0
+    },
+    "differentOutputs": ["Z"]
+  }
+}
