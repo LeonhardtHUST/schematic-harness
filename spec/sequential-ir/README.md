@@ -17,6 +17,8 @@
 
 [JSON Schema](sequential-ir.schema.json)联合[组合逻辑 Schema](../logic-ir/logic-ir.schema.json)检查结构。加载时按文件 URI 注册两个 schema，避免网络解析。跨字段一致性、信号引用和无环性由 [validateSequentialIR](../../packages/logic/sequential.js)检查。`sequentialInterface` 返回数据输入、可观察输出与状态名。完整拒绝条件见[校验回归](../../tests/hdl/sequential.test.js)。
 
+`--registers` 或 `--registers-from` 可对上升沿、低有效异步复位的标量或向量 IR 生成、回读[双触发器封装和结构化 SV](../../docs/evidence/hdl/registers/README.md)。仅显式请求该映射时增加器件对控制信号的限制。
+
 ## 初态、事件和采样
 
 `runTrace(ir, {initial, events})` 要求显式给出每个 Q 的二值初态。它表示一次实验的前提，不给实际器件指定上电值。事件为 `{event, inputs}`。每次都要给齐数据和复位电平，时钟由事件本身表示。未知值和缺失信号都会报错。

@@ -5,6 +5,8 @@ import { VerilogError, readScalarTokens, tokenizeVerilog } from './read-verilog.
 import { isKeyword } from './verilog-keywords.js';
 import { sequentialBuses } from './sequential-buses.js';
 import { bitLabel, validateSequentialVector } from '../logic/sequential-vector.js';
+import { dataKeys } from '../logic/data.js';
+import { bounded, evaluate, readConstant, readParameters } from './parameters.js';
 
 const reserved = new Set(
   `accept_on alias always_comb always_ff always_latch assert assume
@@ -29,6 +31,7 @@ function valid(name) {
     !reserved.has(name)
   );
 }
+export { valid as validSequentialName };
 function freshNames(used) {
   let index = 0;
   return () => {
@@ -39,40 +42,65 @@ function freshNames(used) {
   };
 }
 
-// One scalar always_ff block with total, simultaneous writes. Lower the pure
-// equations to existing scalar tokens, keeping locations from the original file.
-export function readSequential(source, { vector = false } = {}) {
-  const tokens = tokenizeVerilog(source, { sequential: true, ranges: vector });
+// One always_ff block with total, simultaneous writes. Specialize packed
+// ranges before splitting lanes, retaining locations in the original source.
+export function readSequential(source, { vector = false, parameters = {} } = {}) {
+  const tokens = tokenizeVerilog(source, { sequential: true, ranges: vector, hierarchy: vector });
   let pos = 0;
   const peek = () => tokens[pos];
+  const take = () => tokens[pos++];
   const fail = (msg, token = peek()) => {
     throw new VerilogError('SEQUENTIAL_SUBSET', token, msg);
   };
   function accept(value) {
     if (peek().text !== value) return false;
-    pos++;
-    return true;
+    return take();
   }
   function expect(value) {
-    if (!accept(value)) fail('expected ' + value);
+    return accept(value) || fail('expected ' + value);
   }
   function id() {
     if (!valid(peek().text)) fail('expected simple SystemVerilog identifier');
     return tokens[pos++];
   }
+  expect('module');
+  const module = id();
+  const definitions = new Map(),
+    env = new Map();
+  function parameter() {
+    const token = id();
+    if (definitions.has(token.text)) fail('duplicate parameter ' + token.text, token);
+    if (definitions.size >= 128) fail('too many module parameters', token);
+    return token;
+  }
+  const constant = () => readConstant(peek, take, (key) => definitions.has(key));
+  if (vector) readParameters(accept, expect, peek, parameter, constant, definitions);
+  for (const key of dataKeys(parameters, 'parameters')) {
+    if (!definitions.has(key)) fail('unknown parameter ' + key, module);
+    bounded(parameters[key], module);
+  }
+  for (const [key, expr] of definitions)
+    env.set(key, Object.hasOwn(parameters, key) ? parameters[key] : evaluate(expr, env));
   const buses = vector
-    ? sequentialBuses({ peek, accept, expect, fail, id, take: () => tokens[pos++] })
+    ? sequentialBuses({
+        peek,
+        accept,
+        expect,
+        fail,
+        id,
+        take,
+        indexValue: () => evaluate(constant(), env),
+      })
     : null;
   const names = new Map();
   function declare(direction, shape) {
     const raw = id();
+    if (definitions.has(raw.text)) fail('signal collides with parameter', raw);
     for (const token of buses ? buses.declare(raw, direction, shape) : [raw]) {
       if (names.has(token.text)) fail('duplicate signal', token);
       names.set(token.text, { token, direction });
     }
   }
-  expect('module');
-  const module = id();
   expect('(');
   let direction, shape;
   do {
@@ -232,6 +260,7 @@ export function readSequential(source, { vector = false } = {}) {
   return {
     ir: buses ? buses.finish(core, next) : core,
     origins,
+    ...(env.size && { parameters: Object.fromEntries(env) }),
   };
 }
 

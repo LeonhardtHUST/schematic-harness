@@ -17,6 +17,12 @@
 
 [Schema](sequential-vector.schema.json)通过文件 URI 引用标量状态机，后者继续引用组合逻辑 Schema。依次离线注册这三个 Schema。`validateSequentialVector` 还检查双向绑定、端口方向、顺序、位号、控制隔离、寄存器别名和无环性。CLI 对单文件限制 8 MiB，源码另限 1,048,576 个字符和 120,000 个词元。向量前端的信号声明总计至多 4,096 位，按位展开的赋值至多 64,000 个词元。向量接口和状态表合计最多 4,096 位。
 
+## 模块参数与特化
+
+`readSequential(source, {vector:true, parameters:{W:8}})` 支持单模块头部的 `#(parameter integer W=3, HI=W+1)`。`integer` 可省略，后续声明可再次写 `parameter`。最多 128 个互异参数，不能与信号重名。默认表达式按声明顺序求值，可引用较早参数。范围两端、位选和切片也可用这些常量。每个表达式最多 16 项，按从左到右的加减运算求值，十进制常量、中间值及覆盖值均需在 0 到 65535 内。`'0` 和 `'1` 按赋值目标宽度填充。参数不进入运行时数据通路。
+
+CLI 以 `--vector --param W=8` 指定源模块参数，可重复传不同名称。未知、重复、越界和宽度不符会拒绝。`--against` 端的源码使用其自身默认值。输出 `parameters.json` 记录最终绑定，`sequential-vector/1.0` 和行为级 SV 保留特化后的具体范围。`--registers` 或 `--registers-from` 可额外生成、复核受支持的寄存器封装。示例及限制见[参数化流水线与双触发器](../../docs/evidence/hdl/registers/README.md)。
+
 ## 事件、轨迹及比较
 
 [runVectorTrace](../../packages/logic/sequential-vector.js) 接收 `{initial,events}`。`initial` 给定每个寄存器的初态。每项 `{event,inputs}` 需给齐数据输入和复位电平，时钟由事件表示。标量只接受数值 0 或 1。向量包括 `[1:1]`，统一用与声明等宽的二进制字符串。首字符对应左端，保留前导零。样例见[输入事件](../../docs/evidence/hdl/state-vector/events.json)。

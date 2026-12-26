@@ -3,16 +3,19 @@ import { validateSequentialVector } from '../logic/sequential-vector.js';
 
 // Expand only bitwise expressions of equal widths. A ternary can distribute
 // over lanes if its selector is one scalar, never an entire packed vector.
-export function sequentialBuses({ peek, take, accept, expect, id, fail }) {
+export function sequentialBuses({ peek, take, accept, expect, id, fail, indexValue }) {
   const buses = new Map();
   let declared = 0,
     expanded = 0;
 
   function index() {
     const token = peek();
-    if (!/^(0|[1-9][0-9]{0,4})$/.test(token.text) || Number(token.text) > 65535)
+    if (
+      /^[0-9]/.test(token.text) &&
+      (!/^(0|[1-9][0-9]{0,4})$/.test(token.text) || Number(token.text) > 65535)
+    )
       fail('expected a decimal index in 0..65535', token);
-    return Number(take().text);
+    return indexValue();
   }
   function range() {
     if (!accept('[')) return { left: null, right: null, width: 1 };
@@ -72,6 +75,9 @@ export function sequentialBuses({ peek, take, accept, expect, id, fail }) {
           ternary = true;
           list = Array(width).fill(list[0]);
         }
+      } else if (token.text === "'0" || token.text === "'1") {
+        take();
+        list = Array(width).fill({ ...token, text: "1'b" + token.text[1] });
       } else if (/^[0-9]/.test(token.text)) {
         const literal = /^([1-9][0-9]{0,2})'[bB]([01]+)$/.exec(take().text);
         if (!literal || Number(literal[1]) !== literal[2].length || literal[2].length !== width)

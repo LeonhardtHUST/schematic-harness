@@ -1,0 +1,181 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Bank.exclusive",
+    "Bank.one",
+    "Bank.all",
+    "Bank.stepEq",
+    "Bank.traces",
+    "Capture.oneBit",
+    "Capture.threeBits",
+    "Capture.eightBits",
+    "Capture.function",
+    "Capture.contract",
+    "Capture.allTraces",
+    "AuditBank.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "W": 1,
+      "registers": 3,
+      "packages": 2,
+      "roundTrip": {
+        "status": "PASS",
+        "checked": 32,
+        "stateDrivers": {
+          "__reg_0": "$next0",
+          "__reg_1": "$next1",
+          "stage_4": "$next2"
+        }
+      }
+    },
+    {
+      "W": 3,
+      "registers": 7,
+      "packages": 4,
+      "roundTrip": {
+        "status": "PASS",
+        "checked": 2048,
+        "stateDrivers": {
+          "__reg_0": "$next0",
+          "__reg_1": "$next1",
+          "__reg_2": "$next2",
+          "__reg_3": "$next3",
+          "stage_4": "$next4",
+          "stage_5": "$next5",
+          "stage_6": "$next6"
+        }
+      }
+    },
+    {
+      "W": 8,
+      "registers": 17,
+      "packages": 9,
+      "roundTrip": {
+        "status": "PASS",
+        "method": "output-cones",
+        "checked": 148,
+        "completed": 26,
+        "stateDrivers": {
+          "__reg_0": "$next0",
+          "__reg_1": "$next1",
+          "__reg_2": "$next2",
+          "__reg_3": "$next3",
+          "__reg_4": "$next4",
+          "__reg_5": "$next5",
+          "__reg_6": "$next6",
+          "__reg_7": "$next7",
+          "__reg_8": "$next8",
+          "stage_10": "$next9",
+          "stage_11": "$next10",
+          "stage_4": "$next11",
+          "stage_5": "$next12",
+          "stage_6": "$next13",
+          "stage_7": "$next14",
+          "stage_8": "$next15",
+          "stage_9": "$next16"
+        }
+      }
+    }
+  ],
+  "wrongDesign": {
+    "roundTrip": {
+      "status": "PASS",
+      "checked": 2048,
+      "stateDrivers": {
+        "__reg_0": "$next0",
+        "__reg_1": "$next1",
+        "__reg_2": "$next2",
+        "__reg_3": "$next3",
+        "stage_4": "$next4",
+        "stage_5": "$next5",
+        "stage_6": "$next6"
+      }
+    },
+    "first": {
+      "index": 1,
+      "event": {
+        "event": "edge",
+        "inputs": {
+          "en": 1,
+          "rst_n": 1,
+          "data": "000"
+        }
+      },
+      "differences": [
+        {
+          "group": "state",
+          "signal": "q[2]",
+          "left": 1,
+          "right": 0
+        },
+        {
+          "group": "state",
+          "signal": "q[1]",
+          "left": 1,
+          "right": 0
+        },
+        {
+          "group": "state",
+          "signal": "q[0]",
+          "left": 1,
+          "right": 0
+        },
+        {
+          "group": "outputs",
+          "signal": "q[2]",
+          "left": 1,
+          "right": 0
+        },
+        {
+          "group": "outputs",
+          "signal": "q[1]",
+          "left": 1,
+          "right": 0
+        },
+        {
+          "group": "outputs",
+          "signal": "q[0]",
+          "left": 1,
+          "right": 0
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Bank.lean": "a548dad69cd0726e904bc9d113fac4ac0cb802ae91badcb7abbef5dd7d49f298",
+    "Capture.lean": "5d5c6b0a2c76474f57015147f84415865f20e1bbdc2dc238cafbeb2a83f435f9",
+    "AuditBank.lean": "e34dab4656bc38b9017cc92dbe41a06d998501007d5b9ef7fec98a64ee6c7695",
+    "capture.sv": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+    "SN74HC74N.sv": "6491367e9aeb245ed5111b472ca9e9efddff489e65ac149db26e86dedd32ae84",
+    "W1/parameters.json": "5a1bb00d8a6d4950cf3090894da5e0f21a76b6d3316aa9aa4e19a18bb59c0bcb",
+    "W1/sequential.json": "2fd94c4f8e4215646fe4a10a5639a1fcaab4857321efd39815bb3230a04d2506",
+    "W1/registers.json": "27aee516915a25b4f90ff614319968dd86da9e66d6a8851567ff79e9e1b548c8",
+    "W1/register-map.json": "8d60f1ad84d32274a37f63eb2f8f5f0aea06e740c9377b3c426c604af97b2148",
+    "W1/registers.sv": "cd73b553be32d9b980c22f0d2715b99d6c4cedbfedaf3311853b7c5450fbd040",
+    "W1/emitted.sv": "d4a7cd696359909c4cae68872a2b06f59c35d8e3dbd97caec5b14e7422ff697e",
+    "W1/readback.json": "4a59b8f3c7ad908b5db0dfe2c06c636468f0a498c3d32ed704c4a45fb7c8f368",
+    "W1/comparison.json": "22116971dda218df44be7baa7f168170240fe38ea83a6ca8477283fef6f43bbd",
+    "W3/parameters.json": "a6c6a6e1ce2ea9c5b7942a88fcba4b140e206e514d6392a8e4b70a528b56c739",
+    "W3/sequential.json": "fb354087d5662d65ccffedd8e357b6cad3eab93a72e47363fc9c9dac68dbea4d",
+    "W3/registers.json": "622daefa702aac0618e73cd9772273fafc0bb77161fc40067cdaa28575d1d355",
+    "W3/register-map.json": "5f5e847e55a409518044d9874c46f04d27c8d04bf209bbd69279d1f1cc7d0e94",
+    "W3/registers.sv": "d391c9975655e4ce9b79f2265529d993f30acef6d0b586075e85b68241741cd7",
+    "W3/emitted.sv": "848b89f432f05dfc97a3c06fcacb23b123609aaf3d4ef03292f7384596c08690",
+    "W3/readback.json": "11c491b647b34f975dab4aca6d2839c98d62a954a3b1533be2591eadebaf312a",
+    "W3/comparison.json": "ce92798c1f0bb8f4aef104b2f1acc81582e97788cc25dd983e71da5c0ccdf499",
+    "W8/parameters.json": "21aecd07034b9c0ea1a1890cbf0d46b8d8b90e9bcfad201856334ff068ed9592",
+    "W8/sequential.json": "468bfbe11709deed069d9451fdb3516a7c34e4feeff82d4652c98301233a5402",
+    "W8/registers.json": "f0d91d85fe4146e8af6f6c2c8d036b75789847e765e06050819bd958b2e1b325",
+    "W8/register-map.json": "03c7e7f30c53b2f0c2634a40a1a64277c6415b37793c7431eefdde5b4a7bc8eb",
+    "W8/registers.sv": "8b96a6dca006c34da4c4af6631f776c1cfa295bbcc63787ea1aea9dde48a7aad",
+    "W8/emitted.sv": "af3c89438c7a9df2920db4546ae5d18fef750dde093f8cd9923787e3f3f31499",
+    "W8/readback.json": "383d1afbe1d186331198d8e6b863d6e0c1082d2c4ca9c7133af2027301db36c8",
+    "W8/comparison.json": "f4a678905879cec2eb8c0dec23aea694a057a892b25f846f5ade415267e8da83"
+  }
+}

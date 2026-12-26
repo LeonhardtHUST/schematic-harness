@@ -46,3 +46,5 @@ node scripts/hdl-sequential.mjs "$v/lanes.sv" ./rejected --vector --trace "$v/ev
 [事件序列](events.json)的第 3 个事件首次出错，回执的 `trace.index` 为 2。`b[6]` 与 `last[6]` 的预期值为 0、实测为 1，`mix[9]` 的预期值为 1、实测为 0。
 
 通用投影定理只针对给定的流水线更新规则。本目录中的 Lean 回执绑定两位样例。另有[八位逻辑锥证明](../cones/README.md)，直接比较八位源图与替换导出回读的各个 D 和外部输出，证明两图轨迹等价。解析、展开、位号分配和 JS 比较器实现仍在形式化证明边界之外。
+
+参数化模块可使用[寄存器封装](../registers/README.md)核对控制线和编号引脚。另用[单时钟前端](../sv-frontend/README.md)从原文字节核对实际时序 IR，并证明事件轨迹。
