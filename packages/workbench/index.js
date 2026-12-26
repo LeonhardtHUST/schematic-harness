@@ -2,6 +2,7 @@ import { prepareFonts } from '../editor/fonts/index.js';
 import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
+import { bindVerilog } from './verilog.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const embedded = params.get('embed') === 'siyuan' && window.parent !== window;
@@ -83,6 +84,7 @@ function wrap(fn) {
 }
 const on = (id, fn) => ($(id).onclick = wrap(fn));
 const op = (action, options, ir = project.ir) => client.operate(action, ir, options);
+const resetVerilog = bindVerilog(op, download);
 function button(label, action) {
   const b = document.createElement('button');
   b.textContent = label;
@@ -109,6 +111,7 @@ function state() {
     (record.revision ? 'r' + record.revision + '  ' : '') + (dirty ? '未保存' : '就绪');
 }
 function update(next, changed) {
+  resetVerilog();
   epoch++;
   project = next;
   dirty = changed;

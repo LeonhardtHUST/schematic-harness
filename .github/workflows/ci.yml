@@ -22,4 +22,4 @@ jobs:
       - if: runner.os == 'Linux'
         run: vp run build
       - if: runner.os == 'Linux'
-        run: SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test tests/browser.test.js packages/editor/browser.test.js
+        run: SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js

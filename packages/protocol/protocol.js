@@ -21,6 +21,7 @@ export const ACTIONS = Object.freeze([
   'catalog',
   'route',
   'netlist',
+  'verilog',
   'render',
   'draw_text',
   'render_execute',
@@ -68,6 +69,7 @@ export function requireRequest(value) {
     throw new ProtocolError('UNKNOWN_ACTION', `action must be one of: ${ACTIONS.join(', ')}`);
   }
   const execution = action === 'simulate_execute' || action === 'render_execute';
+  if (action === 'verilog') assertKnownFields(value, ['action', 'ir', 'options']);
   if (execution && Object.keys(value).some((key) => !['action', 'ir', 'options'].includes(key))) {
     throw new ProtocolError(
       'INVALID_REQUEST',
@@ -86,7 +88,8 @@ export function requireRequest(value) {
   ) {
     throw new ProtocolError('INVALID_REQUEST', 'options must be a JSON object');
   }
-  if (execution) return { action, ir: value.ir, options: value.options ?? {} };
+  if (execution || action === 'verilog')
+    return { action, ir: value.ir, options: value.options ?? {} };
   // Keep this action from accepting an IR, a free-form prompt, or runner options.
   if (action === 'draw_text') {
     if (Object.keys(value).some((key) => key !== 'action' && key !== 'options'))

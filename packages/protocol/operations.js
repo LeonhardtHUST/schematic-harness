@@ -24,6 +24,8 @@ import { isSimulationExecutionEligible, prepareSimulation } from '../core/simula
 import { executeSimulation } from '../core/simulation-runner.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { exportSpice } from '../core/spice.js';
+import { checkPackage } from '../logic-devices/index.js';
+import { emitVerilog } from '../hdl/index.js';
 import { parsePassiveText } from '../core/passive-text.js';
 import { renderSchematic } from './render.js';
 import { executeGeneratedSource, validateExecutionOptions } from '../render/executor.js';
@@ -281,7 +283,10 @@ function requireReviewedState(request, issuedReviews) {
       'IR_CONFIRMATION_UNVERIFIED',
       'human review fields require the revision state returned by confirm_crossing',
     );
-  if (!state) throw unverified();
+  // confirm_crossing signs individual observations, never a blanket convention.
+  // An initial revision from validate is not evidence for this claim.
+  if (!state || (isImageDerived(ir) && ir.interpretation?.convention_verified === true))
+    throw unverified();
   let validated;
   try {
     validated = validateIRRevision(state);
@@ -738,6 +743,20 @@ export function createOperations(runtime) {
         netlist: exportSpice(ir),
         job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
       };
+    },
+
+    async verilog(request) {
+      requireReviewedState(request, issuedReviews);
+      const { style, contract } = actionOptions(request, ['style', 'contract']);
+      if (!contract || !['assign', 'structural'].includes(style))
+        throw new ProtocolError(
+          'INVALID_REQUEST',
+          'verilog requires a digital interface and style',
+        );
+      const { revision_state: _state, ...ir } = requireIr(request);
+      validateIRLifecycle(ir);
+      const { logic, origins } = checkPackage(ir, contract);
+      return { ...emitVerilog(logic, { style }), logic, origins, source_execution: 'not-executed' };
     },
 
     async render(request) {

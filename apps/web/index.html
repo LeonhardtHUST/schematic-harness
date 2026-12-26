@@ -109,8 +109,8 @@ C1 OUT GND 0.000001 F</textarea>
           ><button data-action="erc" title="电气规则检查">ERC</button>
           <button data-action="report">连接报告</button
           ><button data-action="components_csv">元件表</button>
-          <button data-action="netlist">SPICE</button
-          ><button data-action="simulate">仿真检查</button><button id="ir">编辑 IR</button>
+          <button data-action="netlist">SPICE</button><button id="hdlOpen" disabled>Verilog</button>
+          <button data-action="simulate">仿真检查</button><button id="ir">编辑 IR</button>
           <button
             id="resultToggle"
             aria-controls="result"
@@ -155,6 +155,65 @@ C1 OUT GND 0.000001 F</textarea>
         </section>
       </aside>
     </main>
+    <dialog id="hdl" aria-labelledby="hdlTitle">
+      <div class="row">
+        <h1 id="hdlTitle">导出 Verilog</h1>
+        <button id="hdlClose">关闭</button>
+      </div>
+      <p>
+        仅生成单比特组合逻辑源码。请按当前图稿填写接口，核对端口、电源及闲置单元。不会执行代码。
+      </p>
+      <div class="hdlColumns">
+        <section>
+          <div class="row">
+            <label for="hdlContract">接口 JSON</label>
+            <input type="file" hidden id="hdlFile" accept=".json" />
+            <button id="hdlImport">读取接口文件</button>
+          </div>
+          <textarea
+            id="hdlContract"
+            rows="10"
+            spellcheck="false"
+            placeholder='{
+  "module": "adder",
+  "inputs": ["A", "B", "CIN"],
+  "outputs": ["SUM", "COUT"],
+  "ground": "GND",
+  "power": "VCC",
+  "unused": ["U3.B", "U3.C", "U3.D"]
+}'
+          ></textarea>
+          <div class="row">
+            <label for="hdlStyle">写法</label>
+            <select id="hdlStyle">
+              <option value="assign">连续赋值 (assign)</option>
+              <option value="structural">结构级逻辑门</option>
+            </select>
+            <button id="hdlPreview" class="primary">生成预览</button>
+          </div>
+          <p id="hdlError" role="alert"></p>
+        </section>
+        <section>
+          <div class="row">
+            <label for="hdlSource">Verilog-2005</label>
+            <button id="hdlDownload" disabled>下载 .v</button>
+          </div>
+          <textarea
+            id="hdlSource"
+            rows="14"
+            spellcheck="false"
+            readonly
+            wrap="off"
+            placeholder="生成后可从端口或引脚定位到源码行。"
+          ></textarea>
+          <div class="row">
+            <label for="hdlLocation">来源</label>
+            <select id="hdlLocation" disabled></select>
+          </div>
+          <p id="hdlSummary" role="status"></p>
+        </section>
+      </div>
+    </dialog>
     <dialog id="login" aria-labelledby="loginTitle">
       <h1 id="loginTitle">连接本地工作台</h1>
       <p>输入启动服务时终端显示的配对码。</p>

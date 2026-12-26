@@ -19,6 +19,8 @@ const files = new Map([
   ...[
     'client/index',
     'workbench/index',
+    'workbench/verilog',
+    'core/json-text',
     'editor/model',
     'editor/stages',
     'editor/router',
