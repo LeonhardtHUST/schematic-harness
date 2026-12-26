@@ -13,3 +13,7 @@ render、confirm_execution 和 render_execute 共用画布排版。修改画布�
 重新配对后不可复用先前会话的人工复核权限。遇到 REVISION_CONFLICT 请先另存副本。思源以笔记内源文件为准，其嵌入会话无法访问 Web 工作空间及执行入口。[思源桌面网页实测](evidence/siyuan-3.9.0/README.md)已覆盖插入、重编辑、回退与停用后阅读。[Windows 原生端](evidence/siyuan-windows-3.9.0/README.md)也已通过，并验证深色主题下白底图片显示。仍需验证其他平台、DSH 对话到画布、外部 OIDC 回调与视觉模型、隔离执行和 Windows 安装。当前未实现从 DSH 自动拉起独立服务。
 
 保留用户源证据，禁止从电路常识猜测连接，未核实图元不得宣称达标。API 密钥不进入项目、日志或测试快照。新仓使用 vp，中文 Angular 提交。禁止直接修改原始 spec。
+
+## HDL 交接
+
+[工作台](HDL-WEB.md)支持标量组合逻辑。给其他宿主交接图稿时另附 `interface.json`，需要定位原始 HDL 时还应保留源码及 CLI 导出的 `origins.json`。工程更改后重提取并重新验证。DSH 更新锁定快照前先核对[依赖清单和文档桥测试](evidence/hdl/hosts.md)，现有下游快照不能直接承接新增操作。思源的 JSON 和 SVG 需作为同一版本的附件保留。开发验证工具不随应用分发，复核命令见[Linux 作业](evidence/hdl/ci.md)。

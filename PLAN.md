@@ -13,7 +13,8 @@
 [分阶段路线与验收清单](docs/HDL-ROADMAP.md)与现有 P0–P2 并行推进，版本安排待定。保留 schematic-ir/1.0，新增独立的数字逻辑 IR。
 
 - M0–M2 已打通[实际引脚到两种 Verilog 输出](docs/HDL-EXPORT.md)，工作台可定位源码和下载。全加器完成[独立仿真、Lean 证明和反例检查](docs/evidence/hdl/README.md)。
-- M3–M4 已有[从标量网表重建 NAND 封装](docs/HDL-NAND-MAPPING.md)和[小规模等价检查](docs/HDL-EQUIVALENCE.md)。下一步扩展门型、网表来源和反例到引脚的定位，补充多种电路的真实往返。
-- M5–M7 继续研究通用转换证明、独立证明包验收、时序和 SystemVerilog，并在 Web、DSH、思源联合验收。
+- M3–M4 已支持[源码导入](docs/HDL-FRONTEND.md)、[混合封装与抽象门](docs/HDL-MAPPING.md)和[等价检查](docs/HDL-EQUIVALENCE.md)。五个扩展样例通过两种映射及实际导出回读。大电路可在开发环境显式启用 Yosys SAT，反例由独立标量求值器复核。
+- M5 已完成[通用 XOR 替换及五份实际见证](docs/evidence/hdl/examples/README.md)的证明、目标检查和证据包复核。下一条规则是有明确扇出条件的 AND/NOT 合并。
+- M6–M7 已有[命令行总线与切片](docs/HDL-VECTOR.md)、[同步复位和轨迹证明](docs/evidence/hdl/clocked/README.md)以及[跨宿主模块测试](docs/evidence/hdl/hosts.md)。下一步定义时序 IR 和四值边界，补齐宿主反例展示和真实跨平台联调。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。

@@ -10,7 +10,7 @@ M3 原型 [mapNand](../packages/logic-devices/map-nand.js) 接收单比特 Logic
 node scripts/hdl-import.mjs docs/evidence/hdl/adder/assign.yosys.json ./adder-rebuilt
 ```
 
-[命令行工具](../scripts/hdl-import.mjs)只接收 [Yosys 0.72 标量网表](HDL-READBACK.md)。复现归档时，将[连续赋值样例](evidence/hdl/adder/assign.v)复制到临时目录命名为 adder.v，在该目录对这份受信源码执行下列命令。文件名和工具版本都会影响网表中的来源记录。
+[命令行工具](../scripts/hdl-import.mjs)对 [Yosys 0.72 标量网表](HDL-READBACK.md)默认选择 `nand`，对[标量 .v 源码](HDL-FRONTEND.md)默认选择 `packages`。也可以显式传入 `gates` 或 `packages` 进行[混合映射](HDL-MAPPING.md)。复现归档时，将[连续赋值样例](evidence/hdl/adder/assign.v)复制到临时目录命名为 adder.v，在该目录对这份受信源码执行下列命令。文件名和工具版本都会影响网表中的来源记录。
 
 ```sh
 yowasp-yosys -p 'read_verilog -noautowire adder.v; hierarchy -check -top adder; check -assert; write_json adder.json'

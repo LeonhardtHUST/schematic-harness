@@ -2,7 +2,7 @@
 
 在工作台打开[裸 IR](evidence/multistage/adder/input.ir.json)，点击画布下方的 Verilog，读取[接口 JSON](evidence/hdl/adder/interface.json)或手填同样的字段。生成后可以从端口或器件引脚定位源码行，切换写法或修改接口会清空旧预览。共享协议为 `operate({ action: 'verilog', ir, options: { contract, style } })`。有人工交点确认的图稿须在签发记录的会话中导出。命令行每次新建会话。
 
-[导出脚本](../scripts/hdl-export.mjs)接收原理图、[端口与封装约定](HDL-DEVICES.md)及一个尚不存在的输出目录。用仓库中的全加器复现时，在根目录运行以下命令。导出只写数据文件，不会调用编译器或仿真器。
+[导出脚本](../scripts/hdl-export.mjs)接收裸 IR 或 `schematic-project/1` 工程、[端口与封装约定](HDL-DEVICES.md)及一个尚不存在的输出目录。用仓库中的全加器复现时，在根目录运行以下命令。导出只写数据文件，不会调用编译器或仿真器。
 
 ```sh
 out="$(mktemp -d)/adder"
@@ -15,6 +15,8 @@ node scripts/hdl-export.mjs docs/evidence/multistage/adder/input.ir.json \
 | `logic.json`、`origins.json`             | 保留全部逻辑节点及其来源，可查到每个门的型号、位号、信号名和引脚号。     |
 | `assign.v`、`structural.v`               | 分别用连续赋值和门原语表达单比特组合逻辑。常量和输出连接均使用连续赋值。 |
 | `assign.map.json`、`structural.map.json` | 将原始端口名、逻辑节点 ID 映射到相应文件的 Verilog 名称和行号。          |
+
+可选的 [`--vector-source`](HDL-VECTOR.md) 按参考文件的总线声明恢复位序。只有端口、模块名及组合行为与指定源文件一致时才会写入两份总线输出。
 
 ## 对照器件和源码
 

@@ -23,3 +23,75 @@ jobs:
         run: vp run build
       - if: runner.os == 'Linux'
         run: SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js
+
+  hdl-lean:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@0072dab61af1caed438a55cb90c8d6dc0dfa09ce
+        with:
+          version: '1.6.0'
+          node-version: '26.13.1'
+          run-install: false
+      - run: vp install --frozen-lockfile --ignore-scripts
+      - name: Verify and unpack HDL and Lean tools
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          mkdir hdl
+          cd hdl
+          curl -fsSL --retry 3 -o lean.zip https://github.com/leanprover/lean4/releases/download/v4.8.0/lean-4.8.0-linux.zip
+          curl -fsSL --retry 3 -o iverilog.deb https://archive.ubuntu.com/ubuntu/pool/universe/i/iverilog/iverilog_12.0-2build2_amd64.deb
+          sha256sum --check <<'HASHES'
+          90f03ddcb9ffd555fa692bd9cea9ff4a0f3e6f245d656bcf5b3b576237943197  lean.zip
+          f19394cee05ad526e0eb3873bc6c17a5828f56df17fbe2db40cb66513a2d4667  iverilog.deb
+          HASHES
+          unzip -q lean.zip
+          dpkg-deb --extract iverilog.deb iverilog
+          python3.12 -m pip --isolated install --target "$PWD/yosys" --index-url https://pypi.org/simple \
+            --only-binary=:all: --require-hashes -r /dev/stdin <<'WHEELS'
+          yowasp-yosys==0.72.0.0.post1310 --hash=sha256:dd1399950a55b71a9e4bbfeeb3b7cc8218019da9a872d9e3204f403ea6f73f38
+          yowasp-runtime==1.96 --hash=sha256:4ff456a4a6dff9d689c7feac9f68fb1492bed4cf873450d7b41259fa31645783
+          wasmtime==47.0.1 --hash=sha256:9724600b036c6e95c4fe952e29fad83b4f02bdc11d23f25c4ee3ffff2c1d7257
+          click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+          platformdirs==4.16.0 --hash=sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18
+          WHEELS
+          echo "$PWD/lean-4.8.0-linux/bin" >> "$GITHUB_PATH"
+          echo "$PWD/iverilog/usr/bin" >> "$GITHUB_PATH"
+          echo "IVERILOG_BASE=$PWD/iverilog/usr/lib/x86_64-linux-gnu/ivl" >> "$GITHUB_ENV"
+          echo "PYTHONPATH=$PWD/yosys" >> "$GITHUB_ENV"
+          echo "YOSYS=$PWD/yosys/bin/yowasp-yosys" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$PWD/cache" >> "$GITHUB_ENV"
+      - name: Report tool versions and warm up Yosys
+        run: |
+          lean --version
+          iverilog -B "$IVERILOG_BASE" -V
+          vvp -V
+          "$YOSYS" -V
+      - name: Run Verilog round trips, simulation and SAT checks
+        env:
+          SCHEMATIC_TEST_ICARUS: '1'
+          SCHEMATIC_TEST_HDL: '1'
+          SCHEMATIC_YOSYS_TEST: '1'
+        run: vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence
+      - name: Replay full adder artifacts and negative controls
+        run: vp exec node formal/lean/replay.mjs --full
+      - name: Replay XOR lowering
+        run: |
+          vp exec node formal/lean/replay-lowering.mjs "$RUNNER_TEMP/hdl/witnesses"
+          vp exec node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read = path => JSON.parse(readFileSync(path, 'utf8'));
+          assert.deepEqual(
+            read(process.env.RUNNER_TEMP + '/hdl/witnesses/report.json'),
+            read('docs/evidence/hdl/examples/lowering-report.json'),
+          );
+          JS
+      - name: Replay clocked fixtures
+        run: vp exec node formal/lean/clocked/replay.mjs

@@ -25,7 +25,9 @@ vp run start
 
 导入[三芯片全加器](docs/evidence/multistage/adder/input.ir.json)，点击画布下方的 **Verilog**，读取[接口文件](docs/evidence/hdl/adder/interface.json)，选择连续赋值或结构级逻辑门并生成预览。通过“来源”定位到实际引脚，下载的 .v 文件与预览相同。工作台只生成源码，不启动仿真器。
 
-[六款数字芯片](docs/HDL-DEVICES.md)可通过[命令行导出](docs/HDL-EXPORT.md)。[从 Yosys 网表重建 NAND 电路](docs/HDL-NAND-MAPPING.md)目前是命令行试验。可直接打开[重建工程](docs/evidence/hdl/adder/rebuilt.schematic.json)或查看[全加器往返验证与 Lean 证明](docs/evidence/hdl/README.md)。
+在左侧点 **导入 Verilog**，读取[半加器](docs/evidence/hdl/examples/half.v)或[混合门](docs/evidence/hdl/examples/mixed.v)，选择裸门或 SN74HC 芯片。核对通过后可以编辑、下载接口和重新导出。可用语法及限制见[工作台说明](docs/HDL-WEB.md)和[标量前端](docs/HDL-FRONTEND.md)。
+
+开发者可用[命令行导出](docs/HDL-EXPORT.md)、[从网表重建](docs/HDL-MAPPING.md)和[逻辑比较](docs/HDL-EQUIVALENCE.md)。证明及指令见[全加器实际往返](docs/evidence/hdl/README.md)、[五个样例与通用 XOR 替换](docs/evidence/hdl/examples/README.md)及[时序实验](docs/evidence/hdl/clocked/README.md)。
 
 ## 开发和分发
 

@@ -1,5 +1,7 @@
 # 从实际引脚到可编辑工程的全加器验证
 
+扩展验收见[混合门、加法器、选择器、译码器与 XOR 规则证明](examples/README.md)、[同步复位与轨迹证明](clocked/README.md)和[隔离重放作业](ci.md)。
+
 从[原始 Schematic IR](../multistage/adder/input.ir.json)和[接口](adder/interface.json)出发，工作台和命令行共用 `verilog` 操作。两种自动生成的源码均通过独立仿真。Yosys 将每份文件展开为 9 个 AND 和 9 个 NOT，重新分配到三片 SN74HC00N 后得到[可编辑工程](adder/rebuilt.schematic.json)。新内部网络名和原图不同。
 
 | 实际导出                     | Icarus / Yosys eval / JS 回读 | HDL SHA-256                                                        | Yosys JSON SHA-256                                                                            |
