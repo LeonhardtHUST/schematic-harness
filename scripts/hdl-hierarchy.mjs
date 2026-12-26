@@ -10,25 +10,20 @@ import { emitVerilog } from '../packages/hdl/index.js';
 import { readHierarchy } from '../packages/hdl/read-hierarchy.js';
 import { readVector } from '../packages/hdl/read-vector.js';
 import { createOperations } from '../packages/protocol/operations.js';
+import { parseParameters } from '../packages/hdl/parameters.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { param: { type: 'string', multiple: true } },
+  options: { param: { type: 'string', multiple: true }, witness: { type: 'boolean' } },
 });
 const [file, out, top, mode = 'packages'] = positionals;
 if (![3, 4].includes(positionals.length) || !['gates', 'packages'].includes(mode))
   throw Error(
-    'Usage: node scripts/hdl-hierarchy.mjs FILE.v NEW_DIRECTORY TOP [gates|packages] [--param NAME=INTEGER ...]',
+    'Usage: node scripts/hdl-hierarchy.mjs FILE.v NEW_DIRECTORY TOP [gates|packages] [--param NAME=INTEGER ...] [--witness]',
   );
-const parameters = Object.create(null);
-for (const pair of values.param ?? []) {
-  const match = /^([a-zA-Z_][a-zA-Z_0-9$]*)=(0|[1-9][0-9]{0,4})$/.exec(pair);
-  if (!match || Object.hasOwn(parameters, match[1]))
-    throw Error('Invalid or repeated --param ' + pair);
-  parameters[match[1]] = Number(match[2]);
-}
+const parameters = parseParameters(values.param);
 const source = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
-const parsed = readHierarchy(source, { top, parameters });
+const parsed = readHierarchy(source, { top, parameters, witness: values.witness });
 
 function requirePass(result) {
   if (result.status === 'PASS') return;
@@ -39,6 +34,7 @@ const { ir, contract, comparison } = buildSchematic(parsed, mode);
 requirePass(comparison);
 const files = {
   'instances.json': parsed.instances,
+  ...(parsed.witness && { 'elaboration.json': parsed.witness }),
   ...(parsed.generate && { 'generate.json': parsed.generate }),
   'buses.json': parsed.buses,
   'logic.json': parsed.logic,

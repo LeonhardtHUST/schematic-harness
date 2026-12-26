@@ -53,6 +53,8 @@ console.log(pos.line, source.slice(pos.offset, pos.endOffset));
 
 ## 独立复核
 
+用 `node formal/lean/elaboration/replay.mjs --vector FILE.v DIR` 核对原文字节、总线投影、标量表达式与 `DIR/logic.json`。[展开证明](evidence/hdl/elaboration/README.md)也可接收带顶层名和参数的层次模块。[时序向量](evidence/hdl/sv-frontend/README.md)另按事件序列检查状态位序。
+
 [测试](../tests/hdl/vector.test.js)用独立的输入次序和输出公式遍历 256 组输入，覆盖裸门、芯片以及两种标量导出写法。将 T[5:4] 误接成同宽且合法的 T[7:6] 时，仅把 B_3 置 1 即可复现 Y_5 的差异。若将 B 的声明改为降序，同一输入会让 Y_5 和 Y_6 同时出错。
 
 ```sh

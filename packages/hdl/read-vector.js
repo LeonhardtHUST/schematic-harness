@@ -16,13 +16,13 @@ function fail(code, token, message) {
 // Translate only equal-width bitwise expressions. Every operand, including a
 // range with increasing indices, is ordered from left (MSB) to right (LSB).
 // Pass tokens to the scalar checker directly to keep original source spans.
-export function readVector(source) {
-  return readVectorTokens(tokenizeVerilog(source, { ranges: true }));
+export function readVector(source, { witness = false } = {}) {
+  return readVectorTokens(tokenizeVerilog(source, { ranges: true }), { witness });
 }
 
 // A hierarchy elaboration also supplies this token stream, with all parameters
 // resolved and only one module left. Keep one implementation of bit ordering.
-export function readVectorTokens(tokens) {
+export function readVectorTokens(tokens, { witness = false } = {}) {
   let cursor = 0;
   const peek = () => tokens[cursor];
   const take = () => tokens[cursor++];
@@ -198,5 +198,7 @@ export function readVectorTokens(tokens) {
   budget(1, peek());
   flat.push(peek());
   const { logic, origins } = readScalarTokens(flat);
-  return { logic, origins, buses: Object.fromEntries(signals) };
+  const result = { logic, origins, buses: Object.fromEntries(signals) };
+  if (witness) result.scalar = flat.slice(0, -1).map((t) => t.text);
+  return result;
 }

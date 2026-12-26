@@ -1,0 +1,102 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Hierarchy.tailSound",
+    "Hierarchy.tailComplete",
+    "Hierarchy.count",
+    "Hierarchy.index",
+    "Hierarchy.stepSound",
+    "Hierarchy.stepComplete",
+    "Hierarchy.runSound",
+    "Hierarchy.runComplete",
+    "Hierarchy.certify",
+    "Hierarchy.complete",
+    "Hierarchy.unique",
+    "Hierarchy.Packed.rangeAt",
+    "Hierarchy.Packed.laneAt",
+    "Hierarchy.Packed.bodySound",
+    "Hierarchy.Packed.sound",
+    "Hierarchy.Design.chain",
+    "Hierarchy.Design.lexical",
+    "Hierarchy.Design.expansion",
+    "Hierarchy.Design.packedBits",
+    "Hierarchy.Design.graph",
+    "Hierarchy.Design.verified",
+    "AuditDesign.binding"
+  ],
+  "axioms": [],
+  "checks": [
+    {
+      "version": "hdl-vector/1",
+      "top": "lanes",
+      "tokens": 92,
+      "flat": 92,
+      "scalar": 96,
+      "gates": 10,
+      "source": "15ffd2634f809a6413f30891b81f79535f883a03bc261019d93442e8e46f8b49",
+      "witness": "03ffc5fb978816b87653d974dac772efcf58c9ba7a2e1cf6c1fd4b610e2d3130",
+      "logic": "72d7382c6fe35b67249c75b23d93b7f2a638355acb878e15806d5822bc0de95e"
+    },
+    {
+      "version": "hdl-elaboration/1",
+      "top": "choose",
+      "parameters": {
+        "MODE": 0
+      },
+      "tokens": 203,
+      "flat": 149,
+      "scalar": 100,
+      "gates": 4,
+      "source": "d041e8626f80f1180048419f333e6a7e3a14ac70c5002a6cef048952c9b6d96b",
+      "witness": "b0f5c3b04deccfaa72ab2490cb6bf5bc8b2813c442421ca07528c3f820d9b2b5",
+      "logic": "70295accefea2073bdace4b1f818af64b59da65baa6124db619a614b5b5ea9d3"
+    },
+    {
+      "version": "hdl-elaboration/1",
+      "top": "choose",
+      "parameters": {
+        "MODE": 1
+      },
+      "tokens": 203,
+      "flat": 81,
+      "scalar": 54,
+      "gates": 4,
+      "source": "d041e8626f80f1180048419f333e6a7e3a14ac70c5002a6cef048952c9b6d96b",
+      "witness": "9ec6d98e27b9e777a2ea5200a68a974160e730caf9d1c078609f5e6e0dbe27c0",
+      "logic": "e1b0c5757b2b3089b44332e649833b1c8492d340315b3daa6965137a1c58d490"
+    }
+  ],
+  "counterexample": {
+    "inputs": {
+      "A_1": 0,
+      "A_2": 0,
+      "B_0": 1,
+      "B_1": 0
+    },
+    "left": {
+      "Y_2": 1,
+      "Y_1": 1
+    },
+    "right": {
+      "Y_2": 0,
+      "Y_1": 1
+    },
+    "differentOutputs": ["Y_2"]
+  },
+  "hashes": {
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "HierarchySyntax.lean": "96e3bbdbc68b639e83210f66f38dc557ba82679948280dc1092ed3bd8315d7d1",
+    "Parameters.lean": "8d14bc37b14491422494a7c9e74b7f73344faa8816c2f035a0f07b566dc08377",
+    "Elaborate.lean": "57cc778394e8a22dfd775db8e34cc6b5637d89baa991af98aa8e2e4879520a0d",
+    "Soundness.lean": "a982da2d6418995bff3fee73dc8d441c3b61f0be18ab3109e761eb995087b44c",
+    "Packed.lean": "3e4adbdf1fe94b9fadc678d798dbbde199e509a32623cebe2282fc8176217b11",
+    "CheckDesign.lean": "2cd43ef0bc94420dd7fea96d6bb6c072720a22aca38a198407d4d7b13dd54723",
+    "AuditDesign.lean": "8eb92b8122e86c9c5cda4f399596cd5aa11c2835f51108095f262b1783fe6e11"
+  }
+}
