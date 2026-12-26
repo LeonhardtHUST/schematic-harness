@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "checked": 0,
+  "method": "yosys-sat",
+  "inputs": [
+    "a.b",
+    "a_b",
+    "strange name; #",
+    "x0",
+    "x1",
+    "x10",
+    "x11",
+    "x12",
+    "x13",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "x9"
+  ],
+  "outputs": ["Y", "copy"],
+  "certificate": {
+    "format": "logic-cover/1.0",
+    "leaves": 18,
+    "depth": 17,
+    "hashes": {
+      "left.logic.json": "0056060495e732ef66a336e7997062768521392d85058c3c950148f4e4938371",
+      "right.logic.json": "90f14cb4713fdb6b86faf17d955ef47bcab9a69165746c269d3e380825d3e36f",
+      "certificate.json": "829e60236f5f69133232eb4dcd7779418a01213aad4220f4517249650121414c"
+    }
+  }
+}

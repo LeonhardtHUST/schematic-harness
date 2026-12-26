@@ -1,21 +1,24 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseUniqueJson } from '../packages/core/json-text.js';
 import { compareWithSat } from '../packages/equivalence/sat.js';
 import { locateDifferences } from '../packages/equivalence/locations.js';
+import { buildCertificate, replayCertificate } from '../packages/equivalence/certificate.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     sat: { type: 'boolean' },
+    certificate: { type: 'boolean' },
     'left-origins': { type: 'string' },
     'right-origins': { type: 'string' },
   },
 });
 if (positionals.length !== 3)
   throw Error(
-    'Usage: node scripts/hdl-compare.mjs [--sat] [--left-origins FILE] [--right-origins FILE] LEFT.json RIGHT.json NEW_DIRECTORY',
+    'Usage: node scripts/hdl-compare.mjs [--sat] [--certificate] [--left-origins FILE] [--right-origins FILE] LEFT.json RIGHT.json NEW_DIRECTORY',
   );
 const [leftFile, rightFile, out] = positionals;
 function read(file) {
@@ -56,6 +59,28 @@ for (const [side, logic] of Object.entries({ left, right })) {
     save(side + '.v', source);
     result.locations ??= {};
     result.locations[side] = locations;
+  }
+}
+if (values.certificate && result.status === 'PASS') {
+  const generated = buildCertificate(left, right);
+  const checked =
+    generated.status === 'PASS' ? replayCertificate(left, right, generated.certificate) : generated;
+  if (checked.status === 'PASS') {
+    save('certificate.json', generated.certificate);
+    const hashes = {};
+    for (const name of ['left.logic.json', 'right.logic.json', 'certificate.json'])
+      hashes[name] = createHash('sha256')
+        .update(readFileSync(join(out, name)))
+        .digest('hex');
+    result.certificate = {
+      format: generated.certificate.format,
+      leaves: checked.leaves,
+      depth: checked.depth,
+      hashes,
+    };
+  } else {
+    result.status = 'UNKNOWN';
+    result.reason = checked.reason;
   }
 }
 save('result.json', result);

@@ -1,0 +1,80 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Cover.gateSound",
+    "Cover.propagateSound",
+    "Cover.observedSound",
+    "Cover.sound",
+    "VerifyCover.checked",
+    "VerifyCover.equivalent",
+    "AuditCover.binding"
+  ],
+  "axioms": [],
+  "sources": {
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Cover.lean": "55fdd1326ca89346a69635ad1b59e8cb585f2c140646fb7f0727c9d184ab27fe",
+    "VerifyCover.lean": "b635334ab6384d7536d3adbdf8375dfa7a912bf0afcd63f010f7369597b6c3c5",
+    "AuditCover.lean": "5d189b7a958a5766d9743d5c1c03c7793e5557f0cbd957a393dd2ff86466616e"
+  },
+  "balanced": {
+    "inputs": 17,
+    "outputs": ["Y", "alias", "copy"],
+    "gates": [16, 32],
+    "format": "logic-cover/1.0",
+    "leaves": 18,
+    "depth": 17,
+    "hashes": {
+      "left.logic.json": "1ec9bd916a127746ec6ef8cc360ae783325525ad9ad8385f39e6976d0bb15262",
+      "right.logic.json": "e2ac9d7a0c066f382ae162338713a83ec5c6a24c59cb174cbbe5aa4ab635cedf",
+      "certificate.json": "5bdcd4131b0b6a1967d3f3990d2be764a47afc2d7ce5d585ba817fc2ef316ee5"
+    }
+  },
+  "permuted": {
+    "inputs": 17,
+    "outputs": ["Y", "copy"],
+    "gates": [16, 16],
+    "format": "logic-cover/1.0",
+    "leaves": 18,
+    "depth": 17,
+    "hashes": {
+      "left.logic.json": "0056060495e732ef66a336e7997062768521392d85058c3c950148f4e4938371",
+      "right.logic.json": "90f14cb4713fdb6b86faf17d955ef47bcab9a69165746c269d3e380825d3e36f",
+      "certificate.json": "829e60236f5f69133232eb4dcd7779418a01213aad4220f4517249650121414c"
+    }
+  },
+  "negatives": {
+    "wrongTarget": "rejected",
+    "staleBinding": "rejected",
+    "unknownLeaf": "rejected",
+    "changedGate": {
+      "inputs": {
+        "a.b": 0,
+        "a_b": 0,
+        "strange name; #": 0,
+        "x0": 0,
+        "x1": 0,
+        "x10": 0,
+        "x11": 0,
+        "x12": 0,
+        "x13": 1,
+        "x2": 0,
+        "x3": 0,
+        "x4": 0,
+        "x5": 0,
+        "x6": 0,
+        "x7": 0,
+        "x8": 0,
+        "x9": 0
+      },
+      "left": {
+        "Y": 0,
+        "copy": 0
+      },
+      "right": {
+        "copy": 0,
+        "Y": 1
+      }
+    }
+  }
+}

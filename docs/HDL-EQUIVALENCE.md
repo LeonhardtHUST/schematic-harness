@@ -57,7 +57,7 @@ node scripts/hdl-compare.mjs --sat a/logic.json b/logic.json sat-comparison
 1. 先按端口名排序，在私有临时目录中用固定标识符重建两侧电路并生成比较模块。输入 i0、i1 等与 result.json 中的 inputs 同序。原始标识符、来源路径和用户 HDL 片段均不写入执行文件。
 2. 运行固定脚本，检查各输出逐位异或的归约或能否为 1。SAT 求解限时 30 秒，进程限时 60 秒。超时、启动失败、日志不完整、返回状态异常或求解结果矛盾均为 UNKNOWN。
 3. Yosys 报告无反例时返回 PASS。找到反例时读取完整的二值 WaveJSON 输入，调用原始 Logic IR 的标量求值器重新计算。仅在输出确有差异时返回 FAIL，无法确认的见证返回 UNKNOWN。
-4. 结果含 `method: "yosys-sat"`，checked 仅计经 JS 单独重算的输入组数，PASS 为 0，FAIL 为 1。SAT 可能报告任一有效反例。命令行另存 miter.v、check.ys、yosys.log 以及求解器生成的 witness.json。PASS 依赖发射器和 Yosys 的正确性，未经过 Lean 内核复核。
+4. 结果含 `method: "yosys-sat"`，checked 仅计经 JS 单独重算的输入组数，PASS 为 0，FAIL 为 1。SAT 可能报告任一有效反例。命令行另存 miter.v、check.ys、yosys.log 以及求解器生成的 witness.json。单独使用 `--sat` 得到的 PASS 依赖发射器和 Yosys。
 
 从仓库根目录独立重放已归档的 FAIL，无需外部程序。
 
@@ -74,6 +74,15 @@ assert.deepEqual(
 ```
 
 [CLI 与 SAT 测试](../tests/equivalence/sat.test.js)覆盖超时、伪成功、无效见证、文件覆盖保护和差异定位。运行 `SCHEMATIC_YOSYS_TEST=1 node --test --test-concurrency=1 tests/equivalence/` 可同时启用真实工具验收。Linux 上使用 Yosys 0.72（fef57373c）实测 9 项通过。17 输入 AND 链在端口、门和操作数顺序打乱后通过，将末门改成 OR 后仅 Y 有差异，返回的输入已独立重放。
+
+## 独立核对大图等价
+
+```sh
+node scripts/hdl-compare.mjs --sat --certificate left.json right.json proof
+node formal/lean/certificate/replay.mjs --check proof
+```
+
+第一步仅在原比较通过、成功生成[输入覆盖树](evidence/hdl/certificate/README.md)且 JS 检查通过后写出证书。原有反例保留，证书不足或超预算返回 UNKNOWN。第二步由 Lean 独立核对拓扑、每个分支及全部输出，不读取求解器日志作为证明。该命令证明两份解码后的 Logic IR 等价。源文件到门图的证明请用[前端核验](evidence/hdl/frontend/README.md)。
 
 ## 向量时序电路
 
