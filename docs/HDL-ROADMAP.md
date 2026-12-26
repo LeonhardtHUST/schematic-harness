@@ -4,6 +4,8 @@
 
 **第一项交付是从三片 SN74HC00N 的真实引脚生成 Verilog，并证明回读电路满足全加器规约。** 先做单个产物的验证，再决定哪些重复的转换值得做通用证明。Lean 从 M0 开始参与接口设计。
 
+M0 进展见[全加器证明与反例](evidence/hdl/README.md)、[最小语义契约](../spec/logic-ir/README.md)和[支持矩阵](HDL-SUPPORT-MATRIX.md)。下节描述审核时的基线。
+
 ## 已有基础与首期范围
 
 现有工程保存 Schematic IR 和布局，裸 IR 可自动排版并输出 SVG、CircuiTikZ 和 Schemdraw。重开工程可取回 IR。图片经 Reader 识别后仍需人工复核，任意 SVG 或图片的无损逆转换不在承诺范围。审核时仅运行了 canvas 和 multistage 两组定向测试。该版本尚无 HDL 前后端或 Lean 工程。

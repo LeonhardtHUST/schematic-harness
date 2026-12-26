@@ -8,3 +8,5 @@
 | M5    | 思源桌面标签、源文件、图片和历史，离线阅读。[思源 3.9.0 Docker 桌面网页实测通过](evidence/0.2.0/README.md)，[Windows 原生端实测通过](evidence/siyuan-windows-3.9.0/README.md)。                                                                              |
 | M6    | 外部 OIDC 与视觉模型网关，模拟服务测试。待接入真实部署。                                                                                                                                                                                                     |
 | M7    | 本机测试、双平台 CI 定义、源码与思源包。其他宿主、远程 CI、升级安装和运行器验证仍开放。                                                                                                                                                                      |
+
+HDL 独立路线已完成[全加器最小证明与反例重放](evidence/hdl/README.md)。当前回读手写 Verilog，尚无工作台 HDL 导入或导出。

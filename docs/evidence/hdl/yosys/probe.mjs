@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const source = readFileSync(new URL('adder.v', import.meta.url), 'utf8');
+const vectors = Array.from({ length: 8 }, (_, n) => [n >> 2, (n >> 1) & 1, n & 1]);
+const probes = vectors.map(
+  ([a, b, c]) => `eval -set A ${a} -set B ${b} -set CIN ${c} -show SUM -show COUT`,
+);
+const digest = (s) => createHash('sha256').update(s).digest('hex');
+
+function probe(label, verilog, expected) {
+  const cwd = mkdtempSync(join(tmpdir(), 'adder-'));
+  writeFileSync(join(cwd, 'adder.v'), verilog);
+  const run = (script) =>
+    execFileSync(process.env.YOSYS || 'yowasp-yosys', ['-p', script], {
+      cwd,
+      encoding: 'utf8',
+      timeout: 240_000,
+    });
+  run(
+    'read_verilog -noautowire adder.v; hierarchy -check -top adder; check -assert; write_json adder.json',
+  );
+  const json = readFileSync(join(cwd, 'adder.json'), 'utf8');
+  const { creator, modules } = JSON.parse(json);
+  assert.deepEqual(Object.keys(modules), ['adder']);
+  const { ports, cells } = modules.adder;
+  const names = ['A', 'B', 'CIN', 'SUM', 'COUT'];
+  assert.deepEqual(Object.keys(ports).sort(), [...names].sort());
+  for (const [i, name] of names.entries()) {
+    assert.equal(ports[name].direction, i < 3 ? 'input' : 'output');
+    assert.equal(ports[name].bits.length, 1);
+  }
+  assert.deepEqual(
+    Object.values(cells)
+      .map((c) => c.type)
+      .sort(),
+    [...Array(9).fill('$and'), ...Array(9).fill('$not')],
+  );
+  const log = run(['read_json adder.json', ...probes].join('; '));
+  const results = [
+    ...log.matchAll(/Eval result: \\SUM = 1'([01])\.\s+Eval result: \\COUT = 1'([01])\./g),
+  ];
+  assert.equal(results.length, vectors.length);
+  const failures = vectors.filter(([a, b, c], i) => {
+    const [, sum, carry] = results[i];
+    return Number(sum) !== (a + b + c) % 2 || Number(carry) !== Math.floor((a + b + c) / 2);
+  });
+  assert.deepEqual(
+    failures.map((v) => v.join('')),
+    expected,
+  );
+  if (process.argv[2]) {
+    const file = label === 'reference' ? 'reference.json' : 'mutant.json';
+    writeFileSync(join(process.argv[2], file), json, { flag: 'wx' });
+  }
+  console.log({ label, cwd, creator, source: digest(verilog), netlist: digest(json), failures });
+}
+
+probe('reference', source, []);
+probe('U3.2', source.replace('NAB & NXC', 'NAB & NAB'), ['011', '101']);

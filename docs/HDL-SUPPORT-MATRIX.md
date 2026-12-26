@@ -1,0 +1,47 @@
+# HDL 子集与工具预研
+
+[路线图](HDL-ROADMAP.md)中的 HDL-003 和 HDL-011。M0 仅验证固定样例，工作台尚未开放 HDL 输入或输出。
+
+| 结构 | 首期约束 | 当前证据 |
+| --- | --- | --- |
+| 顶层、端口 | 单模块，显式方向，单比特，无符号，二值 | 核对 adder 的 A、B、CIN、SUM、COUT |
+| 连续赋值 | 单驱动组合逻辑，显式声明 wire | 已回读 9 个 `~(a & b)`，覆盖扇出 |
+| 门原语、常量 | 计划逐项开放并保留单元来源 | 未测 |
+| 隐式网络、悬空、多驱动、环路 | 拒绝并定位网络 | 探针启用 `-noautowire` 和 `check -assert`，坏网表测试待补 |
+| 隐式截断、X/Z、三态、未知器件 | 拒绝，需在信息丢失前检查源码 | 仅凭综合网表不足以判定 |
+| 总线、层次、参数、时序、SystemVerilog | 首期不支持 | 后续分项评估 |
+
+格式或电气约束不合法时报告具体问题，超出子集记 UNSUPPORTED。工具异常和超时记 UNKNOWN。有效反例记 FAIL，全部目标完成才记 PASS。
+
+## 全加器网表回读
+
+[手写 Verilog](evidence/hdl/yosys/adder.v) 对应[原始引脚](evidence/multistage/adder/input.ir.json)中驱动 SUM、COUT 的九个门，省略供电和三个闲置单元。[探针](evidence/hdl/yosys/probe.mjs) 分别构建正常版和 U3.2 错接版，生成 JSON 并核对端口、方向、位宽和单元类型。每次启动新进程重新读取 JSON，通过 Yosys eval 穷举并与自然数加法的余数和商比较。
+
+Linux x86_64、Node 26.15.1、Python 3.12.3、YoWASP-Yosys 0.72.0.0.post1310（Yosys 0.72，fef57373c）实测两份网表都通过结构检查，都包含 9 个 `$and` 和 9 个 `$not`。正常版 8/8 符合规约。将 COUT 的 NXC 改为 NAB 后，恰有 011、101 两个反例，输入顺序为 A、B、CIN。网表 SHA-256 如下。
+
+| 样例 | SHA-256 |
+| --- | --- |
+| 正常 | `6ca2fb2cb9e74344c841d26c416903041c993361afb9de4dc98c84b92188a35a` |
+| U3.2 | `8d156502aff2aee9f11c6e5ced57ab91f77acbb0078080a33f96793f80247009` |
+
+在仓库根目录使用临时工具目录复现。脚本保留两份临时产物并打印路径和摘要。在命令末尾追加已有空目录的路径，可另存 reference.json 和 mutant.json，不覆盖同名文件。初次启动需编译 WASM。
+
+```sh
+tools=$(mktemp -d)
+python3 -m pip install --target "$tools" yowasp-yosys==0.72.0.0.post1310 yowasp-runtime==1.96 wasmtime==47.0.1 click==8.5.1 platformdirs==4.16.0
+XDG_CACHE_HOME="$tools/cache" PYTHONPATH="$tools" YOSYS="$tools/bin/yowasp-yosys" node docs/evidence/hdl/yosys/probe.mjs
+```
+
+本次依赖 Yosys 解析和求值。网表单元数只用于固定版本和固定样例回归。M2 需要换成导出器实际写出的文件，另用独立仿真器和 Lean 检查回读图。封装约束继续从源图检查。
+
+## 工具选择与分发边界
+
+| 角色 | 上游与许可线索 | 决策 |
+| --- | --- | --- |
+| Verilog 解析 | [Yosys](https://github.com/YosysHQ/yosys) 与 [YoWASP 包](https://pypi.org/project/yowasp-yosys/) 均标注 ISC | 先固定 WASM 版本，避免依赖系统安装 |
+| 仿真 | [Icarus](https://github.com/steveicarus/iverilog) 标注 GPL-2.0 | M2 优先试验独立命令行仿真 |
+| 等价检查 | [EQY 主脚本](https://github.com/YosysHQ/eqy/blob/main/src/eqy.py) 含 ISC 风格许可声明 | M4 单独核对引擎、求解器及各文件许可 |
+| SystemVerilog | [slang](https://github.com/MikePopoloski/slang) 标注 MIT，[sv-elab](https://github.com/povik/sv-elab) 标注 ISC | M6 核对与目标 Yosys 的版本兼容性 |
+| 证明 | [Lean 4](https://github.com/leanprover/lean4) 标注 Apache-2.0 | 固定工具链，单独重放证明 |
+
+M0 不随应用分发上述工具。上游许可标签不能覆盖整个依赖树，打包前需按固定版本复核第三方组件和通知文件。Windows 原生与 WSL 尚未验证，可对照 [OSS CAD Suite 的平台说明](https://github.com/YosysHQ/oss-cad-suite-build) 分开验收。探针仅供开发环境执行受控样例，未来工作台仍经隔离 Runner 显式授权。

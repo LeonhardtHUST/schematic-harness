@@ -16,4 +16,6 @@
 - M3–M5 实现 Verilog 导入、双向往返和反例定位。逐件重放 Lean 证明，再验证可复用的器件映射规则。
 - M6–M7 扩展时序电路和 SystemVerilog 子集，完成 Web、DSH、思源联合验收。
 
+M0 已有[全加器 Lean 证明与反例记录](docs/evidence/hdl/README.md)。Yosys 回读使用手写样例，自动导出仍待实现。
+
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。
