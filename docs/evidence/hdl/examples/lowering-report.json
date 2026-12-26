@@ -1,0 +1,73 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Lowering.fourNand",
+    "Lowering.expandCorrect",
+    "Lowering.lowerCorrect",
+    "Check.matchesRule",
+    "Check.preserves",
+    "AuditLowering.binding"
+  ],
+  "axioms": [],
+  "counterexample": {
+    "inputs": {
+      "A": 0,
+      "B": 1
+    },
+    "left": {
+      "SUM": 1,
+      "COUT": 0
+    },
+    "right": {
+      "SUM": 0,
+      "COUT": 0
+    },
+    "differentOutputs": ["SUM"]
+  },
+  "files": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "VerifyLowering.lean": "e9bbf27b72072ddcb8f756214645c4c30672cb8216dabcacdf415d085d37275a",
+    "AuditLowering.lean": "30d25e49f667b45b2fe0b7d97103e3617373031efdc27cf7b32f1080f38eb659",
+    "mux.v": "b58282fb4da5837222a8561f57904b2f1154d5b1e726e74cf6266d041a12bbb3",
+    "mux/lowering.json": "1fa62f57c32b3f4a258633deca06ca299fd67f6a59d67876ff92b25233a857bf",
+    "mux/lowering-comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "mux/logic.json": "24f6789b07c3ce2885f42185cf69b7fa2cbea22169dcd2505afec6a45ca8bb0a",
+    "mux/origins.json": "b5e31ee33d3b7ce7d9918cf352ba0556d2a07fa28bf4c1e72c56315fe702f30b",
+    "mux/comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "mux/interface.json": "870e7605e8825fd50fb4d79a427829803520b94a9327ccb7d735a9d243e1375e",
+    "mux/rebuilt.schematic.json": "3fdfb5f89b65d8777d1f27e0b4bea6a3a65c63021cd57388bc9b7a2f7d0027b7",
+    "decode3.v": "d95e17f7be13f24628c84f0b8ea955e16f2b68808ef7954728d0f6be814df9d0",
+    "decode3/lowering.json": "2b2b67b392bca7acddc14ad8fb8339aaeb6eb7f73f12c1f9d2649adcc0f8b4ab",
+    "decode3/lowering-comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "decode3/logic.json": "012d52c3c3c298bab73d5bcc3d529c29dcd5e5d11226d8b1ae2499e8373149d8",
+    "decode3/origins.json": "f744131eeeec0dcd4cf707679d967a38c050425c2312e1074fe6cb2b240d8ebd",
+    "decode3/comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "decode3/interface.json": "c2649d6c7fbd76810b1dea4ac52f8c9472cc9129ba317e0c6018022bf52f9caf",
+    "decode3/rebuilt.schematic.json": "b8ea5f07276fd81519e0cc7730d2aa68b2da31e2d4352519b05728bde0c82e60",
+    "mixed.v": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+    "mixed/lowering.json": "4cb0e9085fcf0c8b263dadbd5cf417c50317a91cc15907a2e5f8978df93adac7",
+    "mixed/lowering-comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "mixed/logic.json": "6efaacddcbdec935b36694306461b7f6389e37335d87263f5381a64f2312e199",
+    "mixed/origins.json": "2e77daf3516b9c6713983cfe0c984c6b1781812aeee37e4d38e804f07f9b03ea",
+    "mixed/comparison.json": "7f8d3d16ff26c626c918f5cb575eb42299f7cbfc16d47b93befa3cfa90484219",
+    "mixed/interface.json": "ffc223fbeaaca1fd0a465192370e704246ae40fcd50d67abc43e7aca01f3726e",
+    "mixed/rebuilt.schematic.json": "9cb5538acd0126c6542ecde233aadc2b6a0e7ffc975f7743905f881d5e01981f",
+    "add4.v": "ae64eb7e4b3346b957fc79651065a03ca868cf525eb757825b153325f8d9b3f2",
+    "add4/lowering.json": "37acb9f05baeeb2c1012967939a3504359b2a6cdede0fee9748ad7a70f80ca8d",
+    "add4/lowering-comparison.json": "a248c6a618cc33d4caa322c5dc6e5f5ac68c56743a027a5cf132a5f364890bdf",
+    "add4/logic.json": "a6ad6a2b85d2dcb2c4987afde5a96a7cd9b0b6cbfb29053a8e02dfa0b17abc89",
+    "add4/origins.json": "a3aea8ac788a9f2e92f773750000d970084ce0387cff68a082be9fb4c58bf65e",
+    "add4/comparison.json": "a248c6a618cc33d4caa322c5dc6e5f5ac68c56743a027a5cf132a5f364890bdf",
+    "add4/interface.json": "da9bbcf03ced48aa6d0804d745554d801133266b9572daf8ea62c4f5e8155290",
+    "add4/rebuilt.schematic.json": "f681d7e2d9245bfb78f67c4cbe160d3bbf4d45c322a51b2abba08ec3f13d54e3",
+    "half.v": "758098a0ceedb2e5526b624423d416b06088b3a03aa92809a803ce5c6ea7dafd",
+    "half/lowering.json": "78eaa982727b1c881abd2191d16509bfd37af99270687846b46e6b3a8f57ae1a",
+    "half/lowering-comparison.json": "81f506f642267f8f03a90a6824698e5603caf5187a3dd77522a44c2d513985fd",
+    "half/logic.json": "b7d89375554426128dff0e50b8092d722a35bb568e74dd992dc1d9f52b753405",
+    "half/origins.json": "cd3e1970a98f41ab6514a7342ab3e8bfab6b18b96db0ab0ac575e5cc5ed63643",
+    "half/comparison.json": "81f506f642267f8f03a90a6824698e5603caf5187a3dd77522a44c2d513985fd",
+    "half/interface.json": "499f9ed9192171150c204a4a2aa19b342df680e4fa187a7f83c6ee382b900ff9",
+    "half/rebuilt.schematic.json": "387cad9dd4ef80a9d59ccf4d8dc69479849b6a266c69bcd564599f8332d2c4c6"
+  }
+}
