@@ -2,9 +2,10 @@ import { LogicIRError, topologicalNodes } from '../logic/index.js';
 import { isKeyword } from './verilog-keywords.js';
 
 export class VerilogError extends Error {
-  constructor(code, { line, column, offset }, message) {
+  constructor(code, { line, column, offset, instancePath }, message) {
     super(`${line}:${column} ${message}`);
     Object.assign(this, { name: 'VerilogError', code, line, column, offset });
+    if (instancePath) this.instancePath = instancePath;
   }
 }
 
@@ -13,12 +14,22 @@ function fail(code, location, message) {
 }
 
 function span(start, end = start) {
-  return { line: start.line, column: start.column, offset: start.offset, endOffset: end.endOffset };
+  const result = {
+    line: start.line,
+    column: start.column,
+    offset: start.offset,
+    endOffset: end.endOffset,
+  };
+  if (start.instancePath) result.instancePath = start.instancePath;
+  return result;
 }
 
 // Keep positions in the original text. Comments cannot splice identifiers.
 // Match multi-character operators before their prefixes (e.g. ^~ is XNOR).
-export function tokenizeVerilog(source, { ranges = false } = {}) {
+export function tokenizeVerilog(
+  source,
+  { ranges = false, hierarchy = false, sequential = false } = {},
+) {
   let line = 1,
     column = 1,
     offset = 0;
@@ -30,7 +41,15 @@ export function tokenizeVerilog(source, { ranges = false } = {}) {
     /[ \t\f\r\n]+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|[a-zA-Z_][a-zA-Z0-9_$]*|[0-9][0-9a-zA-Z_'?]*|~\^|\^~|~&|~\||&&|\|\||[~&|^=(),;?:[\]]/y;
   while (offset < source.length) {
     lexeme.lastIndex = offset;
-    const text = lexeme.exec(source)?.[0];
+    let text = lexeme.exec(source)?.[0];
+    if (!text && hierarchy && '#.+-'.includes(source[offset])) {
+      text = source[offset];
+      lexeme.lastIndex = offset + 1;
+    }
+    if (!text && sequential && ('@!'.includes(source[offset]) || source.startsWith('<=', offset))) {
+      text = source[offset] === '<' ? '<=' : source[offset];
+      lexeme.lastIndex = offset + text.length;
+    }
     if (!text || (!ranges && (text === '[' || text === ']'))) {
       if (source.startsWith('/*', offset)) fail('SYNTAX', position(), 'unterminated block comment');
       fail('UNSUPPORTED_TOKEN', position(), 'unsupported token ' + source[offset]);

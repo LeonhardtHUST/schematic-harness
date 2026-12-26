@@ -16,7 +16,12 @@ function fail(code, token, message) {
 // range with increasing indices, is ordered from left (MSB) to right (LSB).
 // Pass tokens to the scalar checker directly to keep original source spans.
 export function readVector(source) {
-  const tokens = tokenizeVerilog(source, { ranges: true });
+  return readVectorTokens(tokenizeVerilog(source, { ranges: true }));
+}
+
+// A hierarchy elaboration also supplies this token stream, with all parameters
+// resolved and only one module left. Keep one implementation of bit ordering.
+export function readVectorTokens(tokens) {
   let cursor = 0;
   const peek = () => tokens[cursor];
   const take = () => tokens[cursor++];

@@ -1,0 +1,82 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Nested.lane",
+    "Nested.bankCorrect",
+    "Nested.expandedCorrect",
+    "Nested.packagedCorrect",
+    "Nested.assignedCorrect",
+    "Nested.structuralCorrect",
+    "AuditNested.binding"
+  ],
+  "axioms": [],
+  "rows": 256,
+  "wiring": {
+    "inputs": {
+      "A_0": 0,
+      "A_1": 0,
+      "A_2": 0,
+      "A_3": 0,
+      "B_0": 1,
+      "B_1": 0,
+      "B_2": 0,
+      "B_3": 0
+    },
+    "left": {
+      "Y_3": 0,
+      "Y_2": 0,
+      "Y_1": 0,
+      "Y_0": 0
+    },
+    "right": {
+      "Y_3": 1,
+      "Y_2": 0,
+      "Y_1": 0,
+      "Y_0": 0
+    },
+    "differentOutputs": ["Y_3"]
+  },
+  "output": {
+    "inputs": {
+      "A_0": 0,
+      "A_1": 0,
+      "A_2": 0,
+      "A_3": 1,
+      "B_0": 0,
+      "B_1": 1,
+      "B_2": 0,
+      "B_3": 0
+    },
+    "left": {
+      "Y_3": 1,
+      "Y_2": 0,
+      "Y_1": 0,
+      "Y_0": 0
+    },
+    "right": {
+      "Y_3": 0,
+      "Y_2": 0,
+      "Y_1": 0,
+      "Y_0": 0
+    },
+    "differentOutputs": ["Y_3"]
+  },
+  "hashes": {
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Nested.lean": "646fffe7e013a752706085a02ca48b012e896630c31dd8ec0588f1968310bff1",
+    "AuditNested.lean": "34e8d37c3aaaf7e05ffbd3d0a3cd20005d548e60199e524eeb20b3f88705b903",
+    "nested.v": "5d727c697df6042e24a6f31c8a669a5545c4ec650c0f117f6a0b99e00f5a4485",
+    "logic.json": "8eecaa652297f04f226c524d36656dcd3468f041ccfe46946ef61b42d74c4559",
+    "origins.json": "f578ec4789d255ae1df94e31205049b8c838073a721becd0cf833dcef1e2ce8c",
+    "instances.json": "dec7ae68e6336511c2e5d4fd61ae245db3f85b3c6cb88d40c335614832f7efb9",
+    "buses.json": "302bce5140f163b2f0b324fcd6aeea06a4ca74ac092aaa5f8701ff27d9f14eab",
+    "interface.json": "2ec84f38997db816538bb9e0812db90d52f0b991a6798ad35493516c0677c12b",
+    "rebuilt.schematic.json": "739a60af092c7b3a9aee05651a0aebd91ad3978f97f0543067e2854b8d835cb1",
+    "pins.json": "8d34f3a598a25c5da97cba98ea5734c75ae63a9d0e02838408cf12e7d5b02df7",
+    "assign.v": "e17b8760c783f874d9dc9c37552463dce6d3a61eed9d25cccb9c41dd9e1e7995",
+    "structural.v": "ec583b664f5b291cbb80e7f3254858d425be73e895910b769bcebeb5cdfae0c8",
+    "assign.map.json": "2e02fa7169e1c1bed3eac7fe90ae325eda3ee93bb97d653a82bf88aa39327773",
+    "structural.map.json": "2e02fa7169e1c1bed3eac7fe90ae325eda3ee93bb97d653a82bf88aa39327773"
+  }
+}
