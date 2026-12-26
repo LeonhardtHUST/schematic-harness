@@ -2,6 +2,8 @@
 
 [readVector](../packages/hdl/read-vector.js) 将单模块无符号组合逻辑按位展开，再交给[标量前端](HDL-FRONTEND.md)校验。入口需显式选择。默认的 `readVerilog` 和工作台仍会拒绝带范围或位选的源码。
 
+[命名生成循环](evidence/hdl/generate/README.md)通过层次 CLI 展开。[向量状态机](evidence/hdl/state-vector/README.md)通过 `hdl-sequential.mjs --vector` 导入。三者共用从声明左端到右端的[位号表](../packages/logic/packed-bits.js)，单模块组合入口保持原有语法。
+
 ## 从总线到图稿再导出
 
 [lanes.v](evidence/hdl/vector/lanes.v) 同时使用降序输入 A、升序输入 B、非零起点的内部线网 T 和升序输出 Y。在仓库根目录执行以下命令，两个输出目录须尚未创建。

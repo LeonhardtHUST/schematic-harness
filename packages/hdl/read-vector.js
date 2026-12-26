@@ -1,5 +1,6 @@
 import { readScalarTokens, tokenizeVerilog, VerilogError } from './read-verilog.js';
 import { isKeyword } from './verilog-keywords.js';
+import { packedBits } from '../logic/packed-bits.js';
 
 const MAX_WIDTH = 256;
 const MAX_BITS = 4096;
@@ -72,15 +73,12 @@ export function readVectorTokens(tokens) {
     const { left, right, width } = shape;
     if (names.size + width > MAX_BITS)
       fail('VECTOR_LIMIT', token, 'declared bits exceed ' + MAX_BITS);
-    const bits = [];
-    for (let i = 0; i < width; i++) {
-      const index = left === null ? null : left + i * Math.sign(right - left);
-      const name = index === null ? id : id + '_' + index;
+    const bits = packedBits(id, left, right);
+    for (const [i, { name }] of bits.entries()) {
       if (names.has(name)) fail('FLAT_NAME_COLLISION', token, 'duplicate scalar name ' + name);
       if (direction !== 'wire' && (name.includes('$') || reservedPorts.has(name)))
         fail('RESERVED_PORT', token, 'reserved port name ' + name);
       names.add(name);
-      bits.push({ index, name });
       if (i) flat.push({ ...token, text: ',' });
       flat.push({ ...token, text: name });
     }

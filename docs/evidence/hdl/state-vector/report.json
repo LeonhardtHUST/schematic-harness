@@ -1,0 +1,133 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Check.matchesRule",
+    "Lanes.lane",
+    "Lanes.emittedLane",
+    "Lanes.linked",
+    "Lanes.lowered",
+    "Lanes.sourceLayout",
+    "Lanes.emittedLayout",
+    "Lanes.steps",
+    "Lanes.traces",
+    "AuditLanes.binding"
+  ],
+  "axioms": [],
+  "cuts": {
+    "roundTrip": {
+      "status": "PASS",
+      "checked": 128,
+      "stateDrivers": {
+        "a_1": "$next0",
+        "a_2": "$next1",
+        "b_6": "$next2",
+        "b_7": "$next3"
+      }
+    },
+    "lowering": {
+      "status": "PASS",
+      "checked": 128,
+      "stateDrivers": {
+        "a_1": "$next0",
+        "a_2": "$next1",
+        "b_6": "$next2",
+        "b_7": "$next3"
+      }
+    }
+  },
+  "fault": {
+    "status": "FAIL",
+    "checked": 6,
+    "counterexample": {
+      "inputs": {
+        "a_1": 0,
+        "a_2": 0,
+        "b_6": 0,
+        "b_7": 0,
+        "d_4": 1,
+        "d_5": 0,
+        "en": 1
+      },
+      "left": {
+        "first_2": 0,
+        "first_1": 0,
+        "last_6": 0,
+        "last_7": 0,
+        "mix_9": 0,
+        "mix_8": 0,
+        "$next1": 1,
+        "$next0": 0,
+        "$next2": 0,
+        "$next3": 0
+      },
+      "right": {
+        "first_2": 0,
+        "first_1": 0,
+        "last_6": 0,
+        "last_7": 0,
+        "mix_9": 0,
+        "mix_8": 0,
+        "$next1": 1,
+        "$next0": 0,
+        "$next2": 1,
+        "$next3": 0
+      },
+      "differentOutputs": ["$next2"]
+    },
+    "stateDrivers": {
+      "a_1": "$next0",
+      "a_2": "$next1",
+      "b_6": "$next2",
+      "b_7": "$next3"
+    },
+    "differentBits": ["b[6]"],
+    "trace": {
+      "index": 2,
+      "event": {
+        "event": "edge",
+        "inputs": {
+          "en": 1,
+          "d": "11",
+          "rst_n": 1
+        }
+      },
+      "differences": [
+        {
+          "group": "state",
+          "signal": "b[6]",
+          "left": 0,
+          "right": 1
+        },
+        {
+          "group": "outputs",
+          "signal": "last[6]",
+          "left": 0,
+          "right": 1
+        },
+        {
+          "group": "outputs",
+          "signal": "mix[9]",
+          "left": 1,
+          "right": 0
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "VerifyLowering.lean": "2737224c35b9a313de4dbd9f9107a5ed60b943a67505384d1b321c074c57c855",
+    "Lanes.lean": "0b9af593933dac4421d0d8351397a412eec54780f072ce9eb1d896267b348e48",
+    "AuditLanes.lean": "732a23005be1e5d7a996cce83d273134ebdb32a5246a704a939b20f862f3266b",
+    "lanes.sv": "202f393eaeb9def6723b98187ad92bbb6cba77c8386fbd3a77e4fa87ba451c80",
+    "events.json": "cf57372c36d8a499624e6417adbe08bb324edcf61a80ac6069ed5ef6af98c71a",
+    "sequential.json": "8abb607d1e412d2ba3f9e182ef50fa8478bb383409c85328727d48e20034d2cf",
+    "emitted.sv": "64d9337bf8397ab01ba72f0446b7052839657f89cccb3ff9966c9f4db366a5c7",
+    "witness.json": "ac95e81fd9e3af46e83ea5de4bdb3363bcddf707e8a5d8d478a602d08d9f49a6",
+    "readback.json": "c127f60db58f6bc79967dce1fc6c0cc5eb957e6f635fabb9e07486855e4dfb1f",
+    "samples.json": "c2bf5e600a6b271bbcb6f45806138cb5517ed869d3f3a7438d05f9ae512b15ac",
+    "comparison.json": "9990656e06d569245af4877a85c8d181e2810ba25a33622a2c8cde51d55c2714"
+  }
+}

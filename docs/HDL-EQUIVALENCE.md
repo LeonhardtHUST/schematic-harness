@@ -74,3 +74,9 @@ assert.deepEqual(
 ```
 
 [CLI 与 SAT 测试](../tests/equivalence/sat.test.js)覆盖超时、伪成功、无效见证、文件覆盖保护和差异定位。运行 `SCHEMATIC_YOSYS_TEST=1 node --test --test-concurrency=1 tests/equivalence/` 可同时启用真实工具验收。Linux 上使用 Yosys 0.72（fef57373c）实测 9 项通过。17 输入 AND 链在端口、门和操作数顺序打乱后通过，将末门改成 OR 后仅 Y 有差异，返回的输入已独立重放。
+
+## 向量时序电路
+
+[向量比较器](../spec/sequential-vector/README.md)先检查寄存器对应关系、时钟和复位，再比较每个下一状态输入 D 及外部输出。整图超出穷举预算时，分别追踪每对观察点依赖的输入，取两端并集后枚举。局部反例必须在整图上复现。任一观察点未能完成时，不会给出整图通过的结论。
+
+[八位流水线](evidence/hdl/cones/README.md)有 25 位组合输入，按 32 个观察点分解后只需检查 176 行局部赋值。Lean 独立验证分解方法及该样例两图的时序等价。[漏掉 D 的反例](evidence/hdl/schedule-trace/README.md)说明外部端口在某一拍相同不足以推出后续行为相同。

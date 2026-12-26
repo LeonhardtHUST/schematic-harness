@@ -1,10 +1,11 @@
 import { sequentialInterface } from '../logic/sequential.js';
 import { compareLogic } from './index.js';
+import { compareCones } from './sequential-cones.js';
 
 // Compare the entire combinational cut, including unobservable next state.
 // This is a sufficient condition under the identity state relation. An unequal
 // cut is not by itself evidence of distinguishable external traces.
-export function compareSequentialCuts(left, right) {
+export function compareSequentialCuts(left, right, { byOutput = false } = {}) {
   const a = sequentialInterface(left),
     b = sequentialInterface(right);
   const mismatch = (reason) => ({ status: 'UNSUPPORTED', reason, checked: 0 });
@@ -51,6 +52,10 @@ export function compareSequentialCuts(left, right) {
       ),
     };
   }
-  const result = compareLogic(cut(left), cut(right));
+  const l = cut(left),
+    r = cut(right);
+  let result = compareLogic(l, r);
+  if (byOutput && result.status === 'UNKNOWN' && result.reason === 'BUDGET_EXCEEDED')
+    result = compareCones(l, r);
   return { ...result, stateDrivers: Object.fromEntries(next) };
 }

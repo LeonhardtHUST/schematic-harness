@@ -3,6 +3,8 @@ import { sequentialInterface, validateSequentialIR } from '../logic/sequential.j
 import { driver } from './index.js';
 import { VerilogError, readScalarTokens, tokenizeVerilog } from './read-verilog.js';
 import { isKeyword } from './verilog-keywords.js';
+import { sequentialBuses } from './sequential-buses.js';
+import { bitLabel, validateSequentialVector } from '../logic/sequential-vector.js';
 
 const reserved = new Set(
   `accept_on alias always_comb always_ff always_latch assert assume
@@ -39,8 +41,8 @@ function freshNames(used) {
 
 // One scalar always_ff block with total, simultaneous writes. Lower the pure
 // equations to existing scalar tokens, keeping locations from the original file.
-export function readSequential(source) {
-  const tokens = tokenizeVerilog(source, { sequential: true });
+export function readSequential(source, { vector = false } = {}) {
+  const tokens = tokenizeVerilog(source, { sequential: true, ranges: vector });
   let pos = 0;
   const peek = () => tokens[pos];
   const fail = (msg, token = peek()) => {
@@ -58,29 +60,36 @@ export function readSequential(source) {
     if (!valid(peek().text)) fail('expected simple SystemVerilog identifier');
     return tokens[pos++];
   }
+  const buses = vector
+    ? sequentialBuses({ peek, accept, expect, fail, id, take: () => tokens[pos++] })
+    : null;
   const names = new Map();
-  function declare(direction) {
-    const token = id();
-    if (names.has(token.text)) fail('duplicate signal', token);
-    names.set(token.text, { token, direction });
+  function declare(direction, shape) {
+    const raw = id();
+    for (const token of buses ? buses.declare(raw, direction, shape) : [raw]) {
+      if (names.has(token.text)) fail('duplicate signal', token);
+      names.set(token.text, { token, direction });
+    }
   }
   expect('module');
   const module = id();
   expect('(');
-  let direction;
+  let direction, shape;
   do {
     if (['input', 'output'].includes(peek().text)) {
       direction = tokens[pos++].text;
       expect('logic');
+      shape = buses?.range();
     }
     if (!direction) fail('expected input or output');
-    declare(direction);
+    declare(direction, shape);
   } while (accept(','));
   expect(')');
   expect(';');
   const portOrder = [...names.keys()];
   while (accept('logic')) {
-    do declare('wire');
+    const local = buses?.range();
+    do declare('wire', local);
     while (accept(','));
     expect(';');
   }
@@ -88,11 +97,18 @@ export function readSequential(source) {
     initial = new Map(),
     next = new Map();
   function assignment(table, op) {
-    const target = id();
-    const signal = names.get(target.text);
-    if (!signal || signal.direction === 'input' || table.has(target.text))
-      fail('expected a declared, unique writable signal', target);
+    const raw = id();
+    const targets = buses ? buses.reference(raw, table === comb) : [raw];
     expect(op);
+    const lanes = buses ? buses.rhs(targets.length) : [scalarRhs(raw)];
+    for (const [i, target] of targets.entries()) {
+      const signal = names.get(target.text);
+      if (!signal || signal.direction === 'input' || table.has(target.text))
+        fail('expected a declared, unique writable signal', target);
+      table.set(target.text, { target, rhs: lanes[i] });
+    }
+  }
+  function scalarRhs(target) {
     const rhs = [];
     while (!accept(';')) {
       const t = peek();
@@ -102,7 +118,7 @@ export function readSequential(source) {
       pos++;
     }
     if (!rhs.length) fail('empty assignment', target);
-    table.set(target.text, { target, rhs });
+    return rhs;
   }
   function block(table, op) {
     if (!accept('begin')) return assignment(table, op);
@@ -129,6 +145,7 @@ export function readSequential(source) {
   expect('(');
   function control() {
     const token = id();
+    if (buses && !buses.scalar(token.text)) fail('expected scalar control', token);
     if (names.get(token.text)?.direction !== 'input') fail('control must be an input', token);
     return token.text;
   }
@@ -172,7 +189,7 @@ export function readSequential(source) {
       const init = initial.get(name);
       if (comb.has(name) || init?.rhs.length !== 1 || !/^1'b[01]$/.test(init.rhs[0].text))
         fail('expected a single driver and a constant reset bit', token);
-      const q = dir === 'output' ? fresh() : name;
+      const q = dir === 'output' ? (buses ? '__reg_' + registers.length : fresh()) : name;
       const d = fresh();
       registers.push({ name: q, next: d, reset: Number(init.rhs[0].text.at(-1)) });
       if (dir === 'output') {
@@ -204,20 +221,23 @@ export function readSequential(source) {
     pure.push(synthetic('assign', lhs), lhs, synthetic('='), ...rhs, synthetic(';', rhs.at(-1)));
   pure.push(synthetic('endmodule'), peek());
   const { logic, origins } = readScalarTokens(pure);
+  const core = validateSequentialIR({
+    ir_version: 'sequential-ir/1.0',
+    clock,
+    reset,
+    portOrder,
+    registers,
+    logic,
+  });
   return {
-    ir: validateSequentialIR({
-      ir_version: 'sequential-ir/1.0',
-      clock,
-      reset,
-      portOrder,
-      registers,
-      logic,
-    }),
+    ir: buses ? buses.finish(core, next) : core,
     origins,
   };
 }
 
 export function emitSequential(ir) {
+  if (Object.getOwnPropertyDescriptor(ir, 'ir_version')?.value === 'sequential-vector/1.0')
+    return emitVector(ir);
   const { inputs } = sequentialInterface(ir);
   const { logic, clock, reset, registers } = ir;
   const ports = [clock.name, reset.name, ...inputs];
@@ -260,6 +280,78 @@ export function emitSequential(ir) {
   for (const r of registers) lines.push('      ' + r.name + " <= 1'b" + r.reset + ';');
   lines.push('    end else begin');
   for (const r of registers) lines.push('      ' + r.name + ' <= ' + r.next + ';');
+  lines.push('    end', '  end', 'endmodule', '');
+  return lines.join('\n');
+}
+
+function emitVector(ir) {
+  const { ports, state, core } = validateSequentialVector(ir);
+  const { logic, clock, reset, registers } = core;
+  const occupied = new Set([
+    logic.module,
+    ...logic.ports.map((p) => p.name),
+    ...[...ports, ...state].map((b) => b.name),
+  ]);
+  for (const name of [logic.module, ...ports.map((p) => p.name), ...state.map((s) => s.name)])
+    if (!valid(name)) throw Error('Unsupported SystemVerilog name ' + name);
+  const fresh = freshNames(occupied);
+  function nextName(bus) {
+    let name;
+    do name = fresh();
+    while (bus.left !== null && bus.bits.some((b) => occupied.has(name + '_' + b.index)));
+    return name;
+  }
+  const range = (b) => (b.left === null ? '' : '[' + b.left + ':' + b.right + '] ');
+  const declaration = ports.map((bus) => bus.direction + ' logic ' + range(bus) + bus.name);
+  const lines = ['module ' + logic.module + '(' + declaration.join(', ') + ');'];
+  const ids = new Map(),
+    registered = new Set();
+  for (const port of ports) for (const bit of port.bits) ids.set(bit.name, bitLabel(port, bit));
+  const external = new Set(ports.map((p) => p.name));
+  let offset = 0;
+  const stateWrites = state.map((bus) => {
+    const d = nextName(bus);
+    const isOutput = external.has(bus.name);
+    if (!isOutput) lines.push('  logic ' + range(bus) + bus.name + ';');
+    lines.push('  logic ' + range(bus) + d + ';');
+    let resetBits = '';
+    for (const bit of bus.bits) {
+      const reg = registers[offset++];
+      ids.set(reg.name, bitLabel(bus, bit));
+      ids.set(reg.next, bitLabel({ name: d }, bit));
+      if (isOutput) registered.add(bit.name);
+      resetBits += reg.reset;
+    }
+    return { name: bus.name, next: d, init: bus.width + "'b" + resetBits };
+  });
+  const ordered = topologicalNodes(logic);
+  for (const node of ordered) {
+    const name = fresh();
+    ids.set(node.id, name);
+    lines.push('  logic ' + name + ';');
+  }
+  for (const node of ordered)
+    lines.push(
+      '  ' +
+        driver(
+          'assign',
+          node.op,
+          ids.get(node.id),
+          node.args.map((a) => ids.get(a)),
+        ),
+    );
+  for (const p of logic.ports)
+    if (p.direction === 'output' && !registered.has(p.name))
+      lines.push('  assign ' + ids.get(p.name) + ' = ' + ids.get(p.source) + ';');
+  const asyncEdge =
+    reset.kind === 'async' ? ' or ' + (reset.active ? 'posedge ' : 'negedge ') + reset.name : '';
+  lines.push(
+    '  always_ff @(' + clock.edge + ' ' + clock.name + asyncEdge + ') begin',
+    '    if (' + (reset.active ? '' : '!') + reset.name + ') begin',
+  );
+  for (const r of stateWrites) lines.push('      ' + r.name + ' <= ' + r.init + ';');
+  lines.push('    end else begin');
+  for (const r of stateWrites) lines.push('      ' + r.name + ' <= ' + r.next + ';');
   lines.push('    end', '  end', 'endmodule', '');
   return lines.join('\n');
 }
