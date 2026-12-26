@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sequential IR 1.0",
+  "description": "One binary synchronous machine with explicit reset. Run validateSequentialIR for connectivity, control isolation and port ordering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ir_version", "clock", "reset", "registers", "portOrder", "logic"],
+  "properties": {
+    "ir_version": { "const": "sequential-ir/1.0" },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "edge"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "edge": { "enum": ["posedge", "negedge"] }
+      }
+    },
+    "reset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "active", "kind"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "active": { "enum": [0, 1] },
+        "kind": { "enum": ["sync", "async"] }
+      }
+    },
+    "registers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "next", "reset"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "next": { "$ref": "#/$defs/name" },
+          "reset": { "enum": [0, 1] }
+        }
+      }
+    },
+    "portOrder": {
+      "type": "array",
+      "minItems": 3,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/name" }
+    },
+    "logic": { "$ref": "../logic-ir/logic-ir.schema.json" }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "\\S" }
+  }
+}

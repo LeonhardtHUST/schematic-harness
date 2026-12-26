@@ -1,0 +1,122 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Sequential.traceEq",
+    "Sequential.sampleEq",
+    "Sequential.lowerTrace",
+    "Check.matchesRule",
+    "Pipeline.linked",
+    "Pipeline.lowered",
+    "Pipeline.steps",
+    "Pipeline.traces",
+    "AuditPipeline.binding"
+  ],
+  "axioms": [],
+  "count3": {
+    "goals": ["Count3.traceRefines", "Count3.steps", "Count3.traces", "AuditCount3.binding"],
+    "axioms": [],
+    "cuts": {
+      "roundTrip": {
+        "status": "PASS",
+        "checked": 16,
+        "stateDrivers": {
+          "_seq0": "$next0",
+          "_seq2": "$next1",
+          "_seq4": "$next2"
+        }
+      }
+    },
+    "incorrectSteps": 2,
+    "counterexample": {
+      "inputs": {
+        "_seq0": 1,
+        "_seq2": 0,
+        "_seq4": 0,
+        "en": 1
+      },
+      "left": {
+        "q0": 1,
+        "$next0": 0,
+        "q1": 0,
+        "$next1": 1,
+        "q2": 0,
+        "$next2": 0
+      },
+      "right": {
+        "q0": 1,
+        "$next0": 0,
+        "q1": 0,
+        "$next1": 1,
+        "q2": 0,
+        "$next2": 1
+      },
+      "differentOutputs": ["$next2"]
+    }
+  },
+  "cuts": {
+    "roundTrip": {
+      "status": "PASS",
+      "checked": 16,
+      "stateDrivers": {
+        "a": "$next0",
+        "b": "$next1"
+      }
+    },
+    "lowering": {
+      "status": "PASS",
+      "checked": 16,
+      "stateDrivers": {
+        "a": "$next0",
+        "b": "$next1"
+      }
+    }
+  },
+  "incorrectSteps": 8,
+  "counterexample": {
+    "inputs": {
+      "a": 0,
+      "b": 0,
+      "d": 1,
+      "en": 1
+    },
+    "left": {
+      "first": 0,
+      "last": 0,
+      "odd": 0,
+      "$next0": 1,
+      "$next1": 0
+    },
+    "right": {
+      "first": 0,
+      "last": 0,
+      "odd": 0,
+      "$next0": 1,
+      "$next1": 1
+    },
+    "differentOutputs": ["$next1"]
+  },
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "VerifyLowering.lean": "2737224c35b9a313de4dbd9f9107a5ed60b943a67505384d1b321c074c57c855",
+    "Pipeline.lean": "75654640be04e105c3c2e2963198e8f9a05361de5e6dad765301da7b519936e5",
+    "Audit.lean": "6f76d39fa72eef6f28eac05d7886ccf798540ac1e32f07ed1c23da2dabf8c7b4",
+    "source.sv": "b659c00c687fa8caec98a3d414df1e93289d876539bbd3e8d4d6a43e7b3354cc",
+    "sequential.json": "5b4be43eda30f5e1904672caea8606f0d9c4c3f4f20f4d608435b99fef8db280",
+    "emitted.sv": "cbbdba8d9306f362a1639d670d3030f7654b862a31bcaf143dc798b033bb5942",
+    "readback.json": "69d6cc44ca2565c23994e661b589ae32fdc014e53fccb0b677a93a1a190101bb",
+    "witness.json": "ba926a55ba32b32536fa888b411d756013b3833781325256555717e9bdd75516",
+    "events.json": "ba9ff7706d42bdd64e8114ab9ce4f62e3782ba300f772e58240901dd8e09634d",
+    "samples.json": "78c4c82e7d57cc3bd8a8329fe86ac86c0b40efeaeb56ece50fa81704d16da6d2",
+    "comparison.json": "9c13d4a8b75cad51d551a36a53d4bc5fc308e2540dbf92bbd818c11ca1dc5306",
+    "counter.sv": "6e2eee569a342491f53d8fd9b43138c5e18e9744c2af89ea82b84137d2507008",
+    "Count3.lean": "0a236cf0fa49f9ee88cdabd8bb62e2129b8b6cf908ddfceeb60aa75545c51cc1",
+    "AuditCount3.lean": "41d9e114262f82ed76f38a5dd238d78622dc77d151fdb6681ca3a018636fbbc1",
+    "count3/sequential.json": "6ffd8557fcad8b48f55c7f9a7bffbb60cd6e97d510a5c9d8a55b6df8b6452edd",
+    "count3/emitted.sv": "08f1ab7ef23bdef2f7771898e0257021845b9437d5a6fc310a1ad4a61c2f223c",
+    "count3/readback.json": "dc63139b6df4b8ad775adfac1103a1d6f0379d6357e7fb7cbbc68b60094d04eb",
+    "count3/comparison.json": "b071aff4cf4c04c0ef42f12fccf8c84bf836c3e975ac38e5b3bc8834ca4c21f7"
+  }
+}

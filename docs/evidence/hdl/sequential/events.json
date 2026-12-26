@@ -1,0 +1,10 @@
+{
+  "initial": { "a": 1, "b": 0 },
+  "events": [
+    { "event": "assert", "inputs": { "en": 1, "d": 0, "rst_n": 0 } },
+    { "event": "edge", "inputs": { "en": 1, "d": 1, "rst_n": 1 } },
+    { "event": "edge", "inputs": { "en": 0, "d": 1, "rst_n": 1 } },
+    { "event": "edge", "inputs": { "en": 1, "d": 1, "rst_n": 1 } },
+    { "event": "edge", "inputs": { "en": 1, "d": 1, "rst_n": 0 } }
+  ]
+}

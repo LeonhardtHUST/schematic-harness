@@ -25,7 +25,7 @@ function nameTable(labels, reserved = new Set()) {
   return names;
 }
 
-function driver(style, op, name, args) {
+export function driver(style, op, name, args) {
   if (op === 'zero' || op === 'one') return `assign ${name} = 1'b${op === 'zero' ? 0 : 1};`;
   if (style === 'structural') return `${op} (${[name, ...args].join(', ')});`;
   const [a, b] = args;
