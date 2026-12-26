@@ -9,6 +9,7 @@ export default defineConfig({
       'tests/fixtures/**',
       'docs/evidence/automatic/*/input.ir.json',
       'docs/evidence/multistage/*/input.ir.json',
+      'docs/evidence/hdl/adder/*.yosys.json',
       'pnpm-lock.yaml',
     ],
   },
