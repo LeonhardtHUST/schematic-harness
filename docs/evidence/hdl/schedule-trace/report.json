@@ -1,0 +1,98 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "ScheduleTrace.sampleRoots",
+    "ScheduleTrace.composeTrace",
+    "ShuffleTrace.interfaceOrder",
+    "ShuffleTrace.covered",
+    "ShuffleTrace.steps",
+    "ShuffleTrace.traces",
+    "ShuffleTrace.omittedDriver",
+    "AuditTrace.binding"
+  ],
+  "axioms": [],
+  "steps": 48,
+  "omittedDriver": {
+    "trace": {
+      "initial": {
+        "A": 1,
+        "B": 0
+      },
+      "events": [
+        {
+          "event": "assert",
+          "inputs": {
+            "C": 1,
+            "rst_n": 0
+          }
+        },
+        {
+          "event": "edge",
+          "inputs": {
+            "C": 1,
+            "rst_n": 1
+          }
+        }
+      ]
+    },
+    "kept": [
+      {
+        "state": {
+          "A": 0,
+          "B": 1
+        },
+        "outputs": {
+          "W": 0
+        }
+      },
+      {
+        "state": {
+          "A": 1,
+          "B": 1
+        },
+        "outputs": {
+          "W": 1
+        }
+      }
+    ],
+    "lost": [
+      {
+        "state": {
+          "A": 0,
+          "B": 1
+        },
+        "outputs": {
+          "W": 0
+        }
+      },
+      {
+        "state": {
+          "A": 0,
+          "B": 1
+        },
+        "outputs": {
+          "W": 0
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "input.v": "7f2706454cd521f30c95b7dfdcc58345e3fcf26e934142d942ba23afc53a94e8",
+    "fusion.json": "f4bf30010a087f0f5a736e18ab535dfc051ebaaaa662070ecd6a8c3eb67b6e4e",
+    "lowering.json": "a7bddd0bddaee042af98bf7e90ed5d8777a8b454a44d25247b058df21720effd",
+    "schedule.json": "3e51ef921e2de2642f326aebdc06f0bebeb0a91cba070511b5db6e20b8c73a35",
+    "comparison.json": "f2c9ae2435f5d7204bd4b3916c299be569a5455b07f21b8d72e5dc7fd96f41ce",
+    "structural.v": "3b74f2b65cf956f54d7fc18144cfc726f2211a2b6e141a7d672f6b29154b8f1c",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Fusion.lean": "17004de02a6930f3e63d79da063030cee0d5bcb5b135bb9542e6daba850367af",
+    "VerifyFusion.lean": "807363eb4ab530dfd6b54dbbf41964005117ac2d21c905b1b1d418da3bd0825c",
+    "Schedule.lean": "8c9b0147bf7b51bdae9301ad385b2a615178a39e48ca0dcf261ebdc5d9d3b8fa",
+    "Topology.lean": "2150f39d83054b6e94abf313a707f3cc7ebabf07e7cc905499a36799c25fbbbe",
+    "VerifySchedule.lean": "f66c4b8bfdb9915b54dd4e8ab4c09b57ed3c974a38756880ff0d1ee56476d95f",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "ScheduleTrace.lean": "6d7e85f8a9df23d8426843251b90dc0a4cad2f98a66895a0003a6810a3feb374",
+    "ShuffleTrace.lean": "d8441dfd3709d64fbbbec423f0c463a0ee0acabe65aa18f1006404f4ea2f7e3b",
+    "AuditTrace.lean": "54afad2613a4b9a1cd11eccd071d4fdf935e9f2f2d0e6eb7e75dd4b2450efbcf"
+  }
+}

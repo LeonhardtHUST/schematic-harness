@@ -1,0 +1,86 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Schedule.commute",
+    "Schedule.swapCorrect",
+    "Schedule.replayCorrect",
+    "Schedule.topology",
+    "Schedule.discard",
+    "Schedule.compose",
+    "VerifySchedule.linked",
+    "VerifySchedule.initial",
+    "VerifySchedule.between",
+    "VerifySchedule.expansion",
+    "VerifySchedule.readback",
+    "VerifySchedule.wellOrdered",
+    "VerifySchedule.erased",
+    "VerifySchedule.equivalent",
+    "AuditSchedule.binding",
+    "Shuffle.portsCorrect",
+    "Shuffle.functional"
+  ],
+  "axioms": [],
+  "counts": {
+    "rows": 8,
+    "swaps": [2, 2, 2],
+    "fused": 1,
+    "xor": 1,
+    "omitted": 1
+  },
+  "hashes": {
+    "input.v": "7f2706454cd521f30c95b7dfdcc58345e3fcf26e934142d942ba23afc53a94e8",
+    "fusion.json": "f4bf30010a087f0f5a736e18ab535dfc051ebaaaa662070ecd6a8c3eb67b6e4e",
+    "lowering.json": "a7bddd0bddaee042af98bf7e90ed5d8777a8b454a44d25247b058df21720effd",
+    "schedule.json": "3e51ef921e2de2642f326aebdc06f0bebeb0a91cba070511b5db6e20b8c73a35",
+    "structural.v": "3b74f2b65cf956f54d7fc18144cfc726f2211a2b6e141a7d672f6b29154b8f1c",
+    "comparison.json": "f2c9ae2435f5d7204bd4b3916c299be569a5455b07f21b8d72e5dc7fd96f41ce",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Fusion.lean": "17004de02a6930f3e63d79da063030cee0d5bcb5b135bb9542e6daba850367af",
+    "VerifyFusion.lean": "807363eb4ab530dfd6b54dbbf41964005117ac2d21c905b1b1d418da3bd0825c",
+    "Schedule.lean": "8c9b0147bf7b51bdae9301ad385b2a615178a39e48ca0dcf261ebdc5d9d3b8fa",
+    "Topology.lean": "2150f39d83054b6e94abf313a707f3cc7ebabf07e7cc905499a36799c25fbbbe",
+    "VerifySchedule.lean": "f66c4b8bfdb9915b54dd4e8ab4c09b57ed3c974a38756880ff0d1ee56476d95f",
+    "AuditSchedule.lean": "38bd5ada627d58e8118ef90953ce3626549af7bb9bf50053c6e164e4b53dd33a",
+    "Shuffle.lean": "ee8494af95b5ffa98e23211c11f24dc9db23a4642240ae5113f0e6702cd80c9a",
+    "AuditShuffle.lean": "e27a6b31bdfd4e8466f68dc65d28bae20dee88b710596d6e106b0788217629d4"
+  },
+  "counterexamples": {
+    "miswired": {
+      "inputs": {
+        "A": 0,
+        "B": 1,
+        "C": 1
+      },
+      "left": {
+        "Z": 0,
+        "Y": 1,
+        "W": 0
+      },
+      "right": {
+        "Z": 1,
+        "Y": 1,
+        "W": 0
+      },
+      "differentOutputs": ["Z"]
+    },
+    "sharedFault": {
+      "inputs": {
+        "A": 0,
+        "B": 1,
+        "C": 1
+      },
+      "left": {
+        "Z": 0,
+        "Y": 1,
+        "W": 0
+      },
+      "right": {
+        "Z": 1,
+        "Y": 1,
+        "W": 0
+      },
+      "differentOutputs": ["Z"]
+    }
+  }
+}
