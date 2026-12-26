@@ -113,7 +113,86 @@ for (const mode of ['gates', 'packages']) {
     assert.deepEqual(evaluateLogic(rebuilt, { G1: 0, B: 1 }), { G2: 0, N1: 0, NC1: 1 });
   });
 
-  test(`${mode}: reject unconnected logic, direct aliases and external rail names`, () => {
+  test(`${mode}: several logical outputs share one physical pad, also driving a next gate`, async () => {
+    const { logic } = readVerilog(
+      'module taps(input A,B,output Z,N1,TAP,Y); wire n; and (n,A,B); assign Z=n; assign Y=Z; assign N1=Y; not (TAP,Y); endmodule',
+    );
+    const mapped = mapLogic(logic, { mode });
+    const { ir, contract } = mapped;
+    assert.deepEqual(contract.outputs, ['N1', 'TAP', 'Y', 'Z']);
+    assert.deepEqual(contract.outputAliases, { Y: 'N1', Z: 'N1' });
+    logic.ports.reverse();
+    assert.deepEqual(mapLogic(logic, { mode }), mapped);
+    assert.equal(ir.components.length, 2);
+    assert.ok(!Object.hasOwn(ir.nets, 'Y') && !Object.hasOwn(ir.nets, 'Z'));
+    const [wire] = ir.observations.wires.filter((w) => w.net_labels.includes('N1'));
+    assert.deepEqual(wire.pins.sort(), mode === 'packages' ? ['U1.3', 'U2.1'] : ['G1.Y', 'G2.A']);
+    const rebuilt = checkPackage(ir, contract).logic;
+    for (const A of [0, 1])
+      for (const B of [0, 1]) {
+        const N1 = A & B;
+        assert.deepEqual(evaluateLogic(rebuilt, { A, B }), { N1, TAP: 1 - N1, Y: N1, Z: N1 });
+      }
+    await checkRoutes(ir);
+    renderAll(ir);
+  });
+
+  test(`${mode}: aliases cannot hide a real net, refer to inputs or form another alias`, () => {
+    const { ir, contract } = mapLogic(example('half'), { mode });
+    assert.ok(!Object.hasOwn(contract, 'outputAliases'));
+    const outputs = [...contract.outputs, 'TAP'];
+    const check = (outputAliases) => checkPackage(ir, { ...contract, outputs, outputAliases });
+    assert.equal(
+      check({ TAP: 'SUM' }).logic.ports.at(-1).source,
+      checkPackage(ir, contract).logic.ports.find((p) => p.name === 'SUM').source,
+    );
+    for (const aliases of [
+      null,
+      [],
+      'SUM',
+      { TAP: 1 },
+      { TAP: 'SUM', UNKNOWN: 'SUM' },
+      { TAP: 'GND' },
+      { TAP: 'VCC' },
+      { TAP: 'A' },
+      { TAP: 'UNKNOWN' },
+      { TAP: 'TAP' },
+      { TAP: 'SUM', COUT: 'SUM' },
+      { TAP: 'SUM', A: 'SUM' },
+      JSON.parse('{"__proto__":"SUM"}'),
+    ])
+      assert.throws(() => check(aliases));
+    for (const next of ['TAP', 'SUM']) {
+      assert.throws(
+        () =>
+          checkPackage(ir, {
+            ...contract,
+            outputs: [...outputs, 'ALSO'],
+            outputAliases: { TAP: 'ALSO', ALSO: next },
+          }),
+        /output alias/,
+      );
+    }
+    assert.throws(() => checkPackage(ir, { ...contract, outputs }), /undeclared/);
+    const driver = check({ TAP: 'SUM' }).logic.ports.at(-1).source;
+    assert.throws(
+      () =>
+        checkPackage(ir, {
+          ...contract,
+          outputs,
+          outputAliases: { TAP: 'SUM' },
+          unused: [...contract.unused, driver],
+        }),
+      /unused output drives SUM/,
+    );
+    const stale = structuredClone(ir);
+    stale.nets.TAP = { origin: 'generated' };
+    assert.throws(() =>
+      checkPackage(stale, { ...contract, outputs, outputAliases: { TAP: 'SUM' } }),
+    );
+  });
+
+  test(`${mode}: reject unconnected logic, input passthrough and external rail names`, () => {
     const rejected = [
       [(g) => g.ports.push({ name: 'unused', direction: 'input', width: 1 }), /unused input/],
       [
@@ -121,14 +200,11 @@ for (const mode of ['gates', 'packages']) {
         /output alias/,
       ],
       [
-        (g) =>
-          g.ports.push({
-            name: 'alias',
-            direction: 'output',
-            width: 1,
-            source: g.ports.find((p) => p.direction === 'output').source,
-          }),
-        /output alias/,
+        (g) => {
+          g.nodes.push({ id: 'rail', op: 'one', args: [] });
+          g.ports.push({ name: 'alias', direction: 'output', width: 1, source: 'rail' });
+        },
+        /constant output/,
       ],
       [(g) => g.nodes.push({ id: 'dead', op: 'not', args: ['A'] }), /grounded spare/],
       [

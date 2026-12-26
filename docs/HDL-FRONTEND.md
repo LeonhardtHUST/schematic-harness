@@ -44,7 +44,11 @@ node scripts/hdl-import.mjs docs/evidence/hdl/examples/half.v "$out/packages" pa
 
 拒绝隐式网络、重复声明、多驱动、输入被驱动、悬空网络和组合环，包括未连接至输出的支路。向量、位选、有符号数、未标位宽的常量、X/Z、三态、算术、过程块、时延、宏、层次实例和多模块源码均超出范围。源码上限为 1,048,576 个 UTF-16 码元和 120,000 个词元。表达式递归深度上限为 128。别名迭代解析，不随链长增加调用栈深度。
 
-解析通过后，[器件映射](../packages/logic-devices/map-logic.js)另行检查端口和连线。例如输入直通、常量直出、多个输出共用一个驱动或未使用的输入可以在 Logic IR 中表达，但当前两种绘图模式会拒绝。
+解析通过后，[器件映射](../packages/logic-devices/map-logic.js)另行检查端口和连线。裸门和混合芯片允许多个输出共用一个门驱动，使用 [outputAliases](HDL-MAPPING.md) 保留每个观察端。输入直通、常量直出或未使用的输入可以在 Logic IR 中表达，当前两种绘图模式会拒绝。
+
+## 独立复验
+
+`node scripts/hdl-prove.mjs FILE.v NEW.proof.json` 可独立复验标量解析结果，`--diagram FILE.logic.json` 将另一张图纳入证明。重放请用 `node scripts/hdl-prove.mjs --check NEW.proof.json`。普通导入不要求安装 Lean。[证明和预算](evidence/hdl/frontend/README.md)包括语法推导、实际解码图与全部输出的等价性，未验证所有 JS 诊断。
 
 ## 源码定位与复核
 

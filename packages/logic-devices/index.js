@@ -41,7 +41,8 @@ function validateSource(ir, contract) {
   requireRecord(contract, 'digital interface');
   const fields = ['module', 'inputs', 'outputs', 'ground', 'power', 'unused'];
   for (const field of Object.keys(contract))
-    if (!fields.includes(field)) throw new Error(`unknown digital interface field ${field}`);
+    if (!fields.includes(field) && field !== 'outputAliases')
+      throw new Error(`unknown digital interface field ${field}`);
   for (const field of fields)
     if (!Object.hasOwn(contract, field))
       throw new Error(`missing digital interface field ${field}`);
@@ -55,14 +56,35 @@ function validateSource(ir, contract) {
     throw new Error('expected input, output and unused unit lists');
   const nets = [...inputs, ...outputs, ground, power];
   if (new Set(nets).size !== nets.length) throw new Error('ports and supply nets must be distinct');
+  // An alias adds a port to a physical output, never another wire or driver.
+  // Resolve only one hop and do not let an alias mask a real net (even a spare).
+  const aliases = new Map();
+  if (Object.hasOwn(contract, 'outputAliases')) {
+    const table = requireRecord(contract.outputAliases, 'outputAliases');
+    const declared = new Set(outputs);
+    for (const [port, net] of Object.entries(table)) {
+      if (
+        !declared.has(port) ||
+        Object.hasOwn(ir.nets, port) ||
+        typeof net !== 'string' ||
+        !declared.has(net) ||
+        Object.hasOwn(table, net)
+      )
+        throw new Error(`invalid output alias ${port}: expected an unshadowed primary output`);
+      aliases.set(port, net);
+    }
+  }
   const conceptual = ir.components.every((c) => c.device_class === 'logic_gate');
   for (const net of nets)
     if (
       typeof net !== 'string' ||
       !net.trim() ||
-      (!Object.hasOwn(ir.nets, net) && !(conceptual && (net === ground || net === power)))
+      (!aliases.has(net) &&
+        !Object.hasOwn(ir.nets, net) &&
+        !(conceptual && (net === ground || net === power)))
     )
       throw new Error(`missing or undeclared interface net ${net}`);
+  return aliases;
 }
 
 // A conceptual symbol has named pins and no model, package or supply pins.
@@ -106,7 +128,7 @@ function conceptualGate(chip) {
 
 /** Extract all gates, including those outside the output cones. */
 export function extractLogic(ir, contract) {
-  validateSource(ir, contract);
+  const aliases = validateSource(ir, contract);
   const { module, inputs, outputs, ground, power, unused } = contract;
   const gates = ir.components.flatMap((chip) =>
     chip.device_class === 'logic_gate' ? conceptualGate(chip) : packageGates(chip, contract),
@@ -130,7 +152,12 @@ export function extractLogic(ir, contract) {
   }
   const ports = [
     ...inputs.map((name) => ({ name, direction: 'input', width: 1 })),
-    ...outputs.map((name) => ({ name, direction: 'output', width: 1, source: source(name, name) })),
+    ...outputs.map((name) => ({
+      name,
+      direction: 'output',
+      width: 1,
+      source: source(aliases.get(name) ?? name, name),
+    })),
   ];
   const nodes = gates.map(({ id, op, inputs: pins, origin }) => ({
     id,
@@ -154,7 +181,9 @@ export function extractLogic(ir, contract) {
 export function checkPackage(ir, contract) {
   const result = extractLogic(ir, contract);
   const unused = new Set(contract.unused);
-  const used = new Set(contract.outputs);
+  const used = new Set();
+  for (const port of result.logic.ports)
+    if (port.direction === 'output') used.add(result.origins[port.source].net);
   for (const origin of Object.values(result.origins))
     for (const net of origin.inputNets ?? []) used.add(net);
   for (const [id, origin] of Object.entries(result.origins)) {

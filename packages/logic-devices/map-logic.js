@@ -15,8 +15,11 @@ function lower(logic, nandOnly) {
   }
   for (const node of ordered) for (const id of node.args) use(id, node);
   const outputs = new Map();
+  const aliases = new Map();
   const inputs = [];
-  for (const p of logic.ports) {
+  // Choose a stable physical name, even if the input IR lists ports in reverse.
+  const ports = [...logic.ports].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const p of ports) {
     if (
       !/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(p.name) ||
       ['GND', 'VCC', '__proto__', 'prototype', 'constructor'].includes(p.name)
@@ -26,10 +29,11 @@ function lower(logic, nandOnly) {
       if (!uses.has(p.name)) throw new Error(`unused input ${p.name}`);
       inputs.push(p.name);
     } else {
-      if (!byId.has(p.source) || outputs.has(p.source))
+      if (!byId.has(p.source) || (nandOnly && outputs.has(p.source)))
         throw new Error(`unsupported output alias ${p.name}`);
       use(p.source, p);
-      outputs.set(p.source, p.name);
+      if (outputs.has(p.source)) aliases.set(p.name, outputs.get(p.source));
+      else outputs.set(p.source, p.name);
     }
   }
   const gates = [];
@@ -63,15 +67,16 @@ function lower(logic, nandOnly) {
       sources: result === id ? [id] : [id, result],
     });
   }
-  return { gates, inputs: inputs.sort(), outputs, rails };
+  return { gates, inputs, outputs, aliases, rails };
 }
 
 function assemble(logic, mode, nandOnly) {
-  const { gates, inputs, outputs, rails } = lower(logic, nandOnly);
+  const { gates, inputs, outputs, aliases, rails } = lower(logic, nandOnly);
   const contract = {
     module: logic.module,
     inputs,
-    outputs: [...outputs.values()].sort(),
+    outputs: [...outputs.values(), ...aliases.keys()].sort(),
+    ...(aliases.size && { outputAliases: Object.fromEntries(aliases) }),
     ground: 'GND',
     power: 'VCC',
     unused: [],

@@ -1,0 +1,175 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "CSE.commute",
+    "CSE.value",
+    "CSE.simulation",
+    "CSE.preserves",
+    "CSE.traces",
+    "VerifyCSE.legal",
+    "VerifyCSE.bound",
+    "VerifyCSE.equivalent",
+    "AuditCSE.binding",
+    "Shared.interfaceOrder",
+    "Shared.covered",
+    "Shared.steps",
+    "Shared.traces"
+  ],
+  "axioms": [],
+  "counts": {
+    "rows": 8,
+    "source": 6,
+    "target": 3,
+    "removed": 3
+  },
+  "hashes": {
+    "source.hdl": "e81b81c2842a36382abfa96f36a5555b4cb62b3bd035f1aeb8db4b9fdee32cb3",
+    "output.hdl": "073e5676c1b2d1526c33694ff47896dd798c8aeac5baf190ae098c48ae8ac395",
+    "cse.json": "a45e9edc337d0d0e19e299a96451659f20fda5c872faef54b6c719a205146358",
+    "comparison.json": "d0af38e94e4f2e6e1800ab2abdb29a169a3e6767572c66e02fcd126f0a0669df",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Fusion.lean": "17004de02a6930f3e63d79da063030cee0d5bcb5b135bb9542e6daba850367af",
+    "Schedule.lean": "8c9b0147bf7b51bdae9301ad385b2a615178a39e48ca0dcf261ebdc5d9d3b8fa",
+    "Topology.lean": "2150f39d83054b6e94abf313a707f3cc7ebabf07e7cc905499a36799c25fbbbe",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "ScheduleTrace.lean": "6d7e85f8a9df23d8426843251b90dc0a4cad2f98a66895a0003a6810a3feb374",
+    "CSE.lean": "717354e73241b9683f5ca55ba1d9b4e6ed885e09683f3f6c830968526125f63e",
+    "VerifyCSE.lean": "aed964f9e9b636fedad0e93416cecb4a039ec0e0a103e8e0a0a7beaa0a0fb0f0",
+    "AuditCSE.lean": "0e29364b20089abab8ef7d3c27112ac396c1ae48dd42482fbfbaad500eed2b6e",
+    "Shared.lean": "8f66a1b2a7b0eedf5495446fdfa63d2a7702c22e32441221f7d72c6fba926799",
+    "AuditShared.lean": "a4d7da15c8cab8f3be715e455ac212296db31289221ae60fc7f65ec0bf4a96ac"
+  },
+  "counterexamples": {
+    "crossedDriver": {
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "c": 0
+      },
+      "left": {
+        "p": 0,
+        "p_copy": 0,
+        "seen": 0,
+        "first": 0,
+        "last": 1,
+        "$next0": 0,
+        "$next1": 1
+      },
+      "right": {
+        "p": 0,
+        "p_copy": 0,
+        "seen": 0,
+        "first": 0,
+        "last": 1,
+        "$next0": 0,
+        "$next1": 0
+      },
+      "differentOutputs": ["$next1"]
+    },
+    "pulse": {
+      "initial": {
+        "a": 1,
+        "b": 0
+      },
+      "events": [
+        {
+          "event": "assert",
+          "inputs": {
+            "rst_n": 0,
+            "c": 0
+          }
+        },
+        {
+          "event": "edge",
+          "inputs": {
+            "rst_n": 1,
+            "c": 0
+          }
+        }
+      ]
+    },
+    "expected": [
+      {
+        "state": {
+          "a": 0,
+          "b": 1
+        },
+        "outputs": {
+          "p": 0,
+          "p_copy": 0,
+          "seen": 0,
+          "first": 0,
+          "last": 1
+        }
+      },
+      {
+        "state": {
+          "a": 0,
+          "b": 1
+        },
+        "outputs": {
+          "p": 0,
+          "p_copy": 0,
+          "seen": 0,
+          "first": 0,
+          "last": 1
+        }
+      }
+    ],
+    "actual": [
+      {
+        "state": {
+          "a": 0,
+          "b": 1
+        },
+        "outputs": {
+          "p": 0,
+          "p_copy": 0,
+          "seen": 0,
+          "first": 0,
+          "last": 1
+        }
+      },
+      {
+        "state": {
+          "a": 0,
+          "b": 0
+        },
+        "outputs": {
+          "p": 0,
+          "p_copy": 0,
+          "seen": 0,
+          "first": 0,
+          "last": 0
+        }
+      }
+    ],
+    "sharedFault": {
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "c": 1
+      },
+      "left": {
+        "p": 0,
+        "p_copy": 0,
+        "seen": 1,
+        "first": 0,
+        "last": 1,
+        "$next0": 1,
+        "$next1": 0
+      },
+      "right": {
+        "p": 1,
+        "p_copy": 1,
+        "seen": 1,
+        "first": 0,
+        "last": 1,
+        "$next0": 1,
+        "$next1": 1
+      },
+      "differentOutputs": ["$next1", "p", "p_copy"]
+    }
+  }
+}
