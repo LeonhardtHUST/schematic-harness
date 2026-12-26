@@ -1,9 +1,7 @@
 import Adder
+import Program
 
 open Lean
-
--- Each instruction appends one bit. A missing second operand denotes NOT.
-abbrev Program := List (Nat × Option Nat) × Nat × Nat
 
 def bit (obj : Json) (key : String) : Except String Nat := do
   let bits ← (← obj.getObjVal? key).getArr?
@@ -34,6 +32,8 @@ def decodeYosys (source : String) : Except String Program := do
       | .ok "$and" => do pure (some (← bit pins "B"))
       | .ok "$not" => pure none
       | _ => throw "unsupported cell"
+    let pinCount := (← pins.getObj?).fold (fun n _ _ => n + 1) 0
+    unless pinCount == (if b.isSome then 3 else 2) do throw "extra cell pins"
     pending := (a,b,y) :: pending
   unless pending.length == 18 do throw "expected 18 cells"
   let mut wires := ids.take 3
@@ -47,6 +47,7 @@ def decodeYosys (source : String) : Except String Program := do
     ops := ops ++ [(index a, b.map index)]
     wires := wires ++ [y]
     pending := pending.erase (a,b,y)
+  unless (ids.drop 3).all wires.contains do throw "undriven output"
   let outputs := (ids.drop 3).map (fun id => (wires.takeWhile (fun w => w != id)).length)
   return (ops, outputs[0]!, outputs[1]!)
 
@@ -58,16 +59,6 @@ elab "readNetlist" : term => do
 
 def readback : Program := readNetlist
 
-def execute (p : Program) (a b cin : Bool) : Option (Bool × Bool) := do
-  let mut wires := [a, b, cin]
-  for (l, r) in p.1 do
-    let x ← wires.get? l
-    let result ← match r with
-      | none => pure (!x)
-      | some j => do pure (x && (← wires.get? j))
-    wires := wires ++ [result]
-  return (← wires.get? p.2.1, ← wires.get? p.2.2)
-
 theorem equivalent (a b cin : Bool) :
     execute readback a b cin = simulate candidate a b cin := by
   cases a <;> cases b <;> cases cin <;> decide
@@ -76,5 +67,10 @@ theorem readbackSpec (a b cin : Bool) :
     execute readback a b cin = some (spec a b cin) :=
   (equivalent a b cin).trans (fullAdder a b cin)
 
+theorem parsedSpec (a b cin : Bool) :
+    (Circuit.parse readback).map (Circuit.interpret a b cin) = some (spec a b cin) :=
+  (parseCorrect readback a b cin).trans (readbackSpec a b cin)
+
+#print axioms parsedSpec
 #print axioms equivalent
 #print axioms readbackSpec

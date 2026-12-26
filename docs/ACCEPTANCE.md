@@ -22,6 +22,10 @@
 
 0.2.0 的标注顺序、自动避让与工程回读见 `tests/labels.test.js` 和 `packages/editor/editor.test.js`。浏览器测试覆盖拖动、键盘保存、重新打开、恢复自动标注、窄屏侧栏和思源嵌入。思源插件另测内置字体样式校验。上述两份记录来自旧版插件。[0.2.0 实测](evidence/0.2.0/README.md)补充了思源 Docker 的完整操作、附件回读及 T18 的 RC 对照图。[共用画布的实际输出](evidence/automatic/README.md)检查了五组裸 IR 的 17 条导线路径和 90 个文本元素。RLC 和运放的完整电气回读仍待复验。
 
-## HDL M0 预研
+## HDL 组合逻辑
 
 [全量测试和绘图基线](evidence/hdl/baseline.md)、[语言与工具矩阵](HDL-SUPPORT-MATRIX.md)及[Lean 全加器重放](evidence/hdl/README.md)独立于原迁移里程碑验收。
+
+[全加器](evidence/hdl/README.md)的两份实际导出文件均完成 Icarus 仿真、Yosys 回读、JS 求值和 Lean 审计。每种写法各通过 12 项无公理依赖的 Lean 目标，包括引脚映射、独立规约、回读和重建。对调有序输入、接错进位、改变闲置端、错用旧证明及改写目标均有定向负例。仅内部 AND/NOT 指令转换有通用解析定理。其余证据针对表中样例。
+
+[浏览器测试](../tests/hdl-ui.test.js)覆盖接口文件、两种预览和下载、引脚来源、窄屏和旧预览失效。[命令行回归](../tests/hdl/export-cli.test.js)拒绝伪造的复核记录、重复 JSON 键和覆盖旧目录。[逆向回归](../tests/hdl/roundtrip.test.js)核对归档网表、布线、渲染、重新导出、精确比较和首个反例。

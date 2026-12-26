@@ -3,18 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const source = readFileSync(new URL('adder.v', import.meta.url), 'utf8');
 const vectors = Array.from({ length: 8 }, (_, n) => [n >> 2, (n >> 1) & 1, n & 1]);
 const probes = vectors.map(
   ([a, b, c]) => `eval -set A ${a} -set B ${b} -set CIN ${c} -show SUM -show COUT`,
 );
 const digest = (s) => createHash('sha256').update(s).digest('hex');
 
-function probe(label, verilog, expected) {
-  const cwd = mkdtempSync(join(tmpdir(), 'adder-'));
-  writeFileSync(join(cwd, 'adder.v'), verilog);
+export function probe(cwd, expected) {
+  const verilog = readFileSync(join(cwd, 'adder.v'));
   const run = (script) =>
     execFileSync(process.env.YOSYS || 'yowasp-yosys', ['-p', script], {
       cwd,
@@ -53,12 +52,23 @@ function probe(label, verilog, expected) {
     failures.map((v) => v.join('')),
     expected,
   );
-  if (process.argv[2]) {
-    const file = label === 'reference' ? 'reference.json' : 'mutant.json';
-    writeFileSync(join(process.argv[2], file), json, { flag: 'wx' });
-  }
-  console.log({ label, cwd, creator, source: digest(verilog), netlist: digest(json), failures });
+  return { creator, source: digest(verilog), netlist: digest(json), failures: expected };
 }
 
-probe('reference', source, []);
-probe('U3.2', source.replace('NAB & NXC', 'NAB & NAB'), ['011', '101']);
+// M0 hand-written control. Production probes use the actual exported bytes.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const source = readFileSync(new URL('adder.v', import.meta.url), 'utf8');
+  for (const [label, verilog, expected] of [
+    ['reference', source, []],
+    ['mutant', source.replace('NAB & NXC', 'NAB & NAB'), ['011', '101']],
+  ]) {
+    const cwd = mkdtempSync(join(tmpdir(), 'adder-'));
+    writeFileSync(join(cwd, 'adder.v'), verilog);
+    console.log({ label, cwd, ...probe(cwd, expected) });
+    if (process.argv[2]) {
+      writeFileSync(join(process.argv[2], label + '.json'), readFileSync(join(cwd, 'adder.json')), {
+        flag: 'wx',
+      });
+    }
+  }
+}

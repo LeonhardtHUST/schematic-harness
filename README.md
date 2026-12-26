@@ -21,6 +21,12 @@ vp run start
 - [思源插件](plugins/siyuan/README.md) 在独立标签中编辑，笔记保存图片和可编辑工程。桌面版请使用本机 HTTP 工作空间。已存图片可离线打开。
 - [DSH 插件](https://github.com/LeonhardtHUST/dsh-electronic-schematic) 保留原生会话与模型能力。保存图稿后点击「连接 DSH」，在插件面板输入单图邀请码。邀请码两分钟内有效，仅可使用一次，不能替代本机配对码。
 
+## 数字逻辑与 Verilog
+
+导入[三芯片全加器](docs/evidence/multistage/adder/input.ir.json)，点击画布下方的 **Verilog**，读取[接口文件](docs/evidence/hdl/adder/interface.json)，选择连续赋值或结构级逻辑门并生成预览。通过“来源”定位到实际引脚，下载的 .v 文件与预览相同。工作台只生成源码，不启动仿真器。
+
+[六款数字芯片](docs/HDL-DEVICES.md)可通过[命令行导出](docs/HDL-EXPORT.md)。[从 Yosys 网表重建 NAND 电路](docs/HDL-NAND-MAPPING.md)目前是命令行试验。可直接打开[重建工程](docs/evidence/hdl/adder/rebuilt.schematic.json)或查看[全加器往返验证与 Lean 证明](docs/evidence/hdl/README.md)。
+
 ## 开发和分发
 
 ```sh

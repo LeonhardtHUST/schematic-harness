@@ -9,4 +9,6 @@
 | M6    | 外部 OIDC 与视觉模型网关，模拟服务测试。待接入真实部署。                                                                                                                                                                                                     |
 | M7    | 本机测试、双平台 CI 定义、源码与思源包。其他宿主、远程 CI、升级安装和运行器验证仍开放。                                                                                                                                                                      |
 
-HDL 独立路线已完成[全加器最小证明与反例重放](evidence/hdl/README.md)。当前回读手写 Verilog，尚无工作台 HDL 导入或导出。
+## HDL 独立路线
+
+工作台和共享操作层可从[六款芯片](HDL-DEVICES.md)导出[连续赋值或结构级 Verilog](HDL-EXPORT.md)。命令行支持 [Yosys 0.72 标量网表](HDL-READBACK.md)及[NAND 封装重建](HDL-NAND-MAPPING.md)。[全加器往返](evidence/hdl/README.md)有仿真和 Lean 证据。工作台不直接编译 Verilog，时序和 SystemVerilog 尚未开放。

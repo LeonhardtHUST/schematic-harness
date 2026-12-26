@@ -2,7 +2,7 @@ import Lean
 
 open Lean
 
--- M0 is a decoder for the three-package fixture, not a general IR importer.
+-- Independent reference reader for the three-package fixture.
 abbrev Graph := List (Nat × Nat) × Nat × Nat
 def slot (names : List String) (net : String) : Nat :=
   (names.takeWhile (fun s => s != net)).length
