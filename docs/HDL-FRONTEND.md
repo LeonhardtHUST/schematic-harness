@@ -2,6 +2,8 @@
 
 [readVerilog](../packages/hdl/read-verilog.js) 直接解析单个标量模块，返回 [Logic IR](../spec/logic-ir/README.md) 与源码位置。它只处理传入的字符串，不读取引用文件，也不启动预处理器、综合器或仿真器。已有 Yosys JSON 时可用[网表回读](HDL-READBACK.md)。
 
+需要命名实例、参数或生成循环时用[层次入口](evidence/hdl/generate/README.md)。单时钟状态机用[时序入口](evidence/hdl/state-vector/README.md)。标量转换后的[门级优化](evidence/hdl/schedule/README.md)可另行生成调度见证并重放。
+
 ## 复现半加器
 
 在仓库根目录运行以下命令，查看 [half.v](evidence/hdl/examples/half.v) 中 SUM 的驱动表达式和输入均为 1 时的输出。

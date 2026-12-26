@@ -44,6 +44,9 @@ function definitions(tokens) {
     const parameters = new Map();
     const signals = new Set();
     const names = new Set();
+    const genvars = new Set();
+    const counters = new Set();
+    const scopes = [];
     const ports = [],
       wires = [],
       body = [];
@@ -52,6 +55,7 @@ function definitions(tokens) {
       const id = identifier();
       if (names.has(id.text)) fail('DUPLICATE_NAME', id, 'duplicate name ' + id.text);
       names.add(id.text);
+      scopes.at(-1)?.push(id.text);
       return id;
     }
 
@@ -63,8 +67,12 @@ function definitions(tokens) {
         const subtract = terms.length > 0 && take().text === '-';
         const term = peek();
         if (decimal.test(term.text)) bounded(Number(term.text), term);
-        else if (!parameters.has(term.text))
-          fail('INVALID_PARAMETER', term, 'expected a decimal or a declared parameter');
+        else if (!parameters.has(term.text) && !counters.has(term.text))
+          fail(
+            'INVALID_PARAMETER',
+            term,
+            'expected a decimal, declared parameter or active genvar',
+          );
         terms.push({ subtract, token: take() });
         if (terms.length > 16) fail('HIERARCHY_LIMIT', term, 'too many terms in size expression');
       } while (peek().text === '+' || peek().text === '-');
@@ -135,7 +143,68 @@ function definitions(tokens) {
     expect(')');
     expect(';');
 
-    while (peek().text !== 'endmodule') {
+    // Check the loop shape before expansion. A previously declared genvar
+    // can be reused by sibling loops. Inline genvars have loop-local scope.
+    function loop() {
+      const start = expect('for');
+      expect('(');
+      const inline = accept('genvar');
+      const variable = identifier();
+      const counter = variable.text;
+      if ((inline ? names.has(counter) : !genvars.has(counter)) || counters.has(counter))
+        fail('INVALID_GENVAR', variable, 'expected a declared, inactive genvar');
+      if (inline) names.add(counter);
+      expect('=');
+      const first = constant();
+      expect(';');
+      expect(counter);
+      const op = peek();
+      if (!['<', '<=', '>', '>='].includes(op.text))
+        fail('GENERATE_CONDITION', op, 'expected a bound on the genvar');
+      take();
+      const limit = constant();
+      expect(';');
+      expect(counter);
+      expect('=');
+      expect(counter);
+      const step = op.text.startsWith('<') ? 1 : -1;
+      if (!accept(step === 1 ? '+' : '-') || !accept('1'))
+        fail('GENERATE_STEP', peek(), 'expected unit step towards bound');
+      expect(')');
+      expect('begin');
+      expect(':');
+      const label = declare();
+      if (scopes.length >= 32) fail('HIERARCHY_LIMIT', start, 'generate nesting exceeds 32');
+      scopes.push([]);
+      counters.add(counter);
+      const local = { wires: [], body: [] };
+      while (peek().text !== 'end') {
+        if (peek().text === 'for') local.body.push(loop());
+        else parseItem(local);
+      }
+      if (!local.body.length) fail('EMPTY_GENERATE', peek(), 'empty generate body');
+      const end = take();
+      counters.delete(counter);
+      if (inline) names.delete(counter);
+      for (const name of scopes.pop()) {
+        names.delete(name);
+        signals.delete(name);
+      }
+      return {
+        loop: true,
+        start,
+        label,
+        counter,
+        first,
+        limit,
+        step,
+        inclusive: op.text.length === 2,
+        ...local,
+        end,
+      };
+    }
+
+    function parseItem({ wires, body }) {
       if (peek().text === 'wire') {
         const wire = take();
         const shape = range();
@@ -189,6 +258,24 @@ function definitions(tokens) {
         body.push({ type, overrides, id, connections, end });
       }
     }
+
+    function declareCounters() {
+      expect('genvar');
+      do genvars.add(declare().text);
+      while (accept(','));
+      expect(';');
+    }
+
+    while (peek().text !== 'endmodule') {
+      if (peek().text === 'genvar') declareCounters();
+      else if (peek().text === 'for') body.push(loop());
+      else if (accept('generate')) {
+        while (peek().text === 'genvar') declareCounters();
+        do body.push(loop());
+        while (peek().text === 'for');
+        expect('endgenerate');
+      } else parseItem({ wires, body });
+    }
     modules.set(name.text, { start, name, parameters, ports, wires, body, end: take() });
   }
   return modules;
@@ -207,7 +294,7 @@ function evaluate(expr, env) {
 // wire and use directional assigns at the boundary. This lets readVectorTokens
 // check widths and bit order before readScalarTokens collapses aliases.
 export function readHierarchy(source, { top, parameters = {} } = {}) {
-  const tokens = tokenizeVerilog(source, { ranges: true, hierarchy: true });
+  const tokens = tokenizeVerilog(source, { ranges: true, hierarchy: true, generate: true });
   const modules = definitions(tokens);
   const root = modules.get(top);
   if (!root) fail('UNKNOWN_TOP', tokens[0], 'expected the name of a declared top module');
@@ -224,7 +311,8 @@ export function readHierarchy(source, { top, parameters = {} } = {}) {
   }
 
   const flat = [],
-    instances = [];
+    instances = [],
+    generate = [];
   const active = new Set();
   let count = 0;
   function emit(path, ...sequence) {
@@ -233,7 +321,7 @@ export function readHierarchy(source, { top, parameters = {} } = {}) {
     for (const token of sequence) flat.push({ ...token, instancePath: path });
   }
 
-  function expand(mod, path, overrides, site) {
+  function expand(mod, path, overrides, site, connections) {
     const start = site?.type ?? mod.start;
     if (active.has(mod)) fail('RECURSIVE_MODULE', start, 'recursive instance ' + path);
     if (instances.length >= 256 || active.size >= 32 || path.length > 512)
@@ -254,6 +342,7 @@ export function readHierarchy(source, { top, parameters = {} } = {}) {
       offset: start.offset,
       endOffset: (site ?? mod).end.endOffset,
     };
+    if (connections) info.connections = connections;
     instances.push(info);
 
     function resolved(token) {
@@ -261,12 +350,12 @@ export function readHierarchy(source, { top, parameters = {} } = {}) {
       if (token.signal) return at(token, names.get(token.text));
       return token;
     }
-    function declare({ id, direction, shape }, port) {
+    function declare({ id, direction, shape }, port, scope = path) {
       // Public port names cannot contain '$' in the vector frontend.
       const name = port ? id.text : '_$h' + ++count;
       names.set(id.text, name);
-      emit(path, port ? direction : at(direction, 'wire'), ...shape.map(resolved), at(id, name));
-      if (!port) emit(path, at(id, ';'));
+      emit(scope, port ? direction : at(direction, 'wire'), ...shape.map(resolved), at(id, name));
+      if (!port) emit(scope, at(id, ';'));
     }
     if (!site) emit(path, mod.start, mod.name, at(mod.name, '('));
     for (const [i, port] of mod.ports.entries()) {
@@ -277,39 +366,110 @@ export function readHierarchy(source, { top, parameters = {} } = {}) {
     for (const wire of mod.wires) declare(wire, false);
     info.signals = Object.fromEntries(names);
 
-    for (const item of mod.body) {
-      if (item.statement) {
-        for (const token of item.statement) emit(path, resolved(token));
-        continue;
+    function unroll(item, parent) {
+      const { counter, step, label, start, inclusive, end } = item;
+      const first = evaluate(item.first, env),
+        limit = evaluate(item.limit, env);
+      const iterations = step * (limit - first) + Number(inclusive);
+      if (iterations <= 0)
+        fail('EMPTY_GENERATE', start, 'zero iterations are outside the supported subset');
+      if (generate.length + iterations > 256)
+        fail('HIERARCHY_LIMIT', start, 'more than 256 generated blocks');
+      for (let ordinal = 0; ordinal < iterations; ordinal++) {
+        const index = first + ordinal * step;
+        const block = parent + '.' + label.text + '[' + index + ']';
+        // Nested loops can consume the remaining global budget.
+        if (generate.length >= 256 || block.length > 512)
+          fail('HIERARCHY_LIMIT', start, 'too many generated blocks or too long a path');
+        env.set(counter, index);
+        const local = Object.create(null);
+        const saved = new Map();
+        for (const wire of item.wires) {
+          const id = wire.id.text;
+          saved.set(id, names.get(id));
+          declare(wire, false, block);
+          local[id] = names.get(id);
+        }
+        generate.push({
+          path: block,
+          counter,
+          index,
+          ordinal,
+          first,
+          limit,
+          step,
+          inclusive,
+          signals: { ...local },
+          line: start.line,
+          column: start.column,
+          offset: start.offset,
+          endOffset: end.endOffset,
+        });
+        elaborate(item.body, block);
+        for (const [id, outer] of saved) {
+          if (outer === undefined) names.delete(id);
+          else names.set(id, outer);
+        }
       }
-      const child = modules.get(item.type.text);
-      if (!child) fail('UNKNOWN_MODULE', item.type, 'unknown module ' + item.type.text);
-      const params = new Map();
-      for (const [id, { key, value }] of item.overrides) {
-        if (!child.parameters.has(id)) fail('UNKNOWN_PARAMETER', key, 'unknown parameter ' + id);
-        params.set(id, evaluate(value, env));
-      }
-      const childNames = expand(child, path + '.' + item.id.text, params, item);
-      for (const { direction, id } of child.ports) {
-        const connection = item.connections.get(id.text);
-        if (!connection) fail('MISSING_PORT', item.id, 'missing named port ' + id.text);
-        const { dot, key, value, end } = connection;
-        const input = direction.text === 'input';
-        if (!input && !value[0].signal)
-          fail('OUTPUT_TARGET', value[0], 'expected a net for output ' + id.text);
-        const pin = [at({ ...key, endOffset: end.endOffset }, childNames.get(id.text))];
-        const actual = value.map(resolved);
-        const [lhs, rhs] = input ? [pin, actual] : [actual, pin];
-        emit(path, at(dot, 'assign'), ...lhs, at(key, '='), ...rhs, at(end, ';'));
-      }
-      if (item.connections.size !== child.ports.length)
-        fail('UNKNOWN_PORT', item.id, 'unknown named port on ' + item.id.text);
+      env.delete(counter);
     }
+
+    function elaborate(items, scope) {
+      for (const item of items) {
+        if (item.loop) {
+          unroll(item, scope);
+          continue;
+        }
+        if (item.statement) {
+          for (const token of item.statement) emit(scope, resolved(token));
+          continue;
+        }
+        const child = modules.get(item.type.text);
+        if (!child) fail('UNKNOWN_MODULE', item.type, 'unknown module ' + item.type.text);
+        const params = new Map();
+        for (const [id, { key, value }] of item.overrides) {
+          if (!child.parameters.has(id)) fail('UNKNOWN_PARAMETER', key, 'unknown parameter ' + id);
+          params.set(id, evaluate(value, env));
+        }
+        // Record evaluated connections inside generated scopes in addition to
+        // the unchanged source spans. Top-level aliases can collapse during
+        // scalar lowering and cannot be recovered from the gate list alone.
+        const bindings = scope.includes('[') ? {} : undefined;
+        const childNames = expand(child, scope + '.' + item.id.text, params, item, bindings);
+        for (const { direction, id } of child.ports) {
+          const connection = item.connections.get(id.text);
+          if (!connection) fail('MISSING_PORT', item.id, 'missing named port ' + id.text);
+          const { dot, key, value, end } = connection;
+          const input = direction.text === 'input';
+          if (!input && !value[0].signal)
+            fail('OUTPUT_TARGET', value[0], 'expected a net for output ' + id.text);
+          const pin = [at({ ...key, endOffset: end.endOffset }, childNames.get(id.text))];
+          const actual = value.map(resolved);
+          if (bindings) {
+            const ref = value[0];
+            const selection = value.filter((t) => t.terms).map((t) => evaluate(t, env));
+            const binding = {
+              ...(ref.signal ? { signal: ref.text, selection } : { literal: ref.text }),
+              line: dot.line,
+              column: dot.column,
+              offset: dot.offset,
+              endOffset: end.endOffset,
+            };
+            Object.defineProperty(bindings, id.text, { value: binding, enumerable: true });
+          }
+          const [lhs, rhs] = input ? [pin, actual] : [actual, pin];
+          emit(scope, at(dot, 'assign'), ...lhs, at(key, '='), ...rhs, at(end, ';'));
+        }
+        if (item.connections.size !== child.ports.length)
+          fail('UNKNOWN_PORT', item.id, 'unknown named port on ' + item.id.text);
+      }
+    }
+    elaborate(mod.body, path);
     active.delete(mod);
     return names;
   }
 
   expand(root, top, settings);
   emit(top, root.end, tokens.at(-1));
-  return { ...readVectorTokens(flat), instances };
+  return { ...readVectorTokens(flat), instances, ...(generate.length ? { generate } : {}) };
 }

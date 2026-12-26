@@ -1,0 +1,92 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Stripes.count",
+    "Stripes.connection",
+    "Stripes.stripe",
+    "Stripes.bankCorrect",
+    "Stripes.actualConnections",
+    "Stripes.actualCount",
+    "Stripes.actualAt",
+    "Stripes.expandedCorrect",
+    "Stripes.packagedCorrect",
+    "Stripes.assignedCorrect",
+    "Stripes.structuralCorrect",
+    "Stripes.gatesCorrect",
+    "Stripes.gateAssignCorrect",
+    "Stripes.gateStructuralCorrect",
+    "AuditStripes.binding"
+  ],
+  "axioms": [],
+  "rows": 64,
+  "wiring": {
+    "inputs": {
+      "A_1": 0,
+      "A_2": 0,
+      "A_3": 0,
+      "B_0": 0,
+      "B_1": 0,
+      "B_2": 1
+    },
+    "left": {
+      "Y_3": 1,
+      "Y_2": 1,
+      "Y_1": 0
+    },
+    "right": {
+      "Y_3": 0,
+      "Y_2": 1,
+      "Y_1": 1
+    },
+    "differentOutputs": ["Y_1", "Y_3"]
+  },
+  "output": {
+    "inputs": {
+      "A_1": 0,
+      "A_2": 0,
+      "A_3": 0,
+      "B_0": 0,
+      "B_1": 1,
+      "B_2": 0
+    },
+    "left": {
+      "Y_3": 1,
+      "Y_2": 0,
+      "Y_1": 1
+    },
+    "right": {
+      "Y_3": 0,
+      "Y_2": 0,
+      "Y_1": 1
+    },
+    "differentOutputs": ["Y_3"]
+  },
+  "hashes": {
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Stripes.lean": "d73df411f0c1222331d47940b7c2ae27fe4d5070b43c55c5c95f0194daede490",
+    "AuditStripes.lean": "490c29286f75e1956203190f7f71c10f60fe8521a1e65a9bc924275af186b54a",
+    "stripes.v": "a4db555f59d2137b14946c67502120d6df3fca03868635a04ce64e1fd4309c05",
+    "logic.json": "95dfb9c5fe7dd86603899d95f172843339893f82bfbd012d583cf6f5db42f0c5",
+    "generate.json": "39f0b275e792be8a832e7449cf4581a0b628fcb437fc4d98e6fafd2a0a693933",
+    "instances.json": "e566a7dee377d2fdbfe964234af907335e476cebe33793e286f48c7c5f84f93b",
+    "buses.json": "fa296c3ee973f4233fe0cd13a9d08840624f56ae7bded7771c226ff050288892",
+    "origins.json": "79486761f6cc3ca11b593f394de43e7cbd00051c9ab75dcbdd914b6995835153",
+    "packages/interface.json": "494b1d4e3e74b467c8f59182572727cdbbcec725a6d8348408bf85fa4ef9ec6e",
+    "packages/rebuilt.schematic.json": "71530910ebf56bf551744be09ef2f68ffac92d7b7d9446b0c5ec6a6842627358",
+    "packages/pins.json": "c09c9ca973914421598cc04c7b2444d161180c2794bd094dc84415d92f22a049",
+    "packages/comparison.json": "424569870c316f00931fb093ba9c5d4f6854f17e894cc9ac74f802c20559f46a",
+    "packages/assign.v": "545fa03404bd52a4f52057666c0ab4c9d377764e1b3f69271210eda93e71e213",
+    "packages/structural.v": "fe18ba3439555682d4dccb5405a6134758ceefcf20c3d9d0d395621c568f0da8",
+    "packages/assign.map.json": "da312d2be0e1bece45c0f0dd8d538bdf622781c44936310e13f3b0ae4fd3e500",
+    "packages/structural.map.json": "da312d2be0e1bece45c0f0dd8d538bdf622781c44936310e13f3b0ae4fd3e500",
+    "gates/interface.json": "f670fc8025e6d4348828f211ca7baca076f030bfe55d2fd125e5783803067ebd",
+    "gates/rebuilt.schematic.json": "c213a4cc5f027db8c6ba8b68b2ca3cbec00734d081fb4a288998f6af02b7dc0d",
+    "gates/pins.json": "8d5fb188ac8be1a9f72c2139902624c5ec5c33c7ba378e44f51e7690f105e37c",
+    "gates/comparison.json": "424569870c316f00931fb093ba9c5d4f6854f17e894cc9ac74f802c20559f46a",
+    "gates/assign.v": "61b3cf86111849a143c2e6b72f182dbb06c70f1cae3145633890b236ca359d28",
+    "gates/structural.v": "1d175bdab4f478e09757abc55f87296dd9dfd7cc2e3327e31fb331d9026f3793",
+    "gates/assign.map.json": "52394d3466bc44cdd5dbb1aff5470f729ec36d59f1ba70f701a7fb8ab214fba2",
+    "gates/structural.map.json": "52394d3466bc44cdd5dbb1aff5470f729ec36d59f1ba70f701a7fb8ab214fba2"
+  }
+}

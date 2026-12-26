@@ -39,6 +39,7 @@ const { ir, contract, comparison } = buildSchematic(parsed, mode);
 requirePass(comparison);
 const files = {
   'instances.json': parsed.instances,
+  ...(parsed.generate && { 'generate.json': parsed.generate }),
   'buses.json': parsed.buses,
   'logic.json': parsed.logic,
   'origins.json': parsed.origins,

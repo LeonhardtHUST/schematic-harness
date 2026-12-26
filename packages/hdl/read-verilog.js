@@ -28,7 +28,7 @@ function span(start, end = start) {
 // Match multi-character operators before their prefixes (e.g. ^~ is XNOR).
 export function tokenizeVerilog(
   source,
-  { ranges = false, hierarchy = false, sequential = false } = {},
+  { ranges = false, hierarchy = false, sequential = false, generate = false } = {},
 ) {
   let line = 1,
     column = 1,
@@ -45,6 +45,10 @@ export function tokenizeVerilog(
     if (!text && hierarchy && '#.+-'.includes(source[offset])) {
       text = source[offset];
       lexeme.lastIndex = offset + 1;
+    }
+    if (!text && hierarchy && generate && '<>'.includes(source[offset])) {
+      text = source[offset] + (source[offset + 1] === '=' ? '=' : '');
+      lexeme.lastIndex = offset + text.length;
     }
     if (!text && sequential && ('@!'.includes(source[offset]) || source.startsWith('<=', offset))) {
       text = source[offset] === '<' ? '<=' : source[offset];
