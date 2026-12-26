@@ -1,0 +1,177 @@
+{
+  "version": "3.9.0",
+  "browser": "151.0.7922.34",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "checks": [
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "6c67c5eab58fb98b7447166109033eea6f4818c93e1ceb35f4831b2f37082403",
+        "contractSha256": "b9c091eb16f707537609866110d652e5bfb9cd65f3f076a2b9989c7e6bba3508",
+        "style": "assign",
+        "sourceSha256": "fbdf0f73044a880172badef0dbfa0a4a3c6ae6717a8658fc9e65f4c212ed5307",
+        "referenceSha256": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+        "view": {
+          "draft": "c4188348-ec8a-4c6a-81fe-ebe2482af474"
+        }
+      },
+      "proof": {
+        "status": "MATCHED",
+        "scope": "export",
+        "lean": "4.8.0",
+        "artifact": "siyuan/after-assign.v",
+        "theorem": "Hosts.mixedAssignCorrect"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      },
+      "comparison": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "6c67c5eab58fb98b7447166109033eea6f4818c93e1ceb35f4831b2f37082403",
+        "contractSha256": "b9c091eb16f707537609866110d652e5bfb9cd65f3f076a2b9989c7e6bba3508",
+        "style": "structural",
+        "sourceSha256": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+        "referenceSha256": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+        "view": {
+          "draft": "72763ddb-dfaf-4251-abec-f8ee206309c8"
+        }
+      },
+      "proof": {
+        "status": "MATCHED",
+        "scope": "export",
+        "lean": "4.8.0",
+        "artifact": "siyuan/after-structural.v",
+        "theorem": "Hosts.mixedStructuralCorrect"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      },
+      "comparison": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "6c67c5eab58fb98b7447166109033eea6f4818c93e1ceb35f4831b2f37082403",
+        "contractSha256": "b9c091eb16f707537609866110d652e5bfb9cd65f3f076a2b9989c7e6bba3508",
+        "style": "assign",
+        "sourceSha256": "fbdf0f73044a880172badef0dbfa0a4a3c6ae6717a8658fc9e65f4c212ed5307",
+        "view": {
+          "asset": "a7368707-6c8c-476c-b2ae-9305698621b1",
+          "draft": "a985c8c8-9401-4f1e-a9cc-6b7883cf5fc9"
+        }
+      },
+      "proof": {
+        "status": "MATCHED",
+        "scope": "export",
+        "lean": "4.8.0",
+        "artifact": "siyuan/after-assign.v",
+        "theorem": "Hosts.mixedAssignCorrect"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "6c67c5eab58fb98b7447166109033eea6f4818c93e1ceb35f4831b2f37082403",
+        "contractSha256": "b9c091eb16f707537609866110d652e5bfb9cd65f3f076a2b9989c7e6bba3508",
+        "style": "structural",
+        "sourceSha256": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+        "view": {
+          "asset": "a7368707-6c8c-476c-b2ae-9305698621b1",
+          "draft": "7f808c45-ca4b-4900-9b89-db70f63efc3e"
+        }
+      },
+      "proof": {
+        "status": "MATCHED",
+        "scope": "export",
+        "lean": "4.8.0",
+        "artifact": "siyuan/after-structural.v",
+        "theorem": "Hosts.mixedStructuralCorrect"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      }
+    }
+  ],
+  "disagreement": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "6c67c5eab58fb98b7447166109033eea6f4818c93e1ceb35f4831b2f37082403",
+      "contractSha256": "b9c091eb16f707537609866110d652e5bfb9cd65f3f076a2b9989c7e6bba3508",
+      "style": "structural",
+      "sourceSha256": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+      "referenceSha256": "1ba72a7c932c12fa82e2d3eab34c4cb9e4266cc3ce932a030007dcefa61f3963",
+      "view": {
+        "asset": "f8cc28ea-e74e-42f5-a169-7b6aa250839b"
+      }
+    },
+    "proof": {
+      "status": "MATCHED",
+      "scope": "export",
+      "lean": "4.8.0",
+      "artifact": "siyuan/after-structural.v",
+      "theorem": "Hosts.mixedStructuralCorrect"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 8
+    },
+    "comparison": {
+      "status": "FAIL",
+      "checked": 2,
+      "counterexample": {
+        "inputs": {
+          "A": 0,
+          "B": 0,
+          "C": 1
+        },
+        "left": {
+          "Y": 1,
+          "Z": 1
+        },
+        "right": {
+          "Y": 0,
+          "Z": 1
+        },
+        "differentOutputs": ["Y"]
+      }
+    },
+    "locations": [
+      {
+        "output": "Y",
+        "driver": "G5",
+        "outputLine": 20,
+        "driverLine": 18,
+        "component": "G5",
+        "pins": {
+          "A": "A",
+          "B": "B",
+          "Y": "Y"
+        },
+        "inputNets": ["N3", "N4"],
+        "net": "Y",
+        "reference": {
+          "line": 7,
+          "column": 3,
+          "offset": 116,
+          "endOffset": 127
+        }
+      }
+    ]
+  }
+}

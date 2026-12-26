@@ -222,6 +222,12 @@ C1 OUT GND 0.000001 F</textarea>
             <button id="hdlPreview" class="primary">生成预览</button>
           </div>
           <p id="hdlError" role="alert"></p>
+          <div class="row">
+            <input type="file" hidden id="hdlReference" accept=".v" />
+            <button id="hdlCompare">选择参考 .v</button>
+            <button id="hdlClear" disabled>清除参考</button>
+          </div>
+          <p id="hdlReferenceName">未选择参考文件</p>
         </section>
         <section>
           <div class="row">
@@ -243,6 +249,14 @@ C1 OUT GND 0.000001 F</textarea>
           <p id="hdlSummary" role="status"></p>
         </section>
       </div>
+      <section id="hdlVerification" hidden aria-label="导出核验">
+        <div class="row">
+          <span id="hdlBinding"></span>
+          <button id="hdlReceipt">下载核验记录</button>
+        </div>
+        <div id="hdlChecks" role="status"></div>
+        <div id="hdlDifferences"></div>
+      </section>
     </dialog>
     <dialog id="login" aria-labelledby="loginTitle">
       <h1 id="loginTitle">连接本地工作台</h1>

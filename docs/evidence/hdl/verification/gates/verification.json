@@ -1,0 +1,97 @@
+{
+  "version": "0.2.2-rc.5",
+  "clientHash": "cc19ea85b4749d64913a5a81ece72c5d9e981d262d64fd376429a4cff1979890",
+  "original": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "4f07485298bfb9ed0649e02105da10981f67d0c0c1321b083720092468b09186",
+      "contractSha256": "223285135f8dfbb7542fbd438843fd682820566a9bf9163f3bb0dfc1a652af1f",
+      "style": "structural",
+      "sourceSha256": "6c1a1c5c8e9733090eb92525808e9f9871bfc2b6dd83da8a5e73313a48a91458",
+      "referenceSha256": "6c1a1c5c8e9733090eb92525808e9f9871bfc2b6dd83da8a5e73313a48a91458",
+      "document": {
+        "id": "9366c280-c802-497a-976c-dfd9e9fd096c",
+        "revision": 3
+      }
+    },
+    "proof": {
+      "status": "MATCHED",
+      "scope": "export",
+      "lean": "4.8.0",
+      "artifact": "dsh/structural.v",
+      "theorem": "Hosts.halfStructuralCorrect"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 4
+    },
+    "comparison": {
+      "status": "PASS",
+      "checked": 4
+    }
+  },
+  "stale": "REVISION_CONFLICT",
+  "failure": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "73e67d693f7fb12af8c0113df638a377f03b5cd0920be1add749001a32ed2a1a",
+      "contractSha256": "223285135f8dfbb7542fbd438843fd682820566a9bf9163f3bb0dfc1a652af1f",
+      "style": "structural",
+      "sourceSha256": "26e26483d94bc494ae49be7f2c9d18b1806ada13a0e5f69df7dcffec8ac9e336",
+      "referenceSha256": "6c1a1c5c8e9733090eb92525808e9f9871bfc2b6dd83da8a5e73313a48a91458",
+      "document": {
+        "id": "9366c280-c802-497a-976c-dfd9e9fd096c",
+        "revision": 4
+      }
+    },
+    "proof": {
+      "status": "UNMATCHED"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 4
+    },
+    "comparison": {
+      "status": "FAIL",
+      "checked": 2,
+      "counterexample": {
+        "inputs": {
+          "A": 0,
+          "B": 1
+        },
+        "left": {
+          "COUT": 0,
+          "SUM": 1
+        },
+        "right": {
+          "COUT": 0,
+          "SUM": 0
+        },
+        "differentOutputs": ["SUM"]
+      }
+    },
+    "locations": [
+      {
+        "output": "SUM",
+        "driver": "G1",
+        "outputLine": 12,
+        "driverLine": 9,
+        "component": "G1",
+        "pins": {
+          "A": "A",
+          "B": "B",
+          "Y": "Y"
+        },
+        "inputNets": ["A", "B"],
+        "net": "SUM",
+        "reference": {
+          "line": 12,
+          "column": 3,
+          "offset": 166,
+          "endOffset": 181
+        }
+      }
+    ]
+  },
+  "pin": "G1.Y"
+}

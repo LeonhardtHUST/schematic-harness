@@ -1,0 +1,64 @@
+{
+  "archive": "dc0dcc6137604942661d53d03fc82a085825b54fc7d36f0e3f267e0fecb4bf8c",
+  "kernel": "c7979774090569db8af87d499087808142e355f64c26920c2707a9cb93ecd741",
+  "source": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+  "exports": [
+    {
+      "phase": "before",
+      "style": "assign",
+      "sha256": "fbdf0f73044a880172badef0dbfa0a4a3c6ae6717a8658fc9e65f4c212ed5307",
+      "status": "PASS",
+      "checked": 8
+    },
+    {
+      "phase": "before",
+      "style": "structural",
+      "sha256": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+      "status": "PASS",
+      "checked": 8
+    },
+    {
+      "phase": "after",
+      "style": "assign",
+      "sha256": "fbdf0f73044a880172badef0dbfa0a4a3c6ae6717a8658fc9e65f4c212ed5307",
+      "status": "PASS",
+      "checked": 8
+    },
+    {
+      "phase": "after",
+      "style": "structural",
+      "sha256": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+      "status": "PASS",
+      "checked": 8
+    }
+  ],
+  "pluginZip": "f2e2ad78fe3349ac60efd98c51860b3471f1cf21368687820e7452e29d50bbaf",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "browser": "151.0.7922.34",
+  "version": "3.9.0",
+  "document": "20261226155025-un18j4o",
+  "anchor": "20261226155025-crhih43",
+  "interface": "c83ec640b922e487c758452621d0e37b1b9e93844c190e6a4f6479e86019dd89",
+  "block": "20261226155031-s1aq5ts",
+  "assets": [
+    {
+      "source": "assets/schematic-harness/a7368707-6c8c-476c-b2ae-9305698621b1.schematic.json",
+      "image": "assets/schematic-harness/a7368707-6c8c-476c-b2ae-9305698621b1.svg",
+      "projectSha256": "39adf81eaf132fa87b6d47bdfdb6ed99ba47a3c4c9226d67dd47efb5823f78f9",
+      "svgSha256": "8b881f4348d822c67c1d3cbe3a06c1c570925579ffff1b9ce396be725755084c",
+      "previous": null,
+      "rotation": 0,
+      "binding": "9d8407c2f53122d92e8dd97eaf58f2d9ff7c3eac4e1db8ec0422a239bda0427f"
+    },
+    {
+      "source": "assets/schematic-harness/f8cc28ea-e74e-42f5-a169-7b6aa250839b.schematic.json",
+      "image": "assets/schematic-harness/f8cc28ea-e74e-42f5-a169-7b6aa250839b.svg",
+      "projectSha256": "1fd3f7f99791e7f33f4a572c5ed8453387e4cf2b67df8a89f04836adf7c16c3e",
+      "svgSha256": "82d90c26340b8a41fdee94b643b0d892f75d80d305909f8d795f86365ff47443",
+      "previous": "assets/schematic-harness/a7368707-6c8c-476c-b2ae-9305698621b1.schematic.json",
+      "rotation": 90,
+      "binding": "9d8407c2f53122d92e8dd97eaf58f2d9ff7c3eac4e1db8ec0422a239bda0427f"
+    }
+  ],
+  "staleSave": "cancelled"
+}

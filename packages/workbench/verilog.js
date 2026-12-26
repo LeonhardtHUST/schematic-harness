@@ -1,4 +1,5 @@
 import { parseUniqueJson } from '../core/json-text.js';
+import { clearVerification, showVerification } from './verification.js';
 
 const $ = (id) => document.getElementById('hdl' + id);
 
@@ -80,7 +81,7 @@ function bindImport(read, accept) {
       const data = await read({ source: source.value, mode: mode.value });
       if (!current(id)) return;
       if (data.status !== 'PASS') throw Error('逻辑核对未通过，保留当前图稿');
-      accept(data);
+      accept(data, source.value);
     } catch (e) {
       if (!current(id)) return;
       error.textContent = e.message;
@@ -108,7 +109,16 @@ function bindImport(read, accept) {
   };
 }
 
-export function bindVerilog({ op, download, read, accept, onContractEdit }) {
+export function bindVerilog({
+  op,
+  download,
+  read,
+  accept,
+  onContractEdit,
+  verify,
+  locate,
+  clearHighlight,
+}) {
   const dialog = $('');
   const contract = $('Contract');
   const style = $('Style');
@@ -116,9 +126,16 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
   const location = $('Location');
   let request = 0;
   let imported;
-  const resetImport = bindImport(read, (data) => {
+  let reference;
+  function setReference(text, name) {
+    reference = text;
+    $('ReferenceName').textContent = name ?? '未选择参考文件';
+    $('Clear').disabled = text === undefined;
+  }
+  const resetImport = bindImport(read, (data, original) => {
     if (!accept(data)) return;
     imported = data;
+    setReference(original, '参考本次导入的 ' + data.contract.module);
     contract.value = JSON.stringify(data.contract, null, 2);
     $('SaveContract').disabled = false;
   });
@@ -126,7 +143,9 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
   // Invalidate in-flight reads and previews on every input or diagram change.
   function invalidate() {
     request++;
+    clearVerification();
     $('Download').disabled = true;
+    $('Download').onclick = null;
     $('Preview').disabled = false;
     $('Error').textContent = '';
     $('Summary').textContent = '';
@@ -134,7 +153,10 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
     location.replaceChildren();
     location.disabled = true;
   }
-  $('Open').onclick = () => dialog.showModal();
+  $('Open').onclick = () => {
+    clearHighlight();
+    dialog.showModal();
+  };
   $('Close').onclick = () => dialog.close();
   dialog.onclose = invalidate;
   function editContract() {
@@ -144,6 +166,31 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
   }
   contract.oninput = editContract;
   style.onchange = invalidate;
+  $('Clear').onclick = () => {
+    invalidate();
+    setReference();
+  };
+  $('Compare').onclick = () => $('Reference').click();
+  $('Reference').onchange = async () => {
+    const file = $('Reference').files[0];
+    $('Reference').value = '';
+    if (!file) return;
+    invalidate();
+    setReference();
+    const id = request;
+    $('Preview').disabled = true;
+    try {
+      if (file.size > 1024 * 1024) throw Error('参考源码超过 1 MiB');
+      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+        await file.arrayBuffer(),
+      );
+      if (id === request) setReference(text, '参考 ' + file.name);
+    } catch (error) {
+      if (id === request) $('Error').textContent = error.message;
+    } finally {
+      if (id === request) $('Preview').disabled = false;
+    }
+  };
   $('Import').onclick = () => $('File').click();
   $('File').onchange = async () => {
     const file = $('File').files[0];
@@ -169,9 +216,10 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
     $('Preview').disabled = true;
     try {
       if (!contract.value.trim()) throw Error('请填写或读取接口 JSON');
-      const data = await op('verilog', {
+      const data = await verify({
         style: style.value,
         contract: parseUniqueJson(contract.value),
+        reference,
       });
       if (id !== request || !dialog.open) return;
       source.value = data.source;
@@ -183,6 +231,15 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
         ? '，已省略 ' + data.omittedNodeIds.join('、')
         : '';
       $('Summary').textContent = '模块 ' + data.moduleName + omitted;
+      showVerification(data.verification, {
+        download,
+        locate,
+        selectLine(n) {
+          location.value = String(n);
+          location.onchange();
+        },
+      });
+      $('Download').onclick = () => download('.' + style.value + '.v', data.source);
       $('Download').disabled = false;
       $('SaveContract').disabled = false;
     } catch (error) {
@@ -191,7 +248,6 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
       if (id === request) $('Preview').disabled = false;
     }
   };
-  $('Download').onclick = () => download('.' + style.value + '.v', source.value);
   $('SaveContract').onclick = () => download('.interface.json', contract.value + '\n');
   location.onchange = () => {
     if (!location.value) return;
@@ -210,9 +266,11 @@ export function bindVerilog({ op, download, read, accept, onContractEdit }) {
   };
 
   return {
+    invalidate,
     reset({ keepInterface = false, restored } = {}) {
       resetImport();
       imported = undefined;
+      if (!keepInterface) setReference();
       invalidate();
       $('SaveContract').disabled = true;
       if (!keepInterface) contract.value = typeof restored === 'string' ? restored : '';

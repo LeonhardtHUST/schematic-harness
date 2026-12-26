@@ -40,6 +40,7 @@ const original = readFileSync(sourceFile, 'utf8');
 const { server, pairing } = createService();
 let kernel, browser, page;
 const report = { archive: stock, kernel: kernelHash, source: digest(original), exports: [] };
+const checks = [];
 
 function stage() {
   const tar = join(root, 'linux.tar.gz');
@@ -177,6 +178,19 @@ async function exportBoth(frame, phase) {
     await frame.locator('#hdlDownload:enabled').waitFor();
     const text = await download(frame, 'hdlDownload');
     assert.equal(text, await frame.locator('#hdlSource').inputValue());
+    const check = JSON.parse(await download(frame, 'hdlReceipt'));
+    assert.equal(check.binding.sourceSha256, digest(text));
+    assert.equal(check.proof.status, 'MATCHED');
+    assert.equal(check.readback.status, 'PASS');
+    assert.ok(check.binding.view.draft);
+    if (phase === 'before') {
+      assert.equal(check.comparison.status, 'PASS');
+      assert.equal(check.binding.referenceSha256, digest(original));
+    } else {
+      assert.equal(check.comparison, undefined);
+      assert.ok(report.assets[0].source.includes(check.binding.view.asset));
+    }
+    checks.push(check);
     const comparison = compareLogic(readVerilog(original).logic, readVerilog(text).logic);
     assert.deepEqual(comparison, { status: 'PASS', checked: 8 });
     report.exports.push({ phase, style, sha256: digest(text), ...comparison });
@@ -289,6 +303,41 @@ async function exercise() {
   assert.deepEqual(b.ir, a.ir);
   assert.equal(b.layout.parts[0].rotation, (a.layout.parts[0].rotation + 90) % 360);
   assert.notEqual(report.assets[0].svgSha256, report.assets[1].svgSha256);
+  // A conflicting external reference must still show FAIL, even when the
+  // exact file has an archived proof of a different, explicitly named spec.
+  await reopened.locator('#hdlOpen').click();
+  await reopened.locator('#hdlReference').setInputFiles({
+    name: 'different.v',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(original.replace('and (Y,r,s)', 'and (Y,r,C)')),
+  });
+  await reopened.locator('#hdlReferenceName').filter({ hasText: 'different.v' }).waitFor();
+  await reopened.locator('#hdlPreview').click();
+  await reopened.locator('#hdlReceipt').waitFor();
+  const disagreement = JSON.parse(await download(reopened, 'hdlReceipt'));
+  assert.equal(disagreement.proof.status, 'MATCHED');
+  assert.equal(disagreement.comparison.status, 'FAIL');
+  assert.deepEqual(disagreement.comparison.counterexample.differentOutputs, ['Y']);
+  assert.equal(disagreement.binding.view.draft, undefined);
+  assert.ok(report.assets[1].source.includes(disagreement.binding.view.asset));
+  await reopened.locator('#hdl').screenshot({ path: join(dest, 'disagreement.png') });
+  await reopened.getByRole('button', { name: '定位引脚 G5.Y' }).click();
+  await reopened.locator('[data-highlight="G5.Y"]').waitFor();
+  await reopened.locator('#canvas').screenshot({ path: join(dest, 'pin.png') });
+  writeFileSync(
+    join(dest, 'verification.json'),
+    JSON.stringify(
+      {
+        version: report.version,
+        browser: report.browser,
+        plugin: report.plugin,
+        checks,
+        disagreement,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
   // Simulate a concurrent revert to the previous source in this synthetic note.
   await api('attr/setBlockAttrs', {
     id: report.block,
@@ -303,6 +352,7 @@ async function exercise() {
   await conflict.dismiss();
   await save;
   await reopened.getByText('保存已取消', { exact: true }).waitFor();
+  assert.equal(await reopened.locator('[data-highlight]').count(), 0);
   assert.equal((await attrs())['custom-data-assets'], first['custom-data-assets']);
   assert.deepEqual(await rows(), [{ id: report.block }]);
   report.staleSave = 'cancelled';

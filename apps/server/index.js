@@ -20,6 +20,7 @@ const files = new Map([
     'client/index',
     'workbench/index',
     'workbench/verilog',
+    'workbench/verification',
     'core/json-text',
     'editor/model',
     'logic-devices/sn74hc',
@@ -192,6 +193,39 @@ export function createService({
               'data: ' + JSON.stringify({ id: saved.id, revision: saved.revision }) + '\n\n',
             );
         return send(saved);
+      }
+      // A single-document session can only verify the latest stored diagram.
+      // The project, action, proof state and revision are never client-supplied.
+      const check = route.match(/^\/api\/documents\/([a-f0-9-]{36})\/verification$/);
+      if (check && post && (!document || check[1] === document)) {
+        const input = await body(req);
+        if (
+          !input ||
+          typeof input !== 'object' ||
+          Array.isArray(input) ||
+          Object.keys(input).some(
+            (k) => !['revision', 'contract', 'style', 'reference'].includes(k),
+          ) ||
+          !Number.isSafeInteger(input.revision)
+        )
+          throw problem('INVALID_REQUEST');
+        const { id, revision, project } = store.get(workspace, check[1]);
+        if (revision !== input.revision) throw problem('REVISION_CONFLICT', 409);
+        const { contract, style, reference } = input;
+        const result = await session.operations.operate(
+          {
+            action: 'verilog',
+            ir: project.ir,
+            options: { contract, style, verify: { reference } },
+          },
+          { agent: { id: workspace } },
+        );
+        if (result.ok) {
+          if (revision !== store.get(workspace, id).revision)
+            throw problem('REVISION_CONFLICT', 409);
+          result.data.verification.binding.document = { id, revision };
+        }
+        return send(result);
       }
       const match = route.match(/^\/api\/documents\/([a-f0-9-]{36})$/);
       if (match && !post && (!document || match[1] === document))

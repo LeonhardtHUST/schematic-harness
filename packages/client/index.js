@@ -22,6 +22,12 @@ export function createClient(base = endpoint, request = fetch) {
       );
     return data;
   }
+  async function operation(path, data, signal) {
+    const result = await call(path, data, signal);
+    if (!result.ok)
+      throw Object.assign(new Error(result.error.message), { code: result.error.code });
+    return result.data;
+  }
   return {
     call,
     async pair(code, workspace = 'local') {
@@ -33,11 +39,8 @@ export function createClient(base = endpoint, request = fetch) {
     list: () => call('documents'),
     get: (id) => call('documents/' + encodeURIComponent(id)),
     save: (data) => call('documents', data),
-    async operate(action, ir, options, signal) {
-      const result = await call('operate', { action, ir, options }, signal);
-      if (!result.ok)
-        throw Object.assign(new Error(result.error.message), { code: result.error.code });
-      return result.data;
-    },
+    operate: (action, ir, options, signal) => operation('operate', { action, ir, options }, signal),
+    verifyDocument: (id, data, signal) =>
+      operation('documents/' + encodeURIComponent(id) + '/verification', data, signal),
   };
 }

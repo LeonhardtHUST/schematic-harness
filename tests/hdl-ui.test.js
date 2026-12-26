@@ -477,3 +477,138 @@ test(
     assert.equal(await page.evaluate(() => Object.keys(window.assets).length), 2);
   },
 );
+
+test(
+  'Web verification separates archive matches, click-through differences and stale responses',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    await page.setInputFiles('#file', adder);
+    await page.waitForFunction(() => document.querySelector('#title').value === 'input.ir');
+    await page.click('#hdlOpen');
+    await page.fill('#hdlContract', JSON.stringify(contract));
+    const original = readFileSync(fixture('hdl/adder/structural.v'), 'utf8');
+    const reference = original.replace('U3_A, U1_A, U2_A', 'U3_A, U1_A, U1_A');
+    await page.setInputFiles('#hdlReference', {
+      name: 'bad.v',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(reference),
+    });
+    await page.locator('#hdlReferenceName').filter({ hasText: 'bad.v' }).waitFor();
+    await page.click('#hdlPreview');
+    await page.waitForSelector('#hdlReceipt');
+    const status = await page.textContent('#hdlChecks');
+    assert.match(status, /回读\s+PASS/);
+    assert.match(status, /参考文件与导出回读\s+FAIL/);
+    assert.match(status, /readbackSpec/);
+    assert.match(status, /A=0\s+B=1\s+CIN=1/);
+    await page.getByRole('button', { name: '导出第 25 行' }).click();
+    assert.match(
+      await page
+        .locator('#hdlSource')
+        .evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd)),
+      /assign U3_A/,
+    );
+    await page.setViewportSize({ width: 375, height: 740 });
+    assert.ok(await page.locator('#hdl').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.getByRole('button', { name: '定位引脚 U3.3' }).click();
+    await page.waitForSelector('[data-highlight="U3.3"]');
+    assert.match(await page.textContent('#canvas output'), /COUT.*U3.3/);
+    await page.click('#hdlOpen');
+    assert.equal(await page.locator('[data-highlight]').count(), 0);
+    await page.click('#hdlClear');
+    assert.equal(await page.textContent('#hdlChecks'), '');
+    const hold = Promise.withResolvers();
+    const api = '**/api/operate';
+    await page.route(
+      api,
+      async (route) => {
+        const response = await route.fetch();
+        await hold.promise;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    await Promise.all([page.waitForRequest(api), page.click('#hdlPreview')]);
+    await page.selectOption('#hdlStyle', 'structural');
+    const delivered = page.waitForResponse(api);
+    hold.resolve();
+    await delivered;
+    await page.route(
+      api,
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.data.source += '// different bytes';
+        await route.fulfill({ json });
+      },
+      { times: 1 },
+    );
+    await page.click('#hdlPreview');
+    await page.waitForSelector('#hdlError:not(:empty)');
+    assert.match(await page.textContent('#hdlError'), /不匹配/);
+    assert.ok(await page.isHidden('#hdlVerification'));
+    assert.ok(await page.isDisabled('#hdlDownload'));
+    await page.click('#hdlPreview');
+    await page.waitForSelector('#hdlReceipt');
+    assert.doesNotMatch(await page.textContent('#hdlChecks'), /FAIL|参考文件/);
+    await page.fill('#hdlContract', '{}');
+    assert.equal(await page.textContent('#hdlChecks'), '');
+    assert.ok(await page.isHidden('#hdlReceipt'));
+  },
+);
+
+test(
+  'a lost revision stream clears the receipt and reconnect reconciles a missed save',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    await page.setInputFiles('#file', adder);
+    await page.waitForFunction(() => document.querySelector('#title').value === 'input.ir');
+    await page.click('#save');
+    await page.locator('#state').filter({ hasText: 'r1' }).waitFor();
+    // Keep all data requests real. Deliver stream events explicitly so a change
+    // can be made while no notifications are being received.
+    await page.addInitScript(() => {
+      window.EventSource = class {
+        static OPEN = 1;
+        readyState = 1;
+        constructor() {
+          window.revisions = this;
+        }
+        close() {}
+      };
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.revisions?.onopen);
+    await page.click('#hdlOpen');
+    await page.fill('#hdlContract', JSON.stringify(contract));
+    await page.click('#hdlPreview');
+    await page.locator('#hdlBinding').filter({ hasText: '工程 r1' }).waitFor();
+    await page.evaluate(() => {
+      window.revisions.readyState = 0;
+      window.revisions.onerror();
+    });
+    assert.ok(await page.isHidden('#hdlReceipt'));
+    assert.equal(await page.textContent('#hdlChecks'), '');
+    assert.ok(await page.isDisabled('#hdlDownload'));
+    await page.click('#hdlPreview');
+    await page.locator('#hdlError').filter({ hasText: '修订通知尚未连接' }).waitFor();
+    await page.evaluate(async () => {
+      const { createClient } = await import('/client/index.js');
+      const client = createClient(location.origin);
+      const id = new URL(location.href).searchParams.get('id');
+      const { project } = await client.get(id);
+      await client.save({ id, revision: 1, project, title: 'updated' });
+      window.revisions.readyState = 1;
+      window.revisions.onopen();
+    });
+    await page.locator('#state').filter({ hasText: 'r2' }).waitFor();
+    assert.equal(await page.inputValue('#title'), 'updated');
+    assert.ok(await page.isHidden('#hdl'));
+    await page.click('#hdlOpen');
+    assert.equal(await page.textContent('#hdlChecks'), '');
+    assert.ok(await page.isDisabled('#hdlDownload'));
+  },
+);

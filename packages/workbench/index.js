@@ -4,6 +4,7 @@ import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
 import { parseUniqueJson } from '../core/json-text.js';
 import { bindVerilog } from './verilog.js';
+import { checkBinding } from './verification.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const embedded = params.get('embed') === 'siyuan' && window.parent !== window;
@@ -88,6 +89,31 @@ const op = (action, options, ir = project.ir) => client.operate(action, ir, opti
 const verilog = bindVerilog({
   op,
   download,
+  clearHighlight: () => editor.clearHighlight(),
+  locate: (part, pin, message) => {
+    dismissPanel();
+    if (!editor.locatePin(part, pin, message)) output('当前图稿中找不到引脚', true);
+  },
+  async verify(options) {
+    const version = epoch;
+    const ir = project.ir;
+    const document =
+      !embedded && record.id && !dirty ? { id: record.id, revision: record.revision } : undefined;
+    const { style, contract, reference } = options;
+    if (document && stream?.readyState !== EventSource.OPEN)
+      throw Error('修订通知尚未连接，请稍后重新生成');
+    const data = document
+      ? await client.verifyDocument(document.id, { revision: document.revision, ...options })
+      : await op('verilog', { style, contract, verify: { reference } });
+    await checkBinding(data, ir, options, document);
+    current(version);
+    if (!document)
+      data.verification.binding.view = {
+        ...(record.asset && { asset: record.asset }),
+        ...((dirty || !record.asset) && { draft: crypto.randomUUID() }),
+      };
+    return data;
+  },
   onContractEdit: embedded ? markDirty : undefined,
   read: (options) => client.operate('import_verilog', undefined, options),
   accept({ ir, contract }) {
@@ -239,6 +265,7 @@ async function list() {
     }),
   );
   state();
+  return items;
 }
 async function preview() {
   const version = epoch;
@@ -251,6 +278,8 @@ async function preview() {
   return svg;
 }
 async function save(copy = false) {
+  verilog.invalidate();
+  editor.clearHighlight();
   const version = epoch;
   if (embedded) {
     if (!hostOrigin || pendingSave !== undefined) throw Error('等待思源连接或保存完成');
@@ -277,6 +306,7 @@ async function save(copy = false) {
     output('旧版本已保存，当前更改尚未提交。请另存副本。', true);
     return;
   }
+  verilog.invalidate();
   record = data;
   dirty = false;
   state();
@@ -306,7 +336,11 @@ function markDirty() {
   dirty = true;
   state();
 }
-$('title').oninput = markDirty;
+$('title').oninput = () => {
+  verilog.invalidate();
+  editor.clearHighlight();
+  markDirty();
+};
 on('new', () => discard() && load({ title: '未命名图稿', project: blank() }, true));
 async function sample() {
   const version = epoch;
@@ -459,6 +493,11 @@ on('read', async () => {
     $('cancel').disabled = true;
   }
 });
+function assetVersion(data) {
+  return typeof data.asset === 'string' && /^[0-9a-f-]{36}$/.test(data.asset)
+    ? data.asset
+    : undefined;
+}
 async function start() {
   if (embedded) {
     document.body.classList.add('embed');
@@ -477,10 +516,17 @@ async function start() {
           const p = event.data.project ?? blank();
           if (p.ir.components.length) await check(p);
           current(version);
-          load({ title: p.ir.document_id, project: p }, false, event.data.verilogInterface);
+          load(
+            { title: p.ir.document_id, project: p, asset: assetVersion(event.data) },
+            false,
+            event.data.verilogInterface,
+          );
         })();
       if (event.data?.type === 'schematic:saved') {
+        verilog.invalidate();
+        editor.clearHighlight();
         if (!event.data.error && epoch === pendingSave) {
+          record.asset = assetVersion(event.data);
           dirty = false;
           state();
         }
@@ -499,15 +545,29 @@ async function start() {
   else await sample();
   stream?.close();
   stream = new EventSource('/api/events');
-  stream.onmessage = (event) =>
-    wrap(async () => {
-      const data = JSON.parse(event.data);
-      await list();
-      if (record.id === data.id && data.revision > record.revision) {
-        if (dirty) output('已有更新版本，请另存副本或重新打开。', true);
-        else await open(record.id);
-      }
-    })();
+  const invalidateRevision = () => {
+    verilog.invalidate();
+    editor.clearHighlight();
+  };
+  // The service has no event backlog. Discard results while disconnected and
+  // reconcile on every open, including a reconnect after a missed revision.
+  const reconcile = wrap(async () => {
+    const items = await list();
+    if (items.some((row) => row.id === record.id && row.revision > record.revision)) {
+      invalidateRevision();
+      if (dirty) output('已有更新版本，请另存副本或重新打开。', true);
+      else await open(record.id);
+    }
+  });
+  stream.onerror = () => {
+    if (record.id) invalidateRevision();
+  };
+  stream.onopen = reconcile;
+  stream.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    if (record.id === data.id && data.revision > record.revision) invalidateRevision();
+    reconcile();
+  };
   await auth();
 }
 $('code').onkeydown = (event) => {

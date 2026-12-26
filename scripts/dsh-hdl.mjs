@@ -264,9 +264,92 @@ try {
     report.exports.push({ style, sha256: digest(text), ...comparison });
   }
   writeFileSync(join(out, 'result.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(
-    'PASS: paired, pulled, dragged label, saved r2, rejected stale edit, pulled r3, compared both exports',
+  // The DSH editor and a separate Web workbench observe the same document.
+  // The DSH snapshot still delegates HDL checks to this repository.
+  const verifier = createClient();
+  await verifier.pair((await web.call('invite', { id: row.id })).code, 'dsh');
+  const reference = readFileSync(join(out, 'structural.v'), 'utf8');
+  const query = { revision: 3, style: 'structural', reference, contract };
+  const valid = await verifier.verifyDocument(row.id, query);
+  assert.equal(valid.verification.proof.status, 'MATCHED');
+  assert.equal(valid.verification.comparison.status, 'PASS');
+  assert.equal(valid.verification.binding.sourceSha256, report.exports[1].sha256);
+  const workbench = await browser.newPage({ viewport: { width: 1480, height: 960 } });
+  await workbench.goto('http://127.0.0.1:47831/?id=' + row.id);
+  await workbench.fill('#code', pairing);
+  await workbench.click('#pair');
+  const review = async (rev) => {
+    await workbench
+      .locator('#state')
+      .filter({ hasText: 'r' + rev })
+      .waitFor();
+    await workbench.click('#hdlOpen');
+    await workbench.fill('#hdlContract', JSON.stringify(contract, null, 2));
+    await workbench.selectOption('#hdlStyle', 'structural');
+    await workbench.setInputFiles('#hdlReference', {
+      name: 'r3.v',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(reference),
+    });
+    await workbench.locator('#hdlReferenceName').filter({ hasText: 'r3.v' }).waitFor();
+    await workbench.click('#hdlPreview');
+    await workbench
+      .locator('#hdlBinding')
+      .filter({ hasText: '工程 r' + rev })
+      .waitFor();
+    const [file] = await Promise.all([
+      workbench.waitForEvent('download'),
+      workbench.click('#hdlReceipt'),
+    ]);
+    return JSON.parse(readFileSync(await file.path()));
+  };
+  assert.deepEqual(await review(3), valid.verification);
+  const bad = await web.operate('import_verilog', undefined, {
+    source: nand ? source.replace('COUT, t, t', 'COUT, t, A') : source.replace('A ^ B', 'A & B'),
+    mode: nand ? 'packages' : 'gates',
+  });
+  assert.equal(bad.status, 'PASS');
+  await editor.fill(JSON.stringify(bad.ir, null, 2));
+  await action('document_save').click();
+  await revision(4);
+  await workbench.locator('#hdl').waitFor({ state: 'hidden' });
+  assert.equal(await workbench.textContent('#hdlChecks'), '');
+  await assert.rejects(verifier.verifyDocument(row.id, query), { code: 'REVISION_CONFLICT' });
+  const changed = await verifier.verifyDocument(row.id, { ...query, revision: 4 });
+  const failure = changed.verification;
+  assert.equal(failure.proof.status, 'UNMATCHED');
+  assert.equal(failure.comparison.status, 'FAIL');
+  assert.deepEqual(failure.comparison.counterexample.differentOutputs, [nand ? 'COUT' : 'SUM']);
+  assert.deepEqual(await review(4), failure);
+  await workbench.locator('#hdl').screenshot({ path: join(out, 'difference.png') });
+  const pin = nand ? 'U2.2' : 'G1.Y';
+  if (nand) {
+    assert.equal(failure.changedInput.pin, '2');
+    assert.equal(failure.changedInput.component, 'U2');
+    assert.deepEqual(failure.changedInput.expected, { signal: 'U1_A', value: 1 });
+    assert.deepEqual(failure.changedInput.observed, { signal: 'A', value: 0 });
+    assert.equal(failure.locations[0].pins.Y, '3');
+  } else assert.equal(failure.changedInput, undefined);
+  await workbench.getByRole('button', { name: '定位引脚 ' + pin }).click();
+  await workbench.locator('[data-highlight="' + pin + '"]').waitFor();
+  await workbench.locator('#canvas').screenshot({ path: join(out, 'pin.png') });
+  writeFileSync(join(out, 'fault.v'), changed.source);
+  writeFileSync(
+    join(out, 'verification.json'),
+    JSON.stringify(
+      {
+        version,
+        clientHash,
+        original: valid.verification,
+        stale: 'REVISION_CONFLICT',
+        failure,
+        pin,
+      },
+      null,
+      2,
+    ) + '\n',
   );
+  console.log('PASS: DSH r3 exports matched, r4 invalidated the proof and located ' + pin);
 } finally {
   try {
     await browser?.close();

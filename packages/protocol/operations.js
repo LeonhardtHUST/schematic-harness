@@ -28,6 +28,7 @@ import { checkPackage } from '../logic-devices/index.js';
 import { importVerilog } from '../hdl/import.js';
 import { VerilogError } from '../hdl/read-verilog.js';
 import { emitVerilog } from '../hdl/index.js';
+import { verifyExport } from '../hdl/verification.js';
 import { parsePassiveText } from '../core/passive-text.js';
 import { renderSchematic } from './render.js';
 import { executeGeneratedSource, validateExecutionOptions } from '../render/executor.js';
@@ -769,7 +770,7 @@ export function createOperations(runtime) {
 
     async verilog(request) {
       requireReviewedState(request, issuedReviews);
-      const { style, contract } = actionOptions(request, ['style', 'contract']);
+      const { style, contract, verify } = actionOptions(request, ['style', 'contract', 'verify']);
       if (!contract || !['assign', 'structural'].includes(style))
         throw new ProtocolError(
           'INVALID_REQUEST',
@@ -778,7 +779,29 @@ export function createOperations(runtime) {
       const { revision_state: _state, ...ir } = requireIr(request);
       validateIRLifecycle(ir);
       const { logic, origins } = checkPackage(ir, contract);
-      return { ...emitVerilog(logic, { style }), logic, origins, source_execution: 'not-executed' };
+      const result = {
+        ...emitVerilog(logic, { style }),
+        logic,
+        origins,
+        source_execution: 'not-executed',
+      };
+      if (verify !== undefined) {
+        if (
+          !verify ||
+          typeof verify !== 'object' ||
+          Array.isArray(verify) ||
+          Object.keys(verify).some((k) => k !== 'reference') ||
+          (verify.reference !== undefined &&
+            (typeof verify.reference !== 'string' ||
+              Buffer.byteLength(verify.reference) > 1024 * 1024))
+        )
+          throw new ProtocolError(
+            'INVALID_REQUEST',
+            'verify accepts only an optional reference up to 1 MiB',
+          );
+        result.verification = verifyExport(result, request.ir, contract, style, verify.reference);
+      }
+      return result;
     },
 
     async render(request) {

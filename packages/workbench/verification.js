@@ -1,0 +1,127 @@
+const $ = (id) => document.getElementById('hdl' + id);
+
+async function hex(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Verify the bytes going into the download, not the title or file name. The
+// document endpoint supplies its own revision. Draft and note views are local.
+export async function checkBinding(data, ir, { contract, style, reference }, document) {
+  const report = data.verification;
+  const binding = report?.binding;
+  if (
+    report?.format !== 'hdl-verification/1' ||
+    binding?.style !== style ||
+    binding.document?.id !== document?.id ||
+    binding.document?.revision !== document?.revision ||
+    binding.irSha256 !== (await hex(JSON.stringify(ir))) ||
+    binding.contractSha256 !== (await hex(JSON.stringify(contract))) ||
+    binding.sourceSha256 !== (await hex(data.source)) ||
+    binding.referenceSha256 !== (reference === undefined ? undefined : await hex(reference))
+  )
+    throw Error('核验记录与图稿或导出不匹配，请重新生成');
+}
+
+function line(message, failed = false) {
+  const node = document.createElement('div');
+  node.textContent = message;
+  if (failed) node.className = 'bad';
+  $('Checks').append(node);
+}
+
+function check(label, result) {
+  const detail = result.reason
+    ? result.reason + (result.line ? '，第 ' + result.line + ' 行' : '')
+    : '已核对 ' + result.checked + ' 组输入';
+  line(label + '  ' + result.status + '，' + detail, result.status === 'FAIL');
+}
+
+export function clearVerification() {
+  $('Verification').hidden = true;
+  $('Binding').textContent = '';
+  $('Checks').replaceChildren();
+  $('Differences').replaceChildren();
+  $('Receipt').onclick = null;
+}
+
+export function showVerification(report, { download, locate, selectLine }) {
+  const { binding, proof, comparison, readback } = report;
+  const { document: doc, view, sourceSha256 } = binding;
+  const revision = doc
+    ? '工程 r' + doc.revision
+    : (view.asset ? '思源附件 ' + view.asset.slice(0, 8) + '，' : '') +
+      (view.draft ? '草稿 ' + view.draft.slice(0, 8) : '已打开版本');
+  $('Binding').textContent = revision + '  SHA-256 ' + sourceSha256.slice(0, 16) + '…';
+  $('Binding').title = sourceSha256;
+  $('Receipt').onclick = () =>
+    download('.verification.json', JSON.stringify(report, null, 2) + '\n');
+  check('当前图稿与导出回读', readback);
+  if (comparison) check('参考文件与导出回读', comparison);
+  line(
+    proof.status === 'MATCHED'
+      ? '导出文件匹配 Lean ' + proof.lean + ' 已审归档  ' + proof.theorem
+      : '导出文件未匹配 Lean 已审归档',
+  );
+  if (comparison?.status === 'FAIL') {
+    const { inputs, left, right } = comparison.counterexample;
+    const pattern = Object.entries(inputs)
+      .map(([name, bit]) => name + '=' + bit)
+      .join('  ');
+    line('首个反例  ' + (pattern || '无输入'), true);
+    function showPin(component, number, driverLine, message) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const pin = component + '.' + number;
+      const text = document.createElement('span');
+      text.textContent = message;
+      const jump = document.createElement('button');
+      jump.textContent = '导出第 ' + driverLine + ' 行';
+      jump.onclick = () => selectLine(driverLine);
+      const focus = document.createElement('button');
+      focus.textContent = '定位引脚 ' + pin;
+      focus.onclick = () => {
+        $('').close();
+        locate(component, number, '反例 ' + pattern + '，' + message + '，引脚 ' + pin);
+      };
+      row.append(text);
+      if (driverLine !== undefined) row.append(jump);
+      row.append(focus);
+      $('Differences').append(row);
+    }
+    for (const { output, component, pins, driverLine, reference, driver } of report.locations) {
+      showPin(
+        component,
+        pins.Y,
+        driverLine,
+        output +
+          '  参考 ' +
+          left[output] +
+          '，导出 ' +
+          right[output] +
+          '，参考第 ' +
+          reference.line +
+          ' 行，驱动 ' +
+          driver,
+      );
+    }
+    if (report.changedInput) {
+      const { component, pin, driverLine, expected, observed } = report.changedInput;
+      const separate = report.locations.every((item) => item.driverLine !== driverLine);
+      showPin(
+        component,
+        pin,
+        separate ? driverLine : undefined,
+        '唯一输入差异，参考 ' +
+          expected.signal +
+          '=' +
+          expected.value +
+          '，导出 ' +
+          observed.signal +
+          '=' +
+          observed.value,
+      );
+    }
+  }
+  $('Verification').hidden = false;
+}

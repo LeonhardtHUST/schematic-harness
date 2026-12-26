@@ -4,6 +4,8 @@ const ASSETS = 'assets/schematic-harness/';
 const SOURCE = /^assets\/schematic-harness\/[a-f0-9-]{36}\.schematic\.json$/;
 const BLOCK = /^\d{14}-[a-z0-9]{7}$/;
 const safeSource = (path) => typeof path === 'string' && SOURCE.test(path);
+const assetVersion = (path) =>
+  safeSource(path) ? path.slice(ASSETS.length, -'.schematic.json'.length) : undefined;
 const report = (error) => showMessage(error.message, 5000, 'error');
 
 async function request(route, body) {
@@ -241,6 +243,7 @@ function mount(tab) {
     previous.disabled = !state.previous;
     post({
       type: 'schematic:open',
+      asset: assetVersion(path),
       project: source?.project ?? null,
       verilogInterface: source?.verilogInterface,
     });
@@ -272,7 +275,7 @@ function mount(tab) {
         await save(state, data, format.value);
         previous.disabled = false;
         status.textContent = '已保存至笔记';
-        post({ type: 'schematic:saved' });
+        post({ type: 'schematic:saved', asset: assetVersion(state.source) });
       } catch (error) {
         report(error);
         post({ type: 'schematic:saved', error: error.message });

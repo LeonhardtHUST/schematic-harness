@@ -445,6 +445,33 @@ export function mountEditor(element, { project, onChange }) {
   };
   draw();
   return {
+    // Diagnostic overlays live only until the next redraw, never in the
+    // selection, undo history, exported SVG or saved project.
+    locatePin(component, pin, message) {
+      const part = p.layout.parts.find((item) => item.id === component);
+      const index = coords.indexOf(JSON.stringify([component, 'terminals', pin]));
+      if (!part || index < 0) return false;
+      clear();
+      box = [part.x - 350, part.y - 220, 700, 440];
+      draw();
+      const pad = canvas.querySelector('[data-pin="' + index + '"]');
+      if (!pad) return false;
+      const ring = pad.cloneNode(false);
+      ring.removeAttribute('data-pin');
+      ring.setAttribute('data-highlight', component + '.' + pin);
+      ring.setAttribute('r', '10');
+      ring.setAttribute('fill', 'none');
+      ring.setAttribute('stroke', '#cc3820');
+      ring.setAttribute('stroke-width', '3');
+      ring.setAttribute('pointer-events', 'none');
+      pad.after(ring);
+      status.textContent = message;
+      root.focus();
+      return true;
+    },
+    clearHighlight() {
+      if (canvas.querySelector('[data-highlight]')) draw();
+    },
     destroy() {
       root.remove();
     },

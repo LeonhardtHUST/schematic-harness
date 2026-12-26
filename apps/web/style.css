@@ -474,6 +474,35 @@ dialog::backdrop {
 #hdlSource {
   background: var(--sidebar);
 }
+#hdlReferenceName,
+#hdlSummary,
+#hdlVerification {
+  overflow-wrap: anywhere;
+}
+#hdlReferenceName {
+  color: var(--secondary);
+}
+#hdlVerification {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  line-height: 1.75;
+}
+#hdlBinding {
+  font: 13px var(--mono);
+}
+#hdlVerification button {
+  flex: none;
+}
+#hdlChecks {
+  margin-top: 6px;
+}
+#hdlDifferences .row {
+  border-left: 3px solid var(--danger);
+  background: var(--sidebar);
+  padding: 6px 10px;
+  margin-top: 6px;
+}
 @media (max-width: 820px) {
   .hdlColumns {
     grid-template-columns: minmax(0, 1fr);
