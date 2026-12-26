@@ -85,15 +85,20 @@ function wrap(fn) {
 }
 const on = (id, fn) => ($(id).onclick = wrap(fn));
 const op = (action, options, ir = project.ir) => client.operate(action, ir, options);
-const resetVerilog = bindVerilog({
+const verilog = bindVerilog({
   op,
   download,
+  onContractEdit: embedded ? markDirty : undefined,
   read: (options) => client.operate('import_verilog', undefined, options),
   accept({ ir, contract }) {
     const data = { title: contract.module.slice(0, 120), project: prepare({ ir }) };
     // Check the actual save envelope with the server's JSON limits before
     // discarding the current drawing, including the generated layout.
-    const serialized = JSON.stringify({ ...data, revision: 0 });
+    const serialized = JSON.stringify({
+      ...data,
+      revision: 0,
+      ...(embedded && { verilogInterface: JSON.stringify(contract, null, 2) }),
+    });
     try {
       if (new TextEncoder().encode(serialized).length > 8 * 1024 * 1024) throw Error();
       parseUniqueJson(serialized);
@@ -137,8 +142,8 @@ function state() {
   $('state').textContent =
     (record.revision ? 'r' + record.revision + '  ' : '') + (dirty ? '未保存' : '就绪');
 }
-function update(next, changed) {
-  resetVerilog();
+function update(next, changed, options) {
+  verilog.reset(options);
   epoch++;
   project = next;
   dirty = changed;
@@ -184,14 +189,20 @@ function update(next, changed) {
   );
   if (!list.length) $('crossings').textContent = '无交点记录';
 }
-function mount(next, changed = false) {
+function mount(next, changed = false, restored) {
   const prepared = prepare(next);
-  editor = mountEditor($('canvas'), { project: prepared, onChange: (p) => update(p, true) });
-  update(prepared, changed);
+  editor = mountEditor($('canvas'), {
+    project: prepared,
+    onChange: (p) =>
+      update(p, true, {
+        keepInterface: embedded && JSON.stringify(p.ir) === JSON.stringify(project.ir),
+      }),
+  });
+  update(prepared, changed, { restored });
   output('已载入图稿，共 ' + prepared.ir.components.length + ' 个器件');
 }
-function load(data, changed = false) {
-  mount(data.project, changed);
+function load(data, changed = false, restored) {
+  mount(data.project, changed, restored);
   record = data;
   $('title').value = data.title;
   state();
@@ -243,9 +254,17 @@ async function save(copy = false) {
   const version = epoch;
   if (embedded) {
     if (!hostOrigin || pendingSave !== undefined) throw Error('等待思源连接或保存完成');
-    const svg = await preview();
     pendingSave = version;
-    parent.postMessage({ type: 'schematic:save', project, svg }, hostOrigin);
+    try {
+      const verilogInterface = await verilog.attachment();
+      current(version);
+      const svg = await preview();
+      current(version);
+      parent.postMessage({ type: 'schematic:save', project, svg, verilogInterface }, hostOrigin);
+    } catch (error) {
+      pendingSave = undefined;
+      throw error;
+    }
     return;
   }
   const data = await client.save({
@@ -282,11 +301,12 @@ async function check(p) {
   if (!result.ir) throw Error(result.errors?.join('  ') || '无效 IR');
   return p;
 }
-$('title').oninput = () => {
+function markDirty() {
   epoch++;
   dirty = true;
   state();
-};
+}
+$('title').oninput = markDirty;
 on('new', () => discard() && load({ title: '未命名图稿', project: blank() }, true));
 async function sample() {
   const version = epoch;
@@ -453,9 +473,11 @@ async function start() {
       hostOrigin = event.origin;
       if (event.data?.type === 'schematic:open' && discard())
         wrap(async () => {
+          const version = epoch;
           const p = event.data.project ?? blank();
           if (p.ir.components.length) await check(p);
-          load({ title: p.ir.document_id, project: p });
+          current(version);
+          load({ title: p.ir.document_id, project: p }, false, event.data.verilogInterface);
         })();
       if (event.data?.type === 'schematic:saved') {
         if (!event.data.error && epoch === pendingSave) {

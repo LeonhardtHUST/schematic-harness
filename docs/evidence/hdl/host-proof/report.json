@@ -1,0 +1,82 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Hosts.halfInputCorrect",
+    "Hosts.halfAssignCorrect",
+    "Hosts.halfStructuralCorrect",
+    "Hosts.nandInputCorrect",
+    "Hosts.nandAssignCorrect",
+    "Hosts.nandStructuralCorrect",
+    "Hosts.mixedInputCorrect",
+    "Hosts.mixedAssignCorrect",
+    "Hosts.mixedStructuralCorrect",
+    "AuditHosts.binding"
+  ],
+  "axioms": [],
+  "counterexamples": {
+    "dsh": {
+      "inputs": {
+        "A": 0,
+        "B": 1
+      },
+      "left": {
+        "SUM": 1,
+        "COUT": 0
+      },
+      "right": {
+        "COUT": 0,
+        "SUM": 0
+      },
+      "differentOutputs": ["SUM"]
+    },
+    "nand": {
+      "inputs": {
+        "A": 0,
+        "B": 0
+      },
+      "left": {
+        "SUM": 0,
+        "COUT": 0
+      },
+      "right": {
+        "COUT": 1,
+        "SUM": 0
+      },
+      "differentOutputs": ["COUT"]
+    },
+    "siyuan": {
+      "inputs": {
+        "A": 0,
+        "B": 0,
+        "C": 1
+      },
+      "left": {
+        "Y": 0,
+        "Z": 1
+      },
+      "right": {
+        "Y": 1,
+        "Z": 1
+      },
+      "differentOutputs": ["Y"]
+    }
+  },
+  "hashes": {
+    "dsh/result.json": "6b627a768cf37828cbedbf7b5199ac02d5d56f4793e96d126de911f0bd69c812",
+    "examples/half.v": "758098a0ceedb2e5526b624423d416b06088b3a03aa92809a803ce5c6ea7dafd",
+    "dsh/assign.v": "556b4e6918506488c963f124e81b674623faeb9103f52b5c268cf407f9b69418",
+    "dsh/structural.v": "6c1a1c5c8e9733090eb92525808e9f9871bfc2b6dd83da8a5e73313a48a91458",
+    "dsh/nand/result.json": "b3b84e7d682e10958435cf3652575c5e83260adc12c49ca59c4130a49cf46b39",
+    "dsh/half-nand.v": "1d60f1e526baf5c1cf1c55ad46c34860e8296e32f9752206e0e3c027faba9b89",
+    "dsh/nand/assign.v": "edbec4f754ebcb2e4d6486c428078075832a6f5b8b6665d9067e15bf89bb2879",
+    "dsh/nand/structural.v": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+    "siyuan/result.json": "cc70608bdf91d9365378f0be46548f2d8a5dec0cc1e7fecc52b9fceaf9df8468",
+    "examples/mixed.v": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+    "siyuan/after-assign.v": "fbdf0f73044a880172badef0dbfa0a4a3c6ae6717a8658fc9e65f4c212ed5307",
+    "siyuan/after-structural.v": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "GateDecoder.lean": "3be9ce8fde8a5e8ba176a2b5d8935c61fc8850b8417ed20211cf8f1fbbc8620e",
+    "Hosts.lean": "b7afbd2c7c2d23739b9fc39066177064392e061519f3354d390669f128b51a22",
+    "AuditHosts.lean": "88e9e5f20c0cdac56f9f28c83192149206251f27ddc5aca6bdfd3b16074ec2a6"
+  }
+}

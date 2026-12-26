@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -422,14 +423,57 @@ test(
     const svg = saved.find(([name]) => name.endsWith('.svg'))[1];
     assert.match(svg, /fill="#fff"/);
     assert.match(svg, /G6/);
-    const project = JSON.parse(saved.find(([name]) => name.endsWith('.schematic.json'))[1]);
+    const [path, json] = saved.find(([name]) => name.endsWith('.schematic.json'));
+    const project = JSON.parse(json);
     assert.equal(project.ir.components.length, 6);
     assert.equal(project.layout.parts.length, 6);
+    const digest = (text) =>
+      createHash('sha256')
+        .update(JSON.stringify([project.ir, text]))
+        .digest('hex');
+    assert.deepEqual(project.verilog, { text: portText, sha256: digest(portText) });
     const reopened = await open();
     await reopened.locator('#hdlOpen').click();
-    await reopened.locator('#hdlContract').fill(portText);
+    assert.equal(await reopened.locator('#hdlContract').inputValue(), portText);
+    assert.ok(await reopened.locator('#hdlSaveContract').isDisabled());
+    assert.ok(await reopened.locator('#hdlDownload').isDisabled());
+    assert.equal(await reopened.locator('#hdlSource').inputValue(), '');
     await reopened.locator('#hdlPreview').click();
     await reopened.locator('#hdlDownload:enabled').waitFor();
     assert.equal(await reopened.locator('#hdlSource').inputValue(), first);
+    assert.doesNotMatch(await reopened.locator('#hdlLocation').textContent(), /原文/);
+
+    const restore = async (verilog) => {
+      await page.evaluate(
+        ({ path, value }) => {
+          window.assets[path] = value;
+        },
+        { path, value: JSON.stringify({ ...project, verilog }) },
+      );
+      const tab = await open();
+      await tab.locator('#hdlOpen').click();
+      return tab;
+    };
+    const legacy = await restore(undefined);
+    assert.equal(await legacy.locator('#hdlContract').inputValue(), '');
+    await legacy.locator('#hdlContract').fill(portText);
+    await legacy.locator('#hdlPreview').click();
+    await legacy.locator('#hdlDownload:enabled').waitFor();
+    assert.equal(await legacy.locator('#hdlSource').inputValue(), first);
+    const mismatch = await restore({ ...project.verilog, text: '{}' });
+    assert.equal(await mismatch.locator('#hdlContract').inputValue(), '');
+    await page.getByText('接口与附件不匹配，已跳过接口', { exact: true }).waitFor();
+
+    // A matching checksum is no authority to export or save an invalid contract.
+    const forged = await restore({ text: '{}', sha256: digest('{}'), status: 'PASS' });
+    assert.equal(await forged.locator('#hdlContract').inputValue(), '{}');
+    await forged.locator('#hdlPreview').click();
+    await forged.locator('#hdlError:not(:empty)').waitFor();
+    assert.ok(await forged.locator('#hdlDownload').isDisabled());
+    await forged.locator('#hdlClose').click();
+    await forged.locator('#save').click();
+    await forged.getByText(/修正或清空接口/).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.errors), []);
+    assert.equal(await page.evaluate(() => Object.keys(window.assets).length), 2);
   },
 );

@@ -65,8 +65,9 @@ test('embed bridge binds to the intended window and origin and rejects invalid s
   };
   await handle({ ...event, origin: 'https://example.com' });
   await handle({ ...event, source: {} });
-  await handle({ ...event, data: { type: 'schematic:save' } });
   assert.equal(messages.length, 0);
+  await handle({ ...event, data: { type: 'schematic:save' } });
+  assert.match(messages.shift().message.error, /等待连接/);
   await handle(event);
   assert.equal(messages[0].message.type, 'schematic:open');
   assert.equal(messages[0].origin, event.origin);
@@ -118,4 +119,47 @@ test('offline SVG accepts only complete built-in font subsets', async () => {
     await ctx.verifyFonts(css);
     await assert.rejects(ctx.verifyFonts(css + '@import "external";'), /字体/);
   }
+});
+
+test('a save receives an explicit retry response while the previous revision is loading', async () => {
+  const { ctx, sender, messages, el, handle } = fixture();
+  const source = 'assets/schematic-harness/ef917efa-cef3-4df0-b576-c3a030ba7798.schematic.json';
+  const button = el();
+  const create = ctx.document.createElement;
+  let first = true;
+  ctx.document.createElement = (tag) => {
+    if (tag === 'button' && first) {
+      first = false;
+      return button;
+    }
+    return create();
+  };
+  ctx.FormData = FormData;
+  ctx.window.confirm = () => true;
+  const response = {
+    ok: true,
+    json: async () => ({
+      ir: { ir_version: 'schematic-ir/1.0', components: [], nets: {} },
+      previous: source.replace('ef91', 'aaaa'),
+    }),
+  };
+  ctx.fetch = async () => response;
+  ctx.mount({ element: el(), data: { source } });
+  const event = { source: sender, origin: 'http://127.0.0.1:47831' };
+  await handle({ ...event, data: { type: 'schematic:ready' } });
+  const { resolve, promise } = Promise.withResolvers();
+  ctx.fetch = () => promise;
+  const switching = button.onclick();
+  const save = { ...event, data: { type: 'schematic:save' } };
+  await handle({ ...save, source: {} });
+  assert.equal(messages.length, 1);
+  await handle(save);
+  assert.equal(messages[1].message.type, 'schematic:saved');
+  assert.match(messages[1].message.error, /稍后重试/);
+  resolve(response);
+  await switching;
+  assert.equal(messages[2].message.type, 'schematic:open');
+  await handle(save);
+  assert.equal(messages[3].message.type, 'schematic:saved');
+  assert.doesNotMatch(messages[3].message.error, /稍后重试/);
 });

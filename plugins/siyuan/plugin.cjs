@@ -34,8 +34,17 @@ function projectData(value) {
 async function readSource(path) {
   if (!safeSource(path)) throw Error('源文件路径无效');
   const record = await request('file/getFile', { path: '/data/' + path });
+  const project = projectData(record);
+  const text = record.verilog?.text;
+  // Detect a mismatched attachment. This is not a proof or a signature.
+  const matches =
+    typeof text === 'string' &&
+    text.length <= 8 * 1024 * 1024 &&
+    record.verilog.sha256 === (await sha256(JSON.stringify([project.ir, text])));
   return {
-    project: projectData(record),
+    project,
+    verilogInterface: matches ? text : undefined,
+    mismatch: record.verilog !== undefined && !matches,
     previous: safeSource(record.previous) ? record.previous : null,
   };
 }
@@ -46,11 +55,14 @@ async function writeAsset(path, data) {
   return request('file/putFile', form);
 }
 
+async function sha256(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
+}
 // Only the two complete, built-in font styles from the editor are permitted.
 // Never forward arbitrary CSS, attributes or URLs from the workbench.
 async function verifyFonts(css) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
-  const hex = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
+  const hex = await sha256(css);
   if (
     hex !== '83bd72e46fb50bc26d67eaa6acf259471dd676f96cb96ee5680f9563db364fc0' &&
     hex !== 'fbda56acdb4d87e7010446034dfc7539cc639f4be4f9e089b23086e5fdabb2f1'
@@ -175,7 +187,14 @@ async function save(state, data, format) {
   const base = ASSETS + crypto.randomUUID();
   const source = base + '.schematic.json';
   const preview = base + '.' + format;
-  await writeAsset(source, JSON.stringify({ ...project, previous: state.source }));
+  const text = data.verilogInterface;
+  if (text !== undefined) {
+    if (typeof text !== 'string' || text.length > 8 * 1024 * 1024) throw Error('接口无效或过大');
+    project.verilog = { text, sha256: await sha256(JSON.stringify([project.ir, text])) };
+  }
+  const record = JSON.stringify({ ...project, previous: state.source });
+  if (record.length > 8 * 1024 * 1024) throw Error('原理图过大');
+  await writeAsset(source, record);
   await writeAsset(preview, image);
   const latest = update ? await replaceableBlock(state) : null;
   if (update && !latest) throw Error('图片块已有改动，请重新打开');
@@ -220,20 +239,26 @@ function mount(tab) {
     state.viewed = path;
     state.previous = source?.previous;
     previous.disabled = !state.previous;
-    post({ type: 'schematic:open', project: source?.project ?? null });
+    post({
+      type: 'schematic:open',
+      project: source?.project ?? null,
+      verilogInterface: source?.verilogInterface,
+    });
     status.textContent =
       path === state.source ? '保存到笔记时使用' : '正在查看历史，保存将生成新版本';
+    if (source?.mismatch) status.textContent = '接口与附件不匹配，已跳过接口';
     ready = true;
   }
   async function handle(event) {
-    if (
-      event.origin !== ORIGIN ||
-      !frame.contentWindow ||
-      event.source !== frame.contentWindow ||
-      busy
-    )
+    if (event.origin !== ORIGIN || !frame.contentWindow || event.source !== frame.contentWindow)
       return;
     const data = event.data;
+    if (busy || (data?.type === 'schematic:save' && !ready)) {
+      // An unanswered request leaves the embedded editor waiting indefinitely.
+      if (data?.type === 'schematic:save')
+        post({ type: 'schematic:saved', error: '思源正在切换版本或等待连接，请稍后重试' });
+      return;
+    }
     if (data?.type === 'schematic:ready') {
       ready = false;
       try {

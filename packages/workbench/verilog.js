@@ -108,7 +108,7 @@ function bindImport(read, accept) {
   };
 }
 
-export function bindVerilog({ op, download, read, accept }) {
+export function bindVerilog({ op, download, read, accept, onContractEdit }) {
   const dialog = $('');
   const contract = $('Contract');
   const style = $('Style');
@@ -140,6 +140,7 @@ export function bindVerilog({ op, download, read, accept }) {
   function editContract() {
     invalidate();
     $('SaveContract').disabled = true;
+    onContractEdit?.();
   }
   contract.oninput = editContract;
   style.onchange = invalidate;
@@ -154,7 +155,10 @@ export function bindVerilog({ op, download, read, accept }) {
     try {
       if (file.size > 8 * 1024 * 1024) throw Error('接口文件过大');
       const text = await file.text();
-      if (id === request) contract.value = text;
+      if (id === request) {
+        contract.value = text;
+        onContractEdit?.();
+      }
     } catch (error) {
       if (id === request) $('Error').textContent = error.message;
     }
@@ -205,12 +209,27 @@ export function bindVerilog({ op, download, read, accept }) {
     if (location.selectedIndex === -1) location.value = '';
   };
 
-  return () => {
-    resetImport();
-    imported = undefined;
-    editContract();
-    contract.value = '';
-    $('Open').disabled = false;
-    if (dialog.open) dialog.close();
+  return {
+    reset({ keepInterface = false, restored } = {}) {
+      resetImport();
+      imported = undefined;
+      invalidate();
+      $('SaveContract').disabled = true;
+      if (!keepInterface) contract.value = typeof restored === 'string' ? restored : '';
+      $('Open').disabled = false;
+      if (dialog.open) dialog.close();
+    },
+    // Only the interface accompanies an embedded drawing. Validate again even
+    // when the notebook supplied a matching digest. No preview or proof travels.
+    async attachment() {
+      if (!contract.value.trim()) return;
+      try {
+        const value = parseUniqueJson(contract.value);
+        await op('verilog', { style: 'assign', contract: value });
+        return JSON.stringify(value, null, 2);
+      } catch (error) {
+        throw Error('请在 Verilog 中修正或清空接口后再保存。' + error.message);
+      }
+    },
   };
 }
