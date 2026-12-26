@@ -33,3 +33,44 @@ console.log(compareLogic(left, right)); // { status: 'PASS', checked: 8 }
 当前上限为 16 个输入，每个 ports 或 nodes 数组最多 50,000 项。输入组合数乘以输入数、两侧输出总数和两侧节点总数之和不得超过 33,554,432 位。该预算针对真值表，调用端仍需限制原始文件大小。逻辑等价不涵盖封装接线、布局或 HDL 解码的正确性，也不产生 Lean 证明。
 
 运行 `node tests/equivalence/index.test.js` 复核全加器、八类门与标量求值器的交叉测试、端口和环路拒绝、常量电路以及第 65,536 行才出现差异的边界样例。
+
+## 命令行比较与引脚定位
+
+[比较命令](../scripts/hdl-compare.mjs)接收两个 Logic IR 和一个尚未创建的目录。默认只在进程内比较。每个输入文件须为至多 8 MiB 的 UTF-8 JSON 对象，继承仓库 JSON 解析器的重复键、嵌套层数及词元限制。可以附上[导出](HDL-EXPORT.md)或[回读](HDL-READBACK.md)时保存的 origins.json。
+
+```sh
+node scripts/hdl-compare.mjs --left-origins a/origins.json --right-origins b/origins.json a/logic.json b/logic.json comparison
+```
+
+退出码 0 表示 PASS，1 表示 FAIL，2 表示 UNKNOWN 或 UNSUPPORTED。文件读写、参数和解析错误也会非零退出，自动化调用应检查新目录内的 result.json。目录中保存两份 Logic IR 快照。发现差异时，还会为两侧分别生成采用连续赋值的 left.v 和 right.v。
+
+`locations.left.COUT` 记录左侧 COUT 的驱动信号、输出赋值行及驱动定义行，行号从 1 开始，对应本次生成的 left.v。直接透传时指向输入声明行。附带的 `origin` 可能包含 U3.A 的输入网络和真实引脚，也可能是 Yosys 的单元、位编号和源区间。来源记录由调用者提供，仅辅助定位，不参与逻辑判定。驱动门是排查入口，上游任一连接错误也可能导致该输出变化。
+
+## 超出真值表预算时显式启用 Yosys SAT
+
+```sh
+node scripts/hdl-compare.mjs --sat a/logic.json b/logic.json sat-comparison
+```
+
+[compareWithSat](../packages/equivalence/sat.js) 默认禁用外部程序。仅在传入 `{ enableSat: true }` 或命令行指定 `--sat`、两图校验成功、接口相同且超出真值表预算时，才会调用开发机上的 Yosys。每个数组的 50,000 项硬上限仍有效。此开发脚本没有接入工作台。请将 YOSYS 环境变量设为可信的 Yosys 0.72 可执行程序，默认从 PATH 查找 yowasp-yosys，安装方法见[工具矩阵](HDL-SUPPORT-MATRIX.md)。
+
+1. 先按端口名排序，在私有临时目录中用固定标识符重建两侧电路并生成比较模块。输入 i0、i1 等与 result.json 中的 inputs 同序。原始标识符、来源路径和用户 HDL 片段均不写入执行文件。
+2. 运行固定脚本，检查各输出逐位异或的归约或能否为 1。SAT 求解限时 30 秒，进程限时 60 秒。超时、启动失败、日志不完整、返回状态异常或求解结果矛盾均为 UNKNOWN。
+3. Yosys 报告无反例时返回 PASS。找到反例时读取完整的二值 WaveJSON 输入，调用原始 Logic IR 的标量求值器重新计算。仅在输出确有差异时返回 FAIL，无法确认的见证返回 UNKNOWN。
+4. 结果含 `method: "yosys-sat"`，checked 仅计经 JS 单独重算的输入组数，PASS 为 0，FAIL 为 1。SAT 可能报告任一有效反例。命令行另存 miter.v、check.ys、yosys.log 以及求解器生成的 witness.json。PASS 依赖发射器和 Yosys 的正确性，未经过 Lean 内核复核。
+
+从仓库根目录独立重放已归档的 FAIL，无需外部程序。
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { replayWitness } from './packages/equivalence/sat.js';
+const load = (name) => JSON.parse(readFileSync('sat-comparison/' + name + '.json', 'utf8'));
+const { counterexample } = load('result');
+assert.deepEqual(
+  replayWitness(load('left.logic'), load('right.logic'), counterexample.inputs),
+  counterexample,
+);
+```
+
+[CLI 与 SAT 测试](../tests/equivalence/sat.test.js)覆盖超时、伪成功、无效见证、文件覆盖保护和差异定位。运行 `SCHEMATIC_YOSYS_TEST=1 node --test --test-concurrency=1 tests/equivalence/` 可同时启用真实工具验收。Linux 上使用 Yosys 0.72（fef57373c）实测 9 项通过。17 输入 AND 链在端口、门和操作数顺序打乱后通过，将末门改成 OR 后仅 Y 有差异，返回的输入已独立重放。
