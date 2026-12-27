@@ -15,10 +15,11 @@
 
 [全加器逐件证明](evidence/hdl/README.md)验证解码后的加法规约和真实往返。[五个组合样例](evidence/hdl/examples/README.md)检查两种映射、实际仿真回读与 XOR 替换规则。[两个同步复位样例](evidence/hdl/clocked/README.md)只用于时序预研。另有[带扇出检查的门融合](evidence/hdl/fusion/README.md)验证五个可观察输出。
 
-| 新增能力                                         | 已验收                                                                                              | 保留边界                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [组合优化](evidence/hdl/schedule/README.md)      | 交换、融合、XOR 替换、删除和[公共子表达式合并](evidence/hdl/cse/README.md)，保持 D 和输出的有限轨迹 | CLI 生成见证，单独审计每一步                                   |
-| [层次与参数](evidence/hdl/elaboration/README.md) | 命名实例、参数、切片、generate-for 与 generate-if。从原文核验展开和逻辑图                           | 单文件，指定顶层后导出扁平模块。未选臂的诊断仍由 JS 执行       |
-| [时序](evidence/hdl/sv-frontend/README.md)       | 参数化单时钟、向量、同步或异步复位、轨迹与[寄存器封装](evidence/hdl/registers/README.md)            | 映射限上升沿、低有效异步复位，暂不生成整板图                   |
-| [逐件证明](evidence/hdl/frontend/README.md)      | 字节、词元、语法、方程、回读和可选参考。大图可另用[覆盖树](evidence/hdl/certificate/README.md)      | 仅已实现子集，未验证 JS 全部路径、JSON 装载或器件实物          |
-| [真实宿主](evidence/hdl/hosts.md)                | DSH Web 原生核验、思源网页嵌入、Windows Edge 与 WSL 服务。下载证明、定位引脚、撤销过期回执          | 自动证明限标量二值组合电路。未运行 Electron 外壳或真实识图模型 |
+| 新增能力                                         | 已验收                                                                                              | 保留边界                                                                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [组合优化](evidence/hdl/schedule/README.md)      | 交换、融合、XOR 替换、删除和[公共子表达式合并](evidence/hdl/cse/README.md)，保持 D 和输出的有限轨迹 | CLI 生成见证，单独审计每一步                                                                                                                   |
+| [层次与参数](evidence/hdl/elaboration/README.md) | 命名实例、参数、切片、generate-for 与 generate-if。从原文核验展开和逻辑图                           | 单文件，指定顶层后导出扁平模块。未选臂的诊断仍由 JS 执行                                                                                       |
+| [时序](evidence/hdl/sv-frontend/README.md)       | 参数化单时钟、向量、同步或异步复位、轨迹与[寄存器封装](evidence/hdl/registers/README.md)            | 映射限上升沿、低有效异步复位，支持[有状态实例](evidence/hdl/composition/README.md)与[可编辑图稿](evidence/hdl/sequential-diagram/README.md)    |
+| [逐件证明](evidence/hdl/frontend/README.md)      | 字节、词元、语法、方程、回读和可选参考。大图可另用[覆盖树](evidence/hdl/certificate/README.md)      | [标量端子表](evidence/hdl/physical/README.md)有原文核验，[按输出证明](evidence/hdl/scaled/README.md)只覆盖门图。时序仍依赖 JSON 解码           |
+| [真实宿主](evidence/hdl/hosts.md)                | DSH Web 原生核验、思源网页嵌入、Windows Edge 与 WSL 服务。下载证明、定位引脚、撤销过期回执          | 本轮[层次和时序](evidence/hdl/design/README.md)另测 [Windows Electron](evidence/hdl/windows-design/README.md) 专用窗口。未使用生产 Reader 网关 |
+| [符号库](evidence/symbols/README.md)             | 23 个器件，196 个姿态，三后端检查。另测[截图复核](evidence/hdl/reader/README.md)                    | 仅核对几何和指定样例，标准合规与模型准确率另验                                                                                                 |

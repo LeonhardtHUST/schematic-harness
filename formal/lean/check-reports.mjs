@@ -20,6 +20,10 @@ for (const suite of [
   'frontend',
   'elaboration',
   'sv-frontend',
+  'physical',
+  'composition',
+  'scaled',
+  'sequential-diagram',
 ]) {
   const file = 'docs/evidence/hdl/' + (folders[suite] ?? suite) + '/report.json';
   const replay = execFileSync(process.execPath, ['formal/lean/' + suite + '/replay.mjs'], {

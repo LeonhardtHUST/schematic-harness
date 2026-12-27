@@ -63,6 +63,18 @@
 node formal/lean/sv-frontend/replay.mjs --check docs/evidence/hdl/registers/capture.sv --vector --param W=8
 ```
 
+### 端子、规模、时序组合与绘图
+
+| 对象                                                                                               | 实测                                                                                                 | 边界                                                   |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [标量端子表](evidence/hdl/physical/README.md)                                                      | 23 项无公理依赖，11 个负例。包括未声明供电、错误端子、重复别名、过期文件和多余字段                   | 从图稿提取端子表仍由 JS 执行                           |
+| [按输出证明](evidence/hdl/scaled/README.md)                                                        | 128 输入、254 门、3 输出本机一次冷编译 52.29 秒。另一例 24 项通过，Z 记为 UNKNOWN，单独重放 Y11 通过 | 全部输出完成才写入完整性定理。整批内核超时仍为 UNKNOWN |
+| [有状态子模块](evidence/hdl/composition/README.md)                                                 | 18 项源码目标与 6 项导出目标无公理依赖。拒绝 12 个负例。Icarus 另测 1,536 次采样                     | 顶层只直接实例化单时钟模块                             |
+| [时序原理图](evidence/hdl/sequential-diagram/README.md)                                            | 2 位流水线与 8 位捕获器各审计 13 项，无公理依赖。两种映射拒绝 262 个逐脚错误                         | 信任 JSON 解码与器件模型，未证明延迟                   |
+| [工作台](evidence/hdl/design/README.md)与[Windows Electron](evidence/hdl/windows-design/README.md) | 下载、独立重放、修订冲突、修改参数后撤回旧记录                                                       | Electron 使用专用窗口，未启动 DSH 或思源的桌面发行包   |
+| [人工复核](evidence/hdl/reader/README.md)                                                          | 独立读图后保留无点交叉的疑问。确认交点后仍不能导出，整图复核后四组输入和 23 项证明通过               | 一张图，使用独立读图代理，未访问生产 OIDC 网关         |
+| [符号库](evidence/symbols/README.md)                                                               | 23 个器件、49 种样例，4 个角度共 196 个姿态和 1,296 个可见引脚。两个机械后端都编译并回读实图         | 只核对图形、文字、触点和引脚映射，未授予标准合规标记   |
+
 ### 本轮 Linux 联合复测
 
 在 Linux x86_64、Node 26.15.1 中运行。先按[工具环境](evidence/hdl/ci.md)设置 Lean、Icarus、Yosys 路径，DSH 测试仅指定已复核的本地源码目录。浏览器为 Playwright 缓存的 Chromium 构建 1234。浏览器命令串行运行在与 [DSH 测试](evidence/hdl/dsh/README.md)相同的临时网络环境，只有回环和无外网路由的 dummy 接口。
@@ -74,13 +86,13 @@ SCHEMATIC_DSH_REPO="$(cd ../dsh-electronic-schematic && pwd)" \
 SCHEMATIC_LEAN='' SCHEMATIC_EDITOR_BROWSER="$HOME/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome" \
   vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js
 SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER="$HOME/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome" \
-  vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js
+  vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js tests/hdl/design.test.js tests/hdl/reader-review.test.js
 vp check
 vp run build
 ```
 
-按测试名去重，942 项全部通过。首次运行通过 928 项，另有 14 项需要浏览器或 Lean。关闭 Lean 后运行的 14 项浏览器测试覆盖其中 11 项。启用 Lean 后运行的 8 项用户证明与时序文件测试覆盖剩余 3 项。
+全量命令列出 993 项，通过 973 项。其余 20 项按测试名逐项核对，均在后续运行中通过。关闭 Lean 的浏览器组覆盖其中 11 项，开启 Lean 的用户证明、时序、设计面板及 Reader 复核组覆盖剩余 9 项。
 
-- [十八组 Lean 重放](evidence/hdl/ci.md)中，前四组由各自脚本验收，其余十四组重建后与归档逐项相符。另重放了 11 份工作台和宿主下载的证书，包括两个输出共用引脚的 r5 图稿。
-- 下游 DSH 的 65 个快照文件与上游逐字节一致。`48b92c6` 的 1,599 项测试全部通过。
-- 格式检查、lint、源码包与思源插件构建均通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行组合优化、条件生成、八位寄存器映射、别名图导入、用户证明和独立覆盖树重放。尚无远程 CI 回执。
+- [22 组 Lean 重放](evidence/hdl/ci.md)中，前四组按各自脚本验收，其余 18 组重建后与归档逐项相符。端子表与时序图在增加未声明电源网检查后分别重建并复验。另行重放 3 份 Chromium 下载记录、3 份 Windows Electron 下载记录和 1 份 Reader 证明。
+- 本轮只在上游调用下游 DSH `48b92c6` 的文档桥，未更新下游快照。上轮快照和下游全量验收见 `3cd10e5` 的本页。
+- 格式、lint、源码包和思源插件构建均通过。用 `dist/SHA256SUMS` 复核两份归档。以上为本地验收，尚无远程 CI 回执。

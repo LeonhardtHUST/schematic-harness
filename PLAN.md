@@ -18,6 +18,9 @@
 - M6 [层次展开](docs/evidence/hdl/elaboration/README.md)支持命名 generate-if、generate-for、参数和升降序投影。[单时钟 SV](docs/evidence/hdl/sv-frontend/README.md)可按原文证明轨迹，[触发器映射](docs/evidence/hdl/registers/README.md)覆盖 1、3、8 位样例。
 - M7 [真实宿主](docs/evidence/hdl/hosts.md)已验证 DSH Web 原生面板、思源嵌入和 Windows Edge 访问 WSL 服务。工作台可为未收录的标量组合电路生成证明，分别显示反例与证明范围。下载后可用命令行独立重放。
 
-下一步先缩小数据装载和物理提取的信任范围，再推进有状态子模块的组合证明与可编辑时序图，最后开放对应的宿主入口。详见[行动和验收](docs/HDL-ROADMAP.md#本轮行动和下一阶段验收)。
+- 新增[标量端子证明](docs/evidence/hdl/physical/README.md)与[按输出证明](docs/evidence/hdl/scaled/README.md)。工作台可按顶层和参数核验[有状态子模块](docs/evidence/hdl/composition/README.md)与[可编辑的时序图](docs/evidence/hdl/sequential-diagram/README.md)。[浏览器](docs/evidence/hdl/design/README.md)、[Windows Electron](docs/evidence/hdl/windows-design/README.md) 和[截图复核](docs/evidence/hdl/reader/README.md)各自保留下载记录。
+- [符号库检查](docs/evidence/symbols/README.md)覆盖 23 个器件、49 个绘图样例和四个旋转方向。修正轮廓接缝、曲线输入脚、开关触点和隐藏引脚后的点击索引。标准合规仍单独审核。
+
+下一步按[行动和验收](docs/HDL-ROADMAP.md#本轮行动和下一阶段验收)推进时序 JSON 原文核验、大图部分结果留存、多层有状态实例和发行版宿主联调。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。

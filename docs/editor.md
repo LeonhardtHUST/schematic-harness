@@ -29,6 +29,8 @@
 
 ## 工作台操作
 
+[符号图册](evidence/symbols/README.md)包含全部器件、逻辑门形状、开关状态和隐藏引脚样例。时序图可从[工作台](HDL-WEB.md)生成，也可导入[两级流水线工程](evidence/hdl/sequential-diagram/rebuilt.schematic.json)。编辑接线后用原始源码与相同参数重新核验。
+
 按 Ctrl+S 或 ⌘S 保存。用顶部两端的按钮开关工作空间和检查器。窄窗口中的面板可以按 Esc 收起。IR 校验失败后，编辑框会保留原文以便修正。工具栏分组、窗口缩小时收起侧栏和保存快捷键分别参考 Apple 的[工具栏](https://developer.apple.com/design/human-interface-guidelines/toolbars)、[侧栏](https://developer.apple.com/design/human-interface-guidelines/sidebars)和[键盘](https://developer.apple.com/design/human-interface-guidelines/keyboards)指南。
 
 ## 多级电路

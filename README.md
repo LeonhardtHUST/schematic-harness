@@ -31,7 +31,9 @@ vp run start
 
 本机有 Lean 4.8.0 时，生成预览会自动核验当前图稿、导出及可选参考。可以下载证书，用 `node scripts/hdl-prove.mjs --check FILE.proof.json` 重新证明。详见[用户电路与证明范围](docs/evidence/hdl/frontend/README.md)及[真实宿主联调](docs/evidence/hdl/hosts.md)。
 
-命令行支持[层次、条件生成和向量展开](docs/evidence/hdl/elaboration/README.md)、[参数化单时钟 SV](docs/evidence/hdl/sv-frontend/README.md)和[寄存器封装](docs/evidence/hdl/registers/README.md)。另有[公共子表达式合并](docs/evidence/hdl/cse/README.md)和[大图等价证书](docs/evidence/hdl/certificate/README.md)。
+工作台的**层次与时序 HDL**可按顶层和参数生成可编辑图稿。用[两级流水线](docs/evidence/hdl/composition/pipeline.sv)选择多实例时序 SV，填入顶层 `pipeline` 和 `W=2`，即可检查[四个状态位及图稿引脚](docs/evidence/hdl/design/README.md)。普通标量预览按规模使用[端子表证明](docs/evidence/hdl/physical/README.md)或[逐输出证明](docs/evidence/hdl/scaled/README.md)。
+
+[符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 49 种绘制样例，附四向回读、半加器接缝对照及复验命令。
 
 ## 开发和分发
 

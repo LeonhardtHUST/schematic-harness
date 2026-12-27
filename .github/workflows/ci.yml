@@ -27,7 +27,7 @@ jobs:
   hdl-lean:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -79,8 +79,8 @@ jobs:
           SCHEMATIC_TEST_HDL: '1'
           SCHEMATIC_YOSYS_TEST: '1'
         run: vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js tests/logic/cse.test.js
-      - name: Check browser and single-clock proofs for uncatalogued circuits
-        run: SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js
+      - name: Check browser proofs, partial outputs, hierarchy and single-clock designs
+        run: SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js tests/hdl/design.test.js tests/hdl/reader-review.test.js
       - name: Replay full adder artifacts and negative controls
         run: vp exec node formal/lean/replay.mjs --full
       - name: Replay XOR lowering

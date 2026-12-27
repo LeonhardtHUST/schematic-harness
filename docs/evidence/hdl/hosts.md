@@ -1,6 +1,8 @@
 # HDL 跨宿主文档验收
 
-[最新实测](frontend/README.md)包括 DSH Web 原生核验、思源嵌入和 Windows Edge 访问 WSL 服务。单图会话只能按当前保存修订请求证明。下载后可在其他目录重放。下文保留早期归档与文档桥测试，方便区分已审文件匹配和新的逐件证明。
+[层次与时序](design/README.md)在工作台和[Windows Electron 专用窗口](windows-design/README.md)实测。保存修订、下载失效与离线重放分别验收。另有[Reader 盲读和人工复核](reader/README.md)。这些流程尚未在 DSH 和思源的桌面发行包中复测。
+
+[上一轮实测](frontend/README.md)包括 DSH Web 原生核验、思源嵌入和 Windows Edge 访问 WSL 服务。单图会话只能按当前保存修订请求证明。下载后可在其他目录重放。下文保留早期归档与文档桥测试，方便区分已审文件匹配和新的逐件证明。
 
 ## 真实宿主与导出文件
 
