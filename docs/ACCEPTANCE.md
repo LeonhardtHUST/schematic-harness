@@ -46,6 +46,23 @@
 - [两位及八位向量流水线](evidence/hdl/state-vector/README.md)的六份文件共通过 6,156 个 Icarus 观察点。两位错线文件在 1,024 个观察点中有 320 个偏差，与故障模型一致。两位回执含 10 项目标。[八位证明](evidence/hdl/cones/README.md)另核对 11 项。32 个逻辑锥覆盖全部 D 和外部输出，验证 72 门原图与 96 门实际回读图的任意有限轨迹。
 - [三次宿主联调](evidence/hdl/verification/README.md)分别定位到双芯片 U2.2、裸门 G1.Y 和思源 G5.Y。DSH 在插件中保存 r4，独立工作台撤销 r3 的核验记录。思源另用错参考检查导出匹配 Lean 归档时仍能显示比较失败。
 
+### 从原始 HDL 到本次用户证明
+
+| 验收对象                                                                                       | 实测与拒绝结果                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [标量前端](evidence/hdl/frontend/README.md)                                                    | 16 项目标无公理依赖。用未归档输入分别生成结构级裸门与芯片图连续赋值证明。改动源字节、单独篡改候选门、改变参考或弱化命题均拒绝。显式空图和错配的下载证书也被拒绝                   |
+| [层次与参数](evidence/hdl/elaboration/README.md)                                               | 22 项目标无公理依赖。检查两臂和独立总线，注入词元、展开、标量与图错误。Icarus 在两种映射、两种分支和三种位宽下检查 840 行                                                         |
+| [公共子表达式](evidence/hdl/cse/README.md)和[端口别名](HDL-MAPPING.md)                         | 13 项目标无公理依赖。两个 D 和五个输出保序，六个门缩为三个。跨寄存器误替换及错误参考被拒绝。别名共享一根物理网，在两种映射和两种写法中保持观察端                                  |
+| [时序前端](evidence/hdl/sv-frontend/README.md)和[寄存器封装](evidence/hdl/registers/README.md) | 两组分别审计 16、12 项，均无公理依赖。八位实例的两份回执绑定同一原文、参数和 IR，含 17 个状态位、64 个组合门。三种位宽合计 4,869 个 Icarus 采样，另逐个检查 210 个错接端子        |
+| [大图等价](evidence/hdl/certificate/README.md)                                                 | 两个 17 输入样例各用 18 个叶覆盖全部 131,072 组输入。Lean 独立核对 7 项目标，均无公理依赖。改变末级门会产生反例，缺少分支不能通过                                                 |
+| [真实宿主](evidence/hdl/frontend/README.md#实际宿主)                                           | DSH Web 原生面板和思源内嵌工作台均下载了三方证明。改坏设计或参考后仍报告 FAIL，留下仅覆盖图稿和导出的证明。Windows 原生 Node 与 Edge 连接 WSL 服务，实际下载后独立重放并定位 U4.6 |
+
+八位源文件到轨迹的检查单独运行。默认 CI 检查三份时序文件，另由 JS 复算八位产物摘要，避免将其计作 CI 已重放的宽例。
+
+```sh
+node formal/lean/sv-frontend/replay.mjs --check docs/evidence/hdl/registers/capture.sv --vector --param W=8
+```
+
 ### 本轮 Linux 联合复测
 
 在 Linux x86_64、Node 26.15.1 中运行。先按[工具环境](evidence/hdl/ci.md)设置 Lean、Icarus、Yosys 路径，DSH 测试仅指定已复核的本地源码目录。浏览器为 Playwright 缓存的 Chromium 构建 1234。浏览器命令串行运行在与 [DSH 测试](evidence/hdl/dsh/README.md)相同的临时网络环境，只有回环和无外网路由的 dummy 接口。
@@ -54,12 +71,16 @@
 SCHEMATIC_DSH_REPO="$(cd ../dsh-electronic-schematic && pwd)" \
   SCHEMATIC_TEST_ICARUS=1 SCHEMATIC_TEST_HDL=1 SCHEMATIC_YOSYS_TEST=1 \
   vp exec node --test --test-concurrency=3 tests packages plugins
-SCHEMATIC_EDITOR_BROWSER="$HOME/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome" \
+SCHEMATIC_LEAN='' SCHEMATIC_EDITOR_BROWSER="$HOME/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome" \
   vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js
+SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER="$HOME/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome" \
+  vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js
 vp check
 vp run build
 ```
 
-首组 888 项，877 项通过，11 项浏览器用例跳过。串行复测 14 项全部通过，包含这 11 项和 3 项已在首组运行的用例。两次运行均无失败。
+按测试名去重，942 项全部通过。首次运行通过 928 项，另有 14 项需要浏览器或 Lean。关闭 Lean 后运行的 14 项浏览器测试覆盖其中 11 项。启用 Lean 后运行的 8 项用户证明与时序文件测试覆盖剩余 3 项。
 
-[十二组 Lean 脚本](evidence/hdl/ci.md)另行重放。格式、lint、源码包与思源插件构建通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行组合优化与 Lean 见证检查、W=3 的生成块、两位和八位流水线、错线负例及宿主核验回归。尚无远程 CI 回执。
+- [十八组 Lean 重放](evidence/hdl/ci.md)中，前四组由各自脚本验收，其余十四组重建后与归档逐项相符。另重放了 11 份工作台和宿主下载的证书，包括两个输出共用引脚的 r5 图稿。
+- 下游 DSH 的 65 个快照文件与上游逐字节一致。`48b92c6` 的 1,599 项测试全部通过。
+- 格式检查、lint、源码包与思源插件构建均通过。用 `dist/SHA256SUMS` 复核两份归档，在解包目录复用本机依赖运行组合优化、条件生成、八位寄存器映射、别名图导入、用户证明和独立覆盖树重放。尚无远程 CI 回执。

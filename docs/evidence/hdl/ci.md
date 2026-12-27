@@ -1,6 +1,6 @@
 # Linux HDL 与 Lean 重放
 
-[工作流](../../../.github/workflows/ci.yml)中的 `hdl-lean` 作业在推送到 `main` 或收到拉取请求时运行。它与基础作业分开，在 GitHub 托管的 Ubuntu 24.04 x86_64 环境中串行执行下列步骤，整项限时 30 分钟。
+[工作流](../../../.github/workflows/ci.yml)中的 `hdl-lean` 作业在推送到 `main` 或收到拉取请求时运行。它与基础作业分开，在 GitHub 托管的 Ubuntu 24.04 x86_64 环境中串行执行下列步骤，整项限时 45 分钟。
 
 | 检查                               | 失败时先看                                                                                                              |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -17,8 +17,14 @@
 | 向量流水线                         | [旧状态、复位、位号和导出](state-vector/)，第三个事件的错线反例                                                         |
 | 优化后的轨迹                       | [所有 D 及外部输出](schedule-trace/)是否受保护，漏掉一个 D 的跨周期反例                                                 |
 | 输出逻辑锥                         | [八位流水线](cones/)的 32 个观察点、单步与轨迹，遗漏和错接的拒绝结果                                                    |
+| 公共子表达式                       | [受保护根与别名](cse/)，错接寄存器与共同错误的独立规约                                                                  |
+| 寄存器封装                         | [三种位宽、控制和引脚](registers/)，采样、复位和绕过流水线的负例                                                        |
+| 等价证书                           | [两份覆盖树](certificate/)及未覆盖输入、末级错误的拒绝                                                                  |
+| 标量前端                           | [未归档用户电路](frontend/)的字节、语法、图、参考和确切命题                                                             |
+| 通用展开                           | [条件生成和位序](elaboration/)的操作语义、实际词元和 IR                                                                 |
+| 单时钟前端                         | [SV 字节到轨迹](sv-frontend/)的控制、位序、D 和错误边沿                                                                 |
 
-共十二组 Lean 重放。前四组按各自脚本验收。其余八组由[统一入口](../../../formal/lean/check-reports.mjs)逐项重放，按 JSON 数据与各目录的 `report.json` 深比较。每个重放器都可以通过 `node formal/lean/<目录名>/replay.mjs` 单独运行，其中 `hosts` 对应 `host-proof`，`vector` 对应 `state-vector`。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。档案的程序化核对见[宿主回归](../../../tests/hdl/verification.test.js)。
+共十八组 Lean 重放。前四组按各自脚本验收。其余十四组由[统一入口](../../../formal/lean/check-reports.mjs)逐项重放，按 JSON 数据与各目录的 `report.json` 深比较。每个重放器都可以通过 `node formal/lean/<目录名>/replay.mjs` 单独运行，其中 `hosts` 对应 `host-proof`，`vector` 对应 `state-vector`。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。档案的程序化核对见[宿主回归](../../../tests/hdl/verification.test.js)。
 
 ## 环境与复现
 
@@ -30,7 +36,9 @@
 vp install --frozen-lockfile --ignore-scripts
 "${YOSYS:-yowasp-yosys}" -V
 SCHEMATIC_TEST_ICARUS=1 SCHEMATIC_TEST_HDL=1 SCHEMATIC_YOSYS_TEST=1 \
-  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js
+  vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js tests/logic/cse.test.js
+SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) \
+  vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js
 vp exec node formal/lean/replay.mjs --full
 vp exec node formal/lean/replay-lowering.mjs
 vp exec node formal/lean/clocked/replay.mjs

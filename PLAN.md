@@ -13,9 +13,11 @@
 [分阶段路线与验收清单](docs/HDL-ROADMAP.md)与现有 P0–P2 并行推进，版本安排待定。保留 schematic-ir/1.0，新增独立的数字逻辑 IR。
 
 - M0–M2 已打通[实际引脚到两种 Verilog 输出](docs/HDL-EXPORT.md)，工作台可定位源码和下载。全加器完成[独立仿真、Lean 证明和反例检查](docs/evidence/hdl/README.md)。
-- M3–M4 已支持[源码导入](docs/HDL-FRONTEND.md)、[混合封装与抽象门](docs/HDL-MAPPING.md)和[等价检查](docs/HDL-EQUIVALENCE.md)。五个扩展样例通过两种映射及实际导出回读。大电路可在开发环境显式启用 Yosys SAT，反例由独立标量求值器复核。
-- M5 [拓扑重排与组合优化](docs/evidence/hdl/schedule/README.md)支持三段交换、带扇出检查的合并、XOR 替换及无用尾段删除。Lean 验证拓扑、输出和[跨寄存器边界的轨迹](docs/evidence/hdl/schedule-trace/README.md)。下一步为公共子表达式合并生成见证并核对别名。
-- M6 [层次与参数](docs/evidence/hdl/hierarchy/README.md)支持[定界 generate-for](docs/evidence/hdl/generate/README.md)。独立的[单时钟入口](docs/evidence/hdl/sequential/README.md)已支持[向量状态、位号与差异事件](docs/evidence/hdl/state-vector/README.md)。[逻辑锥证明](docs/evidence/hdl/cones/README.md)覆盖八位流水线的 16 个 D 和 16 个外部输出。下一步推进 generate-if、参数化时序模块与寄存器封装。[四值与多驱动](docs/HDL-FOUR-STATE.md)尚在提案阶段。
-- M7 在 Linux 的 [DSH Web 与思源真实宿主](docs/evidence/hdl/hosts.md)复验[证明状态与反例定位](docs/evidence/hdl/verification/README.md)。DSH 使用独立工作台核验，思源使用嵌入工作台。下一步升级下游快照并实测原生面板和 Windows 客户端。
+- M3–M4 [两种绘图模式](docs/HDL-MAPPING.md)保留共享同一门的输出别名。[等价检查](docs/HDL-EQUIVALENCE.md)可为大图生成独立于求解器日志的[覆盖树证书](docs/evidence/hdl/certificate/README.md)。
+- M5 [标量前端证明](docs/evidence/hdl/frontend/README.md)从实际字节核对图稿、导出和可选参考。[公共子表达式合并](docs/evidence/hdl/cse/README.md)补充原有[组合优化](docs/evidence/hdl/schedule/README.md)，Lean 检查全部 D、输出和有限轨迹。
+- M6 [层次展开](docs/evidence/hdl/elaboration/README.md)支持命名 generate-if、generate-for、参数和升降序投影。[单时钟 SV](docs/evidence/hdl/sv-frontend/README.md)可按原文证明轨迹，[触发器映射](docs/evidence/hdl/registers/README.md)覆盖 1、3、8 位样例。
+- M7 [真实宿主](docs/evidence/hdl/hosts.md)已验证 DSH Web 原生面板、思源嵌入和 Windows Edge 访问 WSL 服务。工作台可为未收录的标量组合电路生成证明，分别显示反例与证明范围。下载后可用命令行独立重放。
+
+下一步先缩小数据装载和物理提取的信任范围，再推进有状态子模块的组合证明与可编辑时序图，最后开放对应的宿主入口。详见[行动和验收](docs/HDL-ROADMAP.md#本轮行动和下一阶段验收)。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。

@@ -11,13 +11,14 @@
 
 ## HDL 独立路线
 
-[工作台](HDL-WEB.md)可导入单模块标量二值组合 Verilog，生成[裸门或混合芯片工程](HDL-MAPPING.md)，重新提取后[导出两种 Verilog](HDL-EXPORT.md)。命令行另支持[等宽总线的位选和切片](HDL-VECTOR.md)、[Yosys 0.72 标量网表](HDL-READBACK.md)、[纯 NAND 模式](HDL-NAND-MAPPING.md)和[可选 SAT 比较](HDL-EQUIVALENCE.md)。工作台不执行外部编译器和求解器。
+[工作台](HDL-WEB.md)可导入单模块标量二值组合 Verilog，生成[裸门或混合芯片工程](HDL-MAPPING.md)，重新提取后[导出两种 Verilog](HDL-EXPORT.md)。命令行另支持[等宽总线的位选和切片](HDL-VECTOR.md)、[Yosys 0.72 标量网表](HDL-READBACK.md)、[纯 NAND 模式](HDL-NAND-MAPPING.md)和[可选 SAT 比较](HDL-EQUIVALENCE.md)。工作台可调用本机 Lean 检查固定证明程序，HDL 仿真与 SAT 仅在开发环境运行。
 
 [全加器逐件证明](evidence/hdl/README.md)验证解码后的加法规约和真实往返。[五个组合样例](evidence/hdl/examples/README.md)检查两种映射、实际仿真回读与 XOR 替换规则。[两个同步复位样例](evidence/hdl/clocked/README.md)只用于时序预研。另有[带扇出检查的门融合](evidence/hdl/fusion/README.md)验证五个可观察输出。
 
-| 新增能力                                              | 已验收                                                                                                                                                                                                           | 保留边界                                                                                  |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [拓扑重排与组合优化](evidence/hdl/schedule/README.md) | 三段相邻交换、AND/NOT 合并、XOR 替换、移除无用门及实际结构级回读。[保留全部 D 和输出时轨迹不变](evidence/hdl/schedule-trace/README.md)                                                                           | CLI 生成见证，Lean 由开发者单独重放。解析器不在证明范围内                                 |
-| [层次与参数](evidence/hdl/hierarchy/README.md)        | 命名实例、参数、切片及[定界 generate-for](evidence/hdl/generate/README.md)。逐实例记录端口连接和原文位置                                                                                                         | 单文件，导出扁平化。拒绝条件生成与零次循环                                                |
-| [时序](evidence/hdl/sequential/README.md)             | 受限 always_comb 和 always_ff，同步或异步复位。[向量时序 IR](../spec/sequential-vector/README.md)核对全部 D 和外部输出，按原位号定位差异事件。[八位流水线](evidence/hdl/cones/README.md)按输出逻辑锥证明轨迹等价 | 单模块单时钟。暂无时序制图、多时钟或四值                                                  |
-| [真实宿主](evidence/hdl/hosts.md)                     | Linux DSH Web、思源内核、Chromium 和插件实测。[核验面板](evidence/hdl/verification/README.md)分列导出回读、参考比较和 Lean 归档匹配。可定位源码行和引脚                                                          | DSH 通过单图授权与独立工作台联动，旧版画布有符号差异。未覆盖本轮 Windows 原生端或真实模型 |
+| 新增能力                                         | 已验收                                                                                              | 保留边界                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [组合优化](evidence/hdl/schedule/README.md)      | 交换、融合、XOR 替换、删除和[公共子表达式合并](evidence/hdl/cse/README.md)，保持 D 和输出的有限轨迹 | CLI 生成见证，单独审计每一步                                   |
+| [层次与参数](evidence/hdl/elaboration/README.md) | 命名实例、参数、切片、generate-for 与 generate-if。从原文核验展开和逻辑图                           | 单文件，指定顶层后导出扁平模块。未选臂的诊断仍由 JS 执行       |
+| [时序](evidence/hdl/sv-frontend/README.md)       | 参数化单时钟、向量、同步或异步复位、轨迹与[寄存器封装](evidence/hdl/registers/README.md)            | 映射限上升沿、低有效异步复位，暂不生成整板图                   |
+| [逐件证明](evidence/hdl/frontend/README.md)      | 字节、词元、语法、方程、回读和可选参考。大图可另用[覆盖树](evidence/hdl/certificate/README.md)      | 仅已实现子集，未验证 JS 全部路径、JSON 装载或器件实物          |
+| [真实宿主](evidence/hdl/hosts.md)                | DSH Web 原生核验、思源网页嵌入、Windows Edge 与 WSL 服务。下载证明、定位引脚、撤销过期回执          | 自动证明限标量二值组合电路。未运行 Electron 外壳或真实识图模型 |

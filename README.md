@@ -29,7 +29,9 @@ vp run start
 
 开发者可用[命令行导出](docs/HDL-EXPORT.md)、[从网表重建](docs/HDL-MAPPING.md)和[逻辑比较](docs/HDL-EQUIVALENCE.md)。证明及指令见[全加器实际往返](docs/evidence/hdl/README.md)、[五个样例与通用 XOR 替换](docs/evidence/hdl/examples/README.md)、[有扇出限制的 NAND 合并](docs/evidence/hdl/fusion/README.md)及[拓扑重排和组合优化](docs/evidence/hdl/schedule/README.md)。
 
-[层次与参数](docs/evidence/hdl/hierarchy/README.md)和[单时钟 SystemVerilog](docs/evidence/hdl/sequential/README.md)使用两个独立的命令行入口。前者可展开[命名 generate-for](docs/evidence/hdl/generate/README.md)，生成可编辑的扁平图和总线导出。后者支持复位、[向量状态轨迹](docs/evidence/hdl/state-vector/README.md)和 SV 回读。实际宿主的保存与导出见[联调记录](docs/evidence/hdl/hosts.md)。
+本机有 Lean 4.8.0 时，生成预览会自动核验当前图稿、导出及可选参考。可以下载证书，用 `node scripts/hdl-prove.mjs --check FILE.proof.json` 重新证明。详见[用户电路与证明范围](docs/evidence/hdl/frontend/README.md)及[真实宿主联调](docs/evidence/hdl/hosts.md)。
+
+命令行支持[层次、条件生成和向量展开](docs/evidence/hdl/elaboration/README.md)、[参数化单时钟 SV](docs/evidence/hdl/sv-frontend/README.md)和[寄存器封装](docs/evidence/hdl/registers/README.md)。另有[公共子表达式合并](docs/evidence/hdl/cse/README.md)和[大图等价证书](docs/evidence/hdl/certificate/README.md)。
 
 ## 开发和分发
 

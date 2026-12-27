@@ -14,6 +14,12 @@ for (const suite of [
   'vector',
   'schedule-trace',
   'cones',
+  'cse',
+  'registers',
+  'certificate',
+  'frontend',
+  'elaboration',
+  'sv-frontend',
 ]) {
   const file = 'docs/evidence/hdl/' + (folders[suite] ?? suite) + '/report.json';
   const replay = execFileSync(process.execPath, ['formal/lean/' + suite + '/replay.mjs'], {
