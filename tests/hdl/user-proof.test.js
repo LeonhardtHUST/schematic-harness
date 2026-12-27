@@ -43,6 +43,7 @@ test('the workbench rejects a certificate copied from a different export or assi
     { scope: 'diagram-export' },
     { certificate: JSON.parse(fixture('hdl/frontend/edge.proof.json')) },
     { certificate: { ...original, axioms: ['sorryAx'] } },
+    { certificate: { ...original, outputs: [], complete: true } },
     { certificate: { ...original, hashes: { ...original.hashes, 'candidate.json': 'unrelated' } } },
     { certificate: { ...original, reference: reference + ' ' } },
   ]) {

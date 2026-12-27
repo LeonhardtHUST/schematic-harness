@@ -10,6 +10,7 @@ import { parseUniqueJson } from '../core/json-text.js';
 import { topologicalNodes } from '../logic/index.js';
 import { readScalarTokens, tokenizeVerilog } from './read-verilog.js';
 import { atInterface } from './interface.js';
+import { pinTable } from './pin-table.js';
 
 const run = promisify(execFile);
 const modules = [
@@ -41,7 +42,12 @@ const targets = [
   'UserCircuit.correct',
   'FrontendAudit.binding',
 ];
-const expected = targets.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
+const physicalModules = ['Encoded', 'PinLogic', 'PinProof', 'PinAudit'];
+const pinGoals = ['exactText', 'solutions', 'physical', 'json', 'wiring', 'bound', 'binding'].map(
+  (name) => 'Pins.' + name,
+);
+const expected = (names) =>
+  names.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const limit = 8 * 1024 * 1024;
 
@@ -68,31 +74,39 @@ export function candidate(source, diagram, reference) {
   return { 'candidate.json': json, 'actual.v': source, 'reference.v': reference ?? '' };
 }
 
-async function sources() {
+async function sources(list) {
   const files = {};
-  for (const name of modules) {
+  for (const name of list) {
     const file = name + '.lean';
+    const folder = physicalModules.includes(name) ? 'physical' : 'frontend';
     files[file] = await readFile(
-      new URL('../../formal/lean/frontend/' + file, import.meta.url),
+      new URL('../../formal/lean/' + folder + '/' + file, import.meta.url),
       'utf8',
     );
   }
   return files;
 }
 
-export async function compileProof(files, { lean = 'lean', signal } = {}, afterAudit) {
+export async function compileProof(files, { lean = 'lean', signal, physical } = {}, afterAudit) {
   const input = parseUniqueJson(files['candidate.json'], 1_000_000);
   if ((input.reference === null) !== (files['reference.v'] === ''))
     throw Error('Proof reference binding mismatch');
   const dir = await mkdtemp(join(tmpdir(), 'hdl-proof-'));
   try {
-    const inputs = { ...files, ...(await sources()) };
+    const list = physical === undefined ? modules : [...modules, ...physicalModules];
+    const inputs = { ...files, ...(await sources(list)) };
+    if (physical !== undefined) {
+      inputs['physical.json'] = JSON.stringify(physical);
+      if (!Array.isArray(physical) || Buffer.byteLength(inputs['physical.json']) > limit)
+        throw Error('Invalid electrical table');
+    }
     const hashes = {};
     for (const name of [
       'candidate.json',
       'actual.v',
       'reference.v',
-      ...modules.map((m) => m + '.lean'),
+      ...(physical === undefined ? [] : ['physical.json']),
+      ...list.map((m) => m + '.lean'),
     ]) {
       hashes[name] = sha(inputs[name]);
       await writeFile(join(dir, name), inputs[name], { flag: 'wx' });
@@ -123,8 +137,8 @@ export async function compileProof(files, { lean = 'lean', signal } = {}, afterA
     };
     const version = await exec(['--version']);
     if (!version.startsWith('Lean (version 4.8.0,')) throw Error('Lean 4.8.0 required');
-    for (const name of modules) {
-      const audit = name === 'Audit';
+    for (const name of list) {
+      const audit = name === 'Audit' ? targets : name === 'PinAudit' ? pinGoals : null;
       const log = await exec([
         '-s',
         '65536',
@@ -135,13 +149,14 @@ export async function compileProof(files, { lean = 'lean', signal } = {}, afterA
         ...(audit ? [] : ['-o', name + '.olean']),
         name + '.lean',
       ]);
-      if (log !== (audit ? expected : '')) throw Error('Unexpected Lean output in ' + name);
+      if (log !== (audit ? expected(audit) : '')) throw Error('Unexpected Lean output in ' + name);
     }
     if (afterAudit) await afterAudit(dir, exec);
     return {
       format: 'hdl-proof/1',
       lean: '4.8.0',
-      goals: targets,
+      goals: physical === undefined ? targets : [...targets, ...pinGoals],
+      ...(physical === undefined ? {} : { physical }),
       axioms: [],
       hashes,
       candidate: input,
@@ -156,6 +171,13 @@ export async function compileProof(files, { lean = 'lean', signal } = {}, afterA
 // Rebuild the JS graphs and all kernel proofs. The record contains no code
 // to run. A matching digest alone is insufficient for acceptance.
 export async function replayProof(proof, options) {
+  if (proof?.format === 'hdl-cones/1') {
+    const { replayCones } = await import('./proof-cones.js');
+    const result = await replayCones(proof, options);
+    if (result.status !== 'PROVED')
+      throw Error('Use hdl-prove-cones.mjs to replay individual outputs');
+    return result.certificate;
+  }
   if (proof?.format !== 'hdl-proof/1') throw Error('Expected hdl-proof/1');
   const data = candidate(proof.source, proof.candidate?.diagram, proof.reference ?? undefined);
   if (
@@ -163,7 +185,7 @@ export async function replayProof(proof, options) {
     Object.entries(data).some(([file, value]) => proof.hashes?.[file] !== sha(value))
   )
     throw Error('Proof input or binding changed');
-  const fresh = await compileProof(data, options);
+  const fresh = await compileProof(data, { ...options, physical: proof.physical });
   if (!isDeepStrictEqual(fresh, proof)) throw Error('Proof record differs from replay');
   return fresh;
 }
@@ -171,11 +193,34 @@ export async function replayProof(proof, options) {
 // Limit concurrent kernel invocations across local, embedded and paired
 // sessions. A cancelled preview releases its slot after the child exits.
 let active = 0;
-export async function proveExport(exported, reference, lean, signal) {
+export async function withProofSlot(lean, signal, action) {
   if (!lean) return { status: 'UNAVAILABLE' };
   if (active >= 2) return { status: 'UNKNOWN', reason: 'BUSY' };
   active++;
   try {
+    return await action();
+  } catch (error) {
+    return error.code === 'ENOENT'
+      ? { status: 'UNAVAILABLE' }
+      : {
+          status: 'UNKNOWN',
+          reason: signal?.aborted
+            ? 'CANCELLED'
+            : error.killed ||
+                error.timedOut ||
+                /excessive memory|maximum heartbeats|deep recursion/i.test(
+                  String(error.stdout) + error.stderr,
+                )
+              ? 'LIMIT'
+              : 'CHECK_FAILED',
+        };
+  } finally {
+    active--;
+  }
+}
+
+export async function proveExport(exported, reference, lean, signal, ir, contract) {
+  return withProofSlot(lean, signal, async () => {
     const { comparison, readback } = exported.verification;
     if (readback.status === 'FAIL' || readback.status === 'UNSUPPORTED')
       return { status: 'UNKNOWN', reason: 'READBACK_REJECTED' };
@@ -186,26 +231,13 @@ export async function proveExport(exported, reference, lean, signal) {
       atInterface(exported),
       include ? reference : undefined,
     );
-    const certificate = await compileProof(files, { lean, signal });
-    return {
-      status: 'PROVED',
-      scope: include ? 'diagram-export-reference' : 'diagram-export',
-      certificate,
-    };
-  } catch (error) {
-    return error.code === 'ENOENT'
-      ? { status: 'UNAVAILABLE' }
-      : {
-          status: 'UNKNOWN',
-          reason: signal?.aborted
-            ? 'CANCELLED'
-            : error.killed ||
-                error.timedOut ||
-                /excessive memory|maximum heartbeats/i.test(error.stderr)
-              ? 'LIMIT'
-              : 'CHECK_FAILED',
-        };
-  } finally {
-    active--;
-  }
+    const scope = include ? 'diagram-export-reference' : 'diagram-export';
+    if (contract.inputs.length > 16 || exported.logic.nodes.length >= 24) {
+      const { proveCones } = await import('./proof-cones.js');
+      return { scope, ...(await proveCones(files, { lean, signal })) };
+    }
+    const physical = pinTable(ir, contract, exported.ports);
+    const certificate = await compileProof(files, { lean, signal, physical });
+    return { status: 'PROVED', scope, certificate };
+  });
 }

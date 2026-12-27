@@ -1,8 +1,9 @@
 import { atInterface } from '../hdl/interface.js';
+import { pinTable } from '../hdl/pin-table.js';
 
 const $ = (id) => document.getElementById('hdl' + id);
 
-async function hex(text) {
+export async function hex(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -24,8 +25,11 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
   )
     throw Error('核验记录与图稿或导出不匹配，请重新生成');
   const generated = report.generated;
-  if (generated?.status !== 'PROVED') return;
+  if (!['PROVED', 'PARTIAL'].includes(generated?.status)) return;
   const cert = generated.certificate;
+  const cones = cert?.format === 'hdl-cones/1';
+  const complete = generated.status === 'PROVED';
+  const pins = JSON.stringify(pinTable(ir, contract, data.ports));
   const include = generated.scope === 'diagram-export-reference';
   if (
     (!include && generated.scope !== 'diagram-export') ||
@@ -35,12 +39,44 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
         ['FAIL', 'UNSUPPORTED'].includes(report.comparison.status))) ||
     !report.readback ||
     ['FAIL', 'UNSUPPORTED'].includes(report.readback.status) ||
-    cert?.format !== 'hdl-proof/1' ||
+    (!cones &&
+      (cert?.format !== 'hdl-proof/1' ||
+        !complete ||
+        cert.outputs !== undefined ||
+        cert.complete !== undefined)) ||
     cert.lean !== '4.8.0' ||
     !Array.isArray(cert.axioms) ||
     cert.axioms.length !== 0 ||
     !Array.isArray(cert.goals) ||
-    !cert.goals.includes('UserCircuit.correct') ||
+    !cert.goals.includes(cones ? 'ConeCircuit.correct' : 'UserCircuit.correct') ||
+    (cones &&
+      (cert.complete !== complete ||
+        complete !== cert.goals.includes('ConeCircuit.complete') ||
+        !Array.isArray(cert.outputs) ||
+        cert.hashes?.['cones.json'] !==
+          (await hex(
+            JSON.stringify(
+              cert.outputs
+                .filter((p) => p.status === 'PROVED')
+                .map(({ name, support }) => ({ name, support })),
+            ),
+          )) ||
+        cert.outputs.length !== contract.outputs.length ||
+        new Set(cert.outputs.map((p) => p.name)).size !== contract.outputs.length ||
+        cert.outputs.some(
+          (p) =>
+            !contract.outputs.some((id) => data.ports[id].name === p.name) ||
+            !['PROVED', 'UNKNOWN'].includes(p.status),
+        ) ||
+        !cert.outputs.some((p) => p.status === 'PROVED') ||
+        complete !== cert.outputs.every((p) => p.status === 'PROVED'))) ||
+    ((cert.physical !== undefined ||
+      cert.goals.includes('Pins.bound') ||
+      cert.hashes?.['physical.json'] !== undefined) &&
+      (cones ||
+        !cert.goals.includes('Pins.bound') ||
+        JSON.stringify(cert.physical) !== pins ||
+        cert.hashes?.['physical.json'] !== (await hex(pins)))) ||
     cert.source !== data.source ||
     cert.hashes?.['actual.v'] !== binding.sourceSha256 ||
     cert.reference !== (include ? reference : null) ||
@@ -79,17 +115,27 @@ export function clearVerification() {
 
 export function showProof(result, download) {
   const label = $('ProofStatus');
-  if (result?.status !== 'PROVED') {
+  if (!['PROVED', 'PARTIAL'].includes(result?.status)) {
     label.textContent =
       result?.status === 'UNAVAILABLE'
         ? '本机未启用 Lean 证明'
         : '本次 Lean 核验未完成' + (result?.reason ? '，' + result.reason : '');
+    for (const item of result?.outputs ?? result?.certificate?.outputs ?? [])
+      if (item.status === 'UNKNOWN') line(item.name + ' 未完成，' + item.reason);
     return;
   }
-  label.textContent =
-    result.scope === 'diagram-export-reference'
+  const partial = result.status === 'PARTIAL';
+  label.textContent = partial
+    ? 'Lean 仅证明部分输出，整图等价尚未确定'
+    : result.scope === 'diagram-export-reference'
       ? 'Lean 已证明图稿、导出和参考等价'
       : 'Lean 已证明图稿与导出等价，未证明参考';
+  if (result.certificate.physical) label.textContent += '，已核对端子表与 JSON 原文';
+  if (result.certificate.outputs) {
+    label.textContent += '（按逻辑锥核验，未核对物理端子）';
+    for (const item of result.certificate.outputs)
+      if (item.status !== 'PROVED') line(item.name + ' 未完成，' + item.reason);
+  }
   $('ProofDownload').hidden = false;
   $('ProofDownload').onclick = () =>
     download('.proof.json', JSON.stringify(result.certificate) + '\n');

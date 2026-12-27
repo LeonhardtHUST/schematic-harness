@@ -23,6 +23,7 @@ const files = new Map([
     'workbench/verilog',
     'workbench/verification',
     'hdl/interface',
+    'hdl/pin-table',
     'core/json-text',
     'editor/model',
     'logic-devices/sn74hc',
@@ -239,6 +240,8 @@ export function createService({
             reference,
             lean,
             abort.signal,
+            saved ? saved.project.ir : input.ir,
+            contract,
           );
           if (res.destroyed) return;
         }

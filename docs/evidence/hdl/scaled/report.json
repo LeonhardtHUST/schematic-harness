@@ -1,0 +1,135 @@
+{
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "Scaled.expandEq",
+    "Scaled.scheduling",
+    "Scaled.localCorrect",
+    "Scaled.observations",
+    "Scaled.verified",
+    "Scaled.full",
+    "ConeInputs.base",
+    "ConeCircuit.evidence",
+    "ConeCircuit.correct",
+    "ConeAudit.binding",
+    "ConeCircuit.complete"
+  ],
+  "axioms": [],
+  "modules": {
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "ConeIndex.lean": "2e44a81f456f4a0c9bd7e7879db477f8070e5d1de0d3e592a4359bd51d41cbd2",
+    "ConeTheory.lean": "5ab1ded448338b007f828e50513cd9fc36bb1c20028965be9486c72ba67c183c",
+    "ConeInputs.lean": "7b15bacba6a530e7b77fdc658d7a87fe95bc291e0391542e26981fbe90515629",
+    "ConeCircuit.lean": "d2b7f85e4591f142b5a9762c3bbde91a6e848f0cc51fe14d0eafd6d278d0530a",
+    "ConeAudit.lean": "216359910c53b65b07dbfaeada5efaf02c6d9199601821ede14d2ef81bc5b3c8",
+    "ConeFull.lean": "8dfd5ffb7f6a177fb6996e48432f162af0eb1592c48976ef73f24775b374f3b3"
+  },
+  "cases": [
+    {
+      "file": "cascade.v",
+      "complete": true,
+      "inputs": 128,
+      "gates": 254,
+      "proved": 3,
+      "skipped": [],
+      "hashes": {
+        "actual.v": "f00562486f3f406639f9bf7075097dd330f85d27e0f028f12d4163d026fd74ce",
+        "reference.v": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "candidate.json": "e5062a64d6f4fa6a43c2edc95b486b1871d45107307cfdf2a6ff3962a17e7bd0",
+        "cones.json": "900daaeda4ef9676d0169f4953110647f7cc4890044b8daaade044feabc655b8"
+      }
+    },
+    {
+      "file": "neighbors.v",
+      "reference": "swapped.v",
+      "complete": true,
+      "inputs": 24,
+      "gates": 47,
+      "proved": 25,
+      "skipped": [],
+      "hashes": {
+        "actual.v": "3d2a3be546a56e03e2250f76a762679584623b42ab518290f41b061cd8d50f1f",
+        "reference.v": "f8e06162532e6a130e5c8b2f26efee30198df3bf8118a1b1212a0d404e47b20e",
+        "candidate.json": "99d4ff81dc9b53fdd12c6b102a22d4dad67eb9c3f4cbe5c3975195dbc984a035",
+        "cones.json": "442ba9100245d57e8ca6a166e06e12f7b07891318a64dc2b097c486d344b577c"
+      }
+    },
+    {
+      "file": "neighbors.v",
+      "reference": "reverse.v",
+      "complete": false,
+      "inputs": 24,
+      "gates": 47,
+      "proved": 24,
+      "skipped": [
+        {
+          "name": "Z",
+          "support": [
+            "X0",
+            "X1",
+            "X10",
+            "X11",
+            "X12",
+            "X13",
+            "X14",
+            "X15",
+            "X16",
+            "X17",
+            "X18",
+            "X19",
+            "X2",
+            "X20",
+            "X21",
+            "X22",
+            "X23",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7",
+            "X8",
+            "X9"
+          ],
+          "reason": "SUPPORT_LIMIT"
+        }
+      ],
+      "hashes": {
+        "actual.v": "3d2a3be546a56e03e2250f76a762679584623b42ab518290f41b061cd8d50f1f",
+        "reference.v": "104defec1a252ea871c80296137daa593aa44701b8f786a78ab520d8b14afce2",
+        "candidate.json": "2af67ce948e8414ceec01977b0019573fa7d97565e91104364d0a22308a50d75",
+        "cones.json": "93404afd9889c4d8805055a4a62311beea7433caa219fd2b6a5f8051f934d0e5"
+      }
+    },
+    {
+      "file": "neighbors.v",
+      "reference": "reverse.v",
+      "selected": ["Y11"],
+      "complete": false,
+      "inputs": 24,
+      "gates": 47,
+      "proved": 1,
+      "skipped": [],
+      "hashes": {
+        "actual.v": "3d2a3be546a56e03e2250f76a762679584623b42ab518290f41b061cd8d50f1f",
+        "reference.v": "104defec1a252ea871c80296137daa593aa44701b8f786a78ab520d8b14afce2",
+        "candidate.json": "2af67ce948e8414ceec01977b0019573fa7d97565e91104364d0a22308a50d75",
+        "cones.json": "0acb5761ae303b6375856589e0c73004ae1e4e8c8911e66ce542a1f2a4e63a05"
+      }
+    }
+  ],
+  "rejected": [
+    "stale bytes",
+    "missing input in support",
+    "incomplete coverage",
+    "wrong gate with colliding names"
+  ]
+}
