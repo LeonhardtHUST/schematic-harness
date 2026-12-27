@@ -1,0 +1,87 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "HDL.accepted",
+    "HDL.deterministic",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.sameCorrect",
+    "SV.traces",
+    "Composition.shared",
+    "Composition.isolated",
+    "Composition.changeView",
+    "Composition.composeEq",
+    "Composition.solutions",
+    "Composition.sampled",
+    "Composition.simultaneous",
+    "Composition.traces",
+    "Composition.verified",
+    "CompositionProof.evidence",
+    "CompositionProof.correct",
+    "CompositionAudit.binding",
+    "Composition.seedKeys",
+    "Composition.emitStep",
+    "Composition.emits",
+    "EmissionProof.evidence",
+    "EmissionProof.correct",
+    "EmissionAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "top",
+      "overrides": [],
+      "parameters": {
+        "W": 1
+      },
+      "paths": ["top.c", "top.a", "top.b"],
+      "tokens": 250,
+      "registers": 3,
+      "gates": 12,
+      "clock": {
+        "edge": "negedge",
+        "name": "clk"
+      },
+      "reset": {
+        "name": "rst",
+        "active": 1,
+        "kind": "async"
+      },
+      "hashes": {
+        "source.sv": "ab25de82724e42979530929ec9b56f595f31564b83075d1ed4f8a25e33e155d9",
+        "hints.json": "b8e1c63dfe91a2d594607e4dffbf451baf81a05a6c4a2f05e84e82ea95ba2e4a",
+        "parameters.json": "2675557bc401dbf72ce39957185d48b12c03b0e90bc9bc5df8d65cb483c6a6c3",
+        "instances.json": "f1d9ad350d5b28479e47b19dc84c4f4253391108107fd2b4578fb0d410e9f248",
+        "sequential.json": "090b3c4653bab3bb8bac0c43a07da0b1ed110d182fabc31c8af818466ee1f6d1",
+        "emitted.sv": "f932ec2e560b1ca9c44eab8bcd3a7a8f5d9b5db7e868bae7bf367af7c17d6d43"
+      }
+    }
+  ],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+    "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+    "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+    "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+    "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+    "CompositionProof.lean": "4f2e8004e0cb5c12ab37302810ae1aa02dc408e2c7a38306f4a22f52948e8565",
+    "CompositionAudit.lean": "8ab57751f838511bf454104274f1cca718719efae083b08b895abf95735b394d",
+    "EmissionProof.lean": "e202aade8a9ce2f569baf0c470d3d8f17046b465996f8608092c0c92c496c459",
+    "EmissionAudit.lean": "8db01026fb6780e7b98c5b5a6e2d8e4e05dee64abb3b76e4b3f91340820c23e6",
+    "ControlFault.lean": "e661bbd5da47e87dcaea0f179a8429581d7fb8eae7a96d6a5e407cd56df5606e",
+    "CrossedD.lean": "19c2a5f832cb75a30afffabcd4a15d4eac2ab7ce29cd2a7e4caaa5c561608263"
+  }
+}
