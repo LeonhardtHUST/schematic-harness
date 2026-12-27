@@ -7,7 +7,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium } from 'playwright-core';
+import { chromium, _electron } from 'playwright-core';
 import { createService } from '../apps/server/index.js';
 import { compareLogic } from '../packages/equivalence/index.js';
 import { readVerilog } from '../packages/hdl/read-verilog.js';
@@ -19,9 +19,10 @@ const stock = 'dc0dcc6137604942661d53d03fc82a085825b54fc7d36f0e3f267e0fecb4bf8c'
 const kernelHash = 'c7979774090569db8af87d499087808142e355f64c26920c2707a9cb93ecd741';
 const archive = process.argv[2];
 const dest = process.argv[3];
+const desktop = process.argv[4] === '--desktop';
 const executablePath = process.env.SCHEMATIC_EDITOR_BROWSER;
 assert.ok(
-  archive && dest && executablePath,
+  archive && dest && (desktop || executablePath),
   'Provide Chromium, SiYuan 3.9.0 Linux archive and new evidence directory',
 );
 assert.equal(process.platform, 'linux');
@@ -35,13 +36,15 @@ const root = mkdtempSync(join(tmpdir(), 'siyuan-hdl-'));
 const workspace = join(root, 'workspace');
 const env = { PATH: '/usr/bin:/bin', HOME: root, TMPDIR: root, LANG: 'C.UTF-8' };
 const bundle = 'plugins/siyuan/dist/package.zip';
-const sourceFile = 'docs/evidence/hdl/examples/mixed.v';
+const sourceFile = desktop
+  ? 'docs/evidence/hdl/nested/tower.sv'
+  : 'docs/evidence/hdl/examples/mixed.v';
 const dynamic = process.env.SCHEMATIC_TEST_PROOF === '1';
 const fixture = readFileSync(sourceFile, 'utf8');
 const original = dynamic ? fixture.replace('module mixed(', 'module note_mixed(') : fixture;
 const archiveStatus = dynamic ? 'UNMATCHED' : 'MATCHED';
 const { server, pairing } = createService();
-let kernel, browser, page;
+let kernel, browser, page, app;
 const report = { archive: stock, kernel: kernelHash, source: digest(original), exports: [] };
 const checks = [];
 
@@ -49,10 +52,19 @@ function stage() {
   const tar = join(root, 'linux.tar.gz');
   copyFileSync(archive, tar);
   assert.equal(digest(readFileSync(tar)), stock);
-  execFileSync('tar', ['xzf', tar, '--strip-components=1', 'siyuan-3.9.0-linux/resources'], {
-    cwd: root,
-    env,
-  });
+  execFileSync(
+    'tar',
+    [
+      'xzf',
+      tar,
+      '--strip-components=1',
+      desktop ? 'siyuan-3.9.0-linux' : 'siyuan-3.9.0-linux/resources',
+    ],
+    {
+      cwd: root,
+      env,
+    },
+  );
   const binary = join(root, 'resources/kernel/SiYuan-Kernel');
   assert.equal(digest(readFileSync(binary)), kernelHash);
   const assets = join(workspace, 'data/plugins', plugin);
@@ -70,6 +82,7 @@ function stage() {
     writeFileSync(join(assets, name), execFileSync('unzip', ['-p', bundle, name], { env }));
   report.plugin = digest(readFileSync('plugins/siyuan/plugin.cjs'));
   assert.equal(digest(readFileSync(join(assets, 'index.js'))), report.plugin);
+  if (desktop) return;
   kernel = spawn(
     binary,
     [
@@ -93,7 +106,7 @@ function stage() {
 }
 async function wait(check) {
   for (let i = 0; i < 120; i++) {
-    assert.equal(kernel.exitCode, null, 'SiYuan stopped unexpectedly');
+    assert.equal((app?.process() ?? kernel).exitCode, null, 'SiYuan stopped unexpectedly');
     const result = await check();
     if (result) return result;
     await delay(200);
@@ -142,7 +155,8 @@ async function createNote() {
   assert.match(report.document, /^\d{14}-[a-z0-9]{7}$/);
 }
 async function loadNote() {
-  await page.goto(origin + '/?id=' + report.document, { waitUntil: 'domcontentloaded' });
+  const base = desktop ? 'https://127.0.0.1:38175/stage/build/app/' : origin + '/';
+  await page.goto(base + '?id=' + report.document, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
     (name) => window.siyuan?.ws?.app?.plugins?.some((p) => p.name === name),
     plugin,
@@ -290,6 +304,7 @@ async function exercise() {
   await page.keyboard.type(' /schematic', { delay: 85 });
   await page.getByText('插入原理图', { exact: true }).last().click();
   const frame = await pair();
+  if (desktop) return desktopExercise(frame);
   await frame.locator('#hdlRead').click();
   await frame
     .locator('#hdlVFile')
@@ -427,13 +442,48 @@ try {
   server.listen(47831, '127.0.0.1');
   await once(server, 'listening');
   stage();
-  browser = await chromium.launch({
-    executablePath,
-    env,
-    args: ['--disable-background-networking', '--disable-gpu'],
-  });
-  report.browser = browser.version();
-  page = await browser.newPage({ viewport: { width: 1560, height: 1024 }, locale: 'en-US' });
+  if (desktop) {
+    mkdirSync(join(root, '.config/siyuan'), { recursive: true });
+    writeFileSync(join(root, '.config/siyuan/workspace.json'), JSON.stringify([workspace]));
+    app = await _electron.launch({
+      executablePath: join(root, 'siyuan'),
+      cwd: root,
+      env: { ...env, DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY },
+      args: [
+        '--no-sandbox',
+        '--disable-gpu',
+        '--workspace',
+        workspace,
+        '--port',
+        '38175',
+        '--lang',
+        'en',
+      ],
+    });
+    report.desktop = await app.evaluate(({ app }) => ({
+      version: app.getVersion(),
+      packaged: app.isPackaged,
+      electron: process.versions.electron,
+    }));
+    assert.ok(report.desktop.packaged);
+    page = await wait(() =>
+      app.windows().find((w) => w.url().startsWith('https://127.0.0.1:38175/stage/build/app/')),
+    );
+    await page.waitForFunction(() => window.siyuan?.config?.system?.kernelVersion === '3.9.0');
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().includes('/stage/build/app/'))
+        .setSize(1600, 1000),
+    );
+  } else {
+    browser = await chromium.launch({
+      executablePath,
+      env,
+      args: ['--disable-background-networking', '--disable-gpu'],
+    });
+    report.browser = browser.version();
+    page = await browser.newPage({ viewport: { width: 1560, height: 1024 }, locale: 'en-US' });
+  }
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => console.warn(e.message.slice(0, 128)));
   await exercise();
@@ -441,6 +491,12 @@ try {
   if (page) await page.screenshot({ path: join(dest, 'error.png') }).catch(() => {});
   throw error;
 } finally {
+  if (app) {
+    const child = app.process();
+    await api('system/exit', { force: true }).catch(() => {});
+    await Promise.race([app.close().catch(() => {}), delay(4000)]);
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  }
   if (browser) await browser.close();
   if (kernel && kernel.exitCode === null && kernel.signalCode === null) {
     const stopped = once(kernel, 'exit');
@@ -454,4 +510,179 @@ try {
     server.close();
   }
   rmSync(root, { force: true, recursive: true });
+}
+
+async function desktopExercise(frame) {
+  const input = async (f) => {
+    await f.locator('#designOpen').click();
+    await f.locator('#designKind').selectOption('composition');
+    await f.locator('#designTop').fill('tower');
+    await f.locator('#designParams').fill('W=2');
+    await f.locator('#designText').fill(fixture);
+  };
+  await input(frame);
+  await frame.locator('#designApply').click();
+  await frame.locator('#designIR:visible').waitFor();
+  assert.equal(await frame.locator('#canvas [data-part]').count(), 6);
+  await frame.locator('#designClose').click();
+  await frame.locator('#save').click();
+  await frame.getByText('已保存至笔记', { exact: true }).waitFor();
+  report.block = await wait(
+    async () =>
+      (
+        await api('query/sql', {
+          stmt:
+            "SELECT id FROM blocks WHERE root_id='" +
+            report.document +
+            "' AND type='p' AND ial LIKE '%custom-schematic-image%'",
+        })
+      )[0]?.id,
+  );
+  const asset = async () => {
+    const row = await api('attr/getBlockAttrs', { id: report.block });
+    const file = row['custom-data-assets'];
+    assert.match(file, /^assets\/schematic-harness\/[a-f0-9-]{36}\.schematic\.json$/);
+    const project = await page.request.get(origin + '/' + file, { maxRedirects: 0 });
+    const drawing = await page.request.get(origin + '/' + file.replace('.schematic.json', '.svg'), {
+      maxRedirects: 0,
+    });
+    const data = await project.json();
+    assert.equal(data.ir.components.length, 6);
+    assert.equal(data.ir.components.filter((c) => c.value === 'SN74HC74N').length, 4);
+    assert.match(await drawing.text(), /SN74HC74N/);
+    return {
+      file,
+      project: digest(await project.body()),
+      svg: digest(await drawing.body()),
+      ir: digest(JSON.stringify(data.ir)),
+      previous: data.previous,
+      rotation: data.layout.parts[0].rotation,
+    };
+  };
+  const first = await asset();
+  console.log('Saved nested project');
+  await loadNote();
+  const image = page
+    .locator('[data-node-id="' + report.block + '"] img[src*="schematic-harness"]:visible')
+    .last();
+  await image.waitFor();
+  await page.screenshot({ path: join(dest, 'insert.png') });
+  await image.click({ button: 'right' });
+  await page.getByText('Plugin', { exact: true }).last().hover();
+  await page.getByText('编辑原理图', { exact: true }).last().click();
+  const reopened = await pair();
+  await reopened.locator('[data-label="ref"][data-index="0"]').click();
+  await reopened.getByRole('button', { name: '旋转 R', exact: true }).click();
+  await reopened.locator('#save').click();
+  await reopened.getByText('已保存至笔记', { exact: true }).waitFor();
+  const second = await asset();
+  assert.equal(second.previous, first.file);
+  assert.equal(second.ir, first.ir);
+  assert.equal(second.rotation, (first.rotation + 90) % 360);
+  assert.notEqual(second.svg, first.svg);
+  report.assets = [first, second];
+  await page.screenshot({ path: join(dest, 'reopened.png') });
+  console.log('Reopened and saved new version');
+  await input(reopened);
+  const [proofResponse] = await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/api/design') &&
+        r.request().method() === 'POST' &&
+        r.request().postDataJSON().asset,
+      { timeout: 600000 },
+    ),
+    reopened.locator('#designVerify').click(),
+  ]);
+  await reopened.locator('#designApply:enabled').waitFor({ timeout: 600000 });
+  const status = await reopened.locator('#designStatus').textContent();
+  if (process.env.SCHEMATIC_LEAN === '') {
+    assert.match(status, /未启用/);
+    console.log('Preview OK');
+    return;
+  }
+  assert.match(status, /PROVED/);
+  await page.screenshot({ path: join(dest, 'verified.png') });
+  const destFile = join(root, 'tower.design.json');
+  await app.evaluate(({ session }, file) => {
+    session.defaultSession.once('will-download', (_event, item) => {
+      item.setSavePath(file);
+      item.once('done', (_event, state) => (globalThis.hdlDownloadState = state));
+    });
+  }, destFile);
+  await reopened.locator('#designDownload').click();
+  assert.equal(await wait(() => app.evaluate(() => globalThis.hdlDownloadState)), 'completed');
+  const cert = JSON.parse(readFileSync(destFile, 'utf8'));
+  const response = await proofResponse.json();
+  assert.deepEqual(response.data.certificate, cert);
+  assert.deepEqual(
+    response.data.instances.map((i) => i.path),
+    cert.proofs[0].record.paths,
+  );
+  assert.deepEqual(
+    cert.proofs.map((p) => p.suite),
+    ['nested', 'sequential-diagram', 'temporal-json'],
+  );
+  assert.equal(cert.binding.hashes['diagram.json'], first.ir);
+  assert.equal(
+    'assets/schematic-harness/' + cert.binding.document.asset + '.schematic.json',
+    second.file,
+  );
+  assert.equal(cert.binding.hashes['source.sv'], report.source);
+  writeFileSync(join(dest, 'tower.design.json'), JSON.stringify(cert, null, 2) + '\n');
+  await reopened.locator('#designParams').fill('W=1');
+  assert.ok(await reopened.locator('#designDownload').isHidden());
+  report.invalidated = true;
+  // Deliver the earlier proof only after switching the actual note back to its prior asset.
+  await reopened.locator('#designParams').fill('W=2');
+  const { promise: pending, resolve: arrived } = Promise.withResolvers();
+  const { promise: ready, resolve: release } = Promise.withResolvers();
+  const { promise: complete, resolve: done } = Promise.withResolvers();
+  await page.route(
+    '**/api/design',
+    async (route) => {
+      arrived(route.request().postDataJSON().asset);
+      await ready;
+      try {
+        await route.fulfill({ json: response });
+      } catch (error) {
+        if (!route.request().failure()) throw error;
+      } finally {
+        done();
+      }
+    },
+    { times: 1 },
+  );
+  await reopened.locator('#designVerify').click();
+  assert.equal(
+    await Promise.race([pending, delay(5000, null, { ref: false })]),
+    cert.binding.document.asset,
+  );
+  // Electron handles window.confirm outside Playwright's page dialog events.
+  // Acknowledge this one expected prompt in the disposable note.
+  await page.evaluate(() => {
+    const confirm = window.confirm;
+    window.confirm = (message) => {
+      window.confirm = confirm;
+      window.historyQuestion = message;
+      return message === '切换版本将放弃未保存的修改，继续？';
+    };
+  });
+  await page.getByText('打开上一版本', { exact: true }).last().click();
+  await page.getByText('正在查看历史，保存将生成新版本', { exact: true }).last().waitFor();
+  assert.equal(
+    await page.evaluate(() => window.historyQuestion),
+    '切换版本将放弃未保存的修改，继续？',
+  );
+  await reopened.locator('#designApply:enabled').waitFor({ state: 'attached' });
+  release();
+  await complete;
+  await delay(300);
+  assert.ok(await reopened.locator('#designDownload').evaluate((el) => el.hidden));
+  assert.doesNotMatch(await reopened.locator('#designStatus').textContent(), /PROVED/);
+  assert.equal((await asset()).file, second.file);
+  report.history = { viewed: first.file, current: second.file, lateCertificateHidden: true };
+  report.audits = cert.proofs.map((p) => [p.suite, p.goals.length]);
+  writeFileSync(join(dest, 'result.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log('Verified', report.audits);
 }

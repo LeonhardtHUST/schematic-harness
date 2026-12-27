@@ -1,0 +1,4 @@
+- insert:
+    - id: schematic-harness-dsh-verification
+      name: schematic-harness-dsh-verification
+      config: {}

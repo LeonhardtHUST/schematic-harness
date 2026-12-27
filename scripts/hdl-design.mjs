@@ -10,13 +10,14 @@ try {
   if (!stat.isFile() || stat.size > 32 * 1024 * 1024)
     throw Error('Expected a regular file up to 32 MiB');
   const raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(path));
-  const { scope, spec, proofs, binding } = await replayDesign(
+  const { format, scope, spec, proofs, binding } = await replayDesign(
     parseUniqueJson(raw, 1_000_000),
     process.env.SCHEMATIC_LEAN || 'lean',
   );
   console.log(
     JSON.stringify({
       status: 'PROVED',
+      format,
       scope,
       top: spec.top,
       params: spec.params,

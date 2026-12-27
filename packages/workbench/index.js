@@ -167,7 +167,10 @@ const design = bindDesign({
     const doc =
       !embedded && record.id && !dirty ? { id: record.id, revision: record.revision } : null;
     if (doc && stream?.readyState !== EventSource.OPEN) throw Error('修订通知尚未连接，请稍后重试');
-    return { diagram: project.ir, doc };
+    return {
+      diagram: project.ir,
+      doc: embedded && record.asset && !dirty ? { asset: record.asset } : doc,
+    };
   },
 });
 function invalidateProofs() {

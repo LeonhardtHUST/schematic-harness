@@ -10,7 +10,7 @@ import { createExecutionRuntime } from '../../packages/protocol/execution.js';
 import { protocol } from '../../packages/client/index.js';
 import { parseUniqueJson } from '../../packages/core/json-text.js';
 import { proveExport } from '../../packages/hdl/proof.js';
-import { prepareDesign, proveDesign } from '../../packages/hdl/design.js';
+import { isDesignAsset, prepareDesign, proveDesign } from '../../packages/hdl/design.js';
 
 const token = () => randomBytes(24).toString('base64url');
 const files = new Map([
@@ -208,17 +208,22 @@ export function createService({
           (design && (!document || design[1] === document)))
       ) {
         const input = await body(req);
-        const allowed = design ? ['spec', 'revision'] : ['spec', 'map', 'ir'];
+        const allowed = design ? ['spec', 'revision'] : ['spec', 'map', 'ir', 'asset'];
         if (
           !input?.spec ||
           Object.keys(input).some((key) => !allowed.includes(key)) ||
           (design && !Number.isSafeInteger(input.revision)) ||
+          ('asset' in input && (!session.embedded || !input.ir || !isDesignAsset(input.asset))) ||
           (!design && (typeof input.map !== 'boolean' || (input.map && 'ir' in input)))
         )
           throw problem('INVALID_REQUEST');
         const saved = design && store.get(workspace, design[1]);
         if (saved && saved.revision !== input.revision) throw problem('REVISION_CONFLICT', 409);
-        const bound = saved ? { id: saved.id, revision: saved.revision } : null;
+        const bound = saved
+          ? { id: saved.id, revision: saved.revision }
+          : input.asset
+            ? { asset: input.asset }
+            : null;
         const abort = new AbortController();
         res.on('close', () => abort.abort());
         let data;

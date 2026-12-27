@@ -84,6 +84,15 @@ test('paired design verification enforces stored revision and detects rewiring w
   await note.pair(pairing, 'siyuan');
   const unavailable = { status: 'UNAVAILABLE' };
   assert.deepEqual(await note.verifyDesign(pipeline, diagram), unavailable);
+  const view = { asset: crypto.randomUUID() };
+  assert.deepEqual(await note.verifyDesign(pipeline, diagram, view), unavailable);
+  await assert.rejects(note.verifyDesign(pipeline, diagram, { asset: 'invalid' }), {
+    code: 'INVALID_REQUEST',
+  });
+  await assert.rejects(client.verifyDesign(pipeline, diagram, view), { code: 'INVALID_REQUEST' });
+  await assert.rejects(note.call('design', { spec: pipeline, map: true, ...view }), {
+    code: 'INVALID_REQUEST',
+  });
   await assert.rejects(note.verifyDesign(pipeline, undefined), { code: 'INVALID_DESIGN' });
   const saved = await client.save({ title: 'pipe', project: { ir: diagram } });
   const id = saved.id;
@@ -151,15 +160,33 @@ for (const spec of cases)
       }
       let cert = await complete();
       const target = await download('#designIR');
-      const { diagram } = prepareDesign(spec).preview;
-      await checkDesignBinding(cert, cert.spec, diagram, null, target);
+      const { diagram, instances } = prepareDesign(spec).preview;
+      await checkDesignBinding(cert, cert.spec, diagram, null, target, instances);
       assert.deepEqual(cert.spec, spec);
+      assert.equal(cert.format, 'hdl-design/2');
+      assert.equal(
+        cert.proofs.at(-1).suite,
+        spec.kind === 'hierarchy' ? 'elaboration-json' : 'temporal-json',
+      );
+      const missing = structuredClone(cert);
+      missing.proofs.pop();
+      await assert.rejects(
+        checkDesignBinding(missing, spec, diagram, null, target, instances),
+        /证明/,
+      );
       assert.equal(cert.scope, spec.kind === 'hierarchy' ? 'source-ir' : 'source-ir-pins');
       await assert.rejects(
-        checkDesignBinding(cert, { ...cert.spec, top: 'bad' }, diagram, null, target),
+        checkDesignBinding(cert, { ...cert.spec, top: 'bad' }, diagram, null, target, instances),
       );
       await assert.rejects(
-        checkDesignBinding(cert, cert.spec, diagram, null, { ...target, extra: 'changed' }),
+        checkDesignBinding(
+          cert,
+          cert.spec,
+          diagram,
+          null,
+          { ...target, extra: 'changed' },
+          instances,
+        ),
       );
       await assert.rejects(
         replayDesign({ ...cert, spec: { ...cert.spec, source: spec.source + ' ' } }),
@@ -182,9 +209,17 @@ for (const spec of cases)
           saved.project.ir,
           { id: row.id, revision: 1 },
           target,
+          instances,
         );
         await assert.rejects(
-          checkDesignBinding(cert, cert.spec, diagram, { id: row.id, revision: 2 }, target),
+          checkDesignBinding(
+            cert,
+            cert.spec,
+            diagram,
+            { id: row.id, revision: 2 },
+            target,
+            instances,
+          ),
         );
         const bad = structuredClone(cert);
         bad.binding.document.revision++;
@@ -209,10 +244,18 @@ test('downloaded proofs must bind a present IR digest and the selected parameter
   for (const { kind } of cases) {
     const cert = JSON.parse(fixture('design/' + kind + '.design.json'));
     const { spec, diagram, binding } = cert;
-    const check = () => checkDesignBinding(cert, spec, diagram, binding.document);
-    await check();
     const { preview } = prepareDesign(spec, diagram);
-    await checkDesignBinding(cert, spec, diagram, binding.document, preview.target);
+    const check = () =>
+      checkDesignBinding(cert, spec, diagram, binding.document, undefined, preview.instances);
+    await check();
+    await checkDesignBinding(
+      cert,
+      spec,
+      diagram,
+      binding.document,
+      preview.target,
+      preview.instances,
+    );
     const param = spec.params[0].split('=')[0];
     const { parameters } = cert.proofs[0].record;
     parameters[param]++;

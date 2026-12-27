@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { once } from 'node:events';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createService } from '../../apps/server/index.js';
+import { createClient } from '../../packages/client/index.js';
+import { apply } from '../../plugins/dsh-design/index.js';
+import { prepareDesign } from '../../packages/hdl/design.js';
+import { checkDesignBinding } from '../../packages/workbench/design.js';
+
+const read = (file) =>
+  readFileSync(new URL('../../docs/evidence/hdl/' + file, import.meta.url), 'utf8');
+const json = (file) => JSON.parse(read(file + '.json'));
+const spec = {
+  kind: 'composition',
+  top: 'tower',
+  source: read('nested/tower.sv'),
+  params: ['W=2'],
+  mode: 'packages',
+};
+
+test('DSH Desktop panel captures the exact nested source, instance paths, physical pins and temporal decoder', async () => {
+  const cert = json('dsh-desktop/tower.design');
+  const desktop = json('dsh-desktop/desktop');
+  assert.equal(desktop.development, true);
+  assert.equal(desktop.isolated, true);
+  assert.equal(desktop.clearedOnChange, true);
+  assert.equal(desktop.rejectedStaleRevision, true);
+  assert.equal(desktop.rejectedWrongProject, true);
+  const { preview, files } = prepareDesign(spec);
+  const doc = cert.binding.document;
+  assert.equal(doc.revision, 1);
+  assert.equal(cert.format, 'hdl-design/2');
+  assert.deepEqual(cert.spec, spec);
+  await checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, preview.instances);
+  const sha = (text) => createHash('sha256').update(text).digest('hex');
+  assert.deepEqual(
+    cert.binding.hashes,
+    Object.fromEntries(Object.entries(files).map(([name, text]) => [name, sha(text)])),
+  );
+  assert.deepEqual(
+    cert.proofs[0].record.paths,
+    JSON.parse(files['instances.json']).map((instance) => instance.path),
+  );
+  assert.deepEqual(
+    cert.proofs.map((p) => p.suite),
+    ['nested', 'sequential-diagram', 'temporal-json'],
+  );
+  assert.deepEqual(
+    cert.proofs.map((p) => p.goals.length),
+    desktop.targets,
+  );
+  for (const p of cert.proofs) {
+    const report = json(p.suite + '/report');
+    assert.deepEqual(p.modules, report.hashes);
+    const goals =
+      p.suite === 'nested'
+        ? report.goals.slice(0, report.goals.indexOf('NestedAudit.binding') + 1)
+        : report.goals;
+    assert.deepEqual(p.goals, goals);
+    assert.deepEqual(p.axioms, []);
+  }
+});
+
+test('a DSH panel result is invalid after a source, specialization, revision, or decoder change', async () => {
+  const cert = json('dsh-desktop/tower.design');
+  const doc = cert.binding.document;
+  const { preview } = prepareDesign(spec);
+  const crossed = structuredClone(preview.instances);
+  crossed[4].connections.d = 'mid';
+  await assert.rejects(
+    checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, crossed),
+    /不匹配/,
+  );
+  for (const [copy, opts, row] of [
+    [cert, { ...spec, source: spec.source + '\n' }, doc],
+    [cert, { ...spec, params: ['W=3'] }, doc],
+    [cert, spec, { ...doc, revision: 2 }],
+    [{ ...cert, proofs: cert.proofs.slice(0, -1) }, spec, doc],
+  ])
+    await assert.rejects(
+      checkDesignBinding(copy, opts, preview.diagram, row, preview.target, preview.instances),
+      /不匹配/,
+    );
+});
+
+test('the DSH command only verifies the paired session and saved revision', async (t) => {
+  const { server, pairing } = createService({ lean: false });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const port = String(server.address().port);
+  const web = createClient('http://127.0.0.1:' + port);
+  await web.pair(pairing);
+  const { diagram } = await web.mapDesign(spec);
+  const project = { ir: diagram };
+  const { id, revision } = await web.save({ title: 'tower', project });
+  const { code } = await web.call('invite', { id });
+  const other = await web.save({
+    title: 'tower-1',
+    project: { ir: (await web.mapDesign({ ...spec, params: ['W=1'] })).diagram },
+  });
+  const sibling = await web.call('invite', { id: other.id });
+  const config = {
+    SCHEMATIC_FIXTURE_PORT: port,
+    SCHEMATIC_FIXTURE_INVITE: JSON.stringify([code, sibling.code]),
+  };
+  for (const [key, value] of Object.entries(config)) {
+    const old = process.env[key];
+    t.after(() => {
+      if (old === undefined) delete process.env[key];
+      else process.env[key] = old;
+    });
+    process.env[key] = value;
+  }
+  let registration;
+  apply({
+    effect: (fn) => fn(),
+    commands: {
+      register: (entry) => {
+        registration = entry;
+      },
+    },
+  });
+  assert.equal(registration.recordInput, false);
+  const call = async (agentId, input) =>
+    JSON.parse(
+      (await registration.handler({ agent: { id: agentId }, rawInput: JSON.stringify(input) }))
+        .text,
+    );
+  const verify = { action: 'verify', index: 0, source: spec.source, param: 'W=2' };
+  const failed = { error: 'CHECK_FAILED' };
+  assert.deepEqual(await call('a', verify), failed);
+  assert.deepEqual(await call('a', { action: 'connect' }), {
+    projects: [
+      { title: 'tower', revision: 1 },
+      { title: 'tower-1', revision: 1 },
+    ],
+  });
+  assert.deepEqual(await call('b', verify), failed);
+  assert.deepEqual(await call('a', { ...verify, index: 2 }), failed);
+  async function run(input) {
+    const { ticket } = await call('a', input);
+    assert.ok(Number.isInteger(ticket));
+    const poll = { action: 'status', ticket };
+    assert.deepEqual(await call('b', poll), failed);
+    assert.deepEqual(await call('a', { ...poll, ticket: ticket - 1 }), failed);
+    assert.deepEqual(await call('a', input), failed);
+    for (let i = 0; i < 100; i++) {
+      const data = await call('a', poll);
+      if (!data.ticket) {
+        assert.deepEqual(await call('a', poll), failed);
+        return data;
+      }
+      await delay(25);
+    }
+    assert.fail('Timed out waiting for the local command');
+  }
+  assert.deepEqual(await run({ ...verify, param: 'W=3' }), failed);
+  assert.deepEqual(await run({ ...verify, index: 1 }), failed);
+  assert.deepEqual(await run({ ...verify, index: 1, param: 'W=1' }), { status: 'UNAVAILABLE' });
+  assert.deepEqual(await run(verify), { status: 'UNAVAILABLE' });
+  await web.save({ id, revision, title: 'tower', project });
+  assert.deepEqual(await run(verify), { error: 'REVISION_CONFLICT' });
+});

@@ -99,13 +99,14 @@ export function prepareDesign(spec, current) {
     diagram,
     contract,
     target,
+    ...(parsed.instances && { instances: parsed.instances }),
     gates: logic.nodes.length,
     registers: parsed.ir?.core.registers.length ?? 0,
   };
   return { preview, files };
 }
 
-async function certify(spec, diagram, document, files, lean, signal) {
+async function certify(spec, diagram, document, files, lean, signal, legacy = false) {
   const dir = await mkdtemp(join(tmpdir(), 'hdl-design-'));
   const env = { SCHEMATIC_LEAN: lean };
   for (const key of [
@@ -136,11 +137,17 @@ async function certify(spec, diagram, document, files, lean, signal) {
     if (!stdout.startsWith('Lean (version 4.8.0,')) throw Error('Lean 4.8.0 required');
     const { kind, top, params } = spec;
     const hierarchy = kind === 'hierarchy';
+    const nested =
+      kind === 'composition' &&
+      JSON.parse(files['instances.json']).some(({ path }) => path.split('.').length > 2);
+    if (legacy && nested) throw Error('Nested design requires hdl-design/2');
     const check = hierarchy
       ? 'elaboration'
-      : kind === 'composition'
-        ? 'composition'
-        : 'sv-frontend';
+      : nested
+        ? 'nested'
+        : kind === 'composition'
+          ? 'composition'
+          : 'sv-frontend';
     const ir = hierarchy ? 'logic.json' : 'sequential.json';
     async function audit(suite, args) {
       signal?.throwIfAborted();
@@ -165,19 +172,22 @@ async function certify(spec, diagram, document, files, lean, signal) {
         !report.goals.length
       )
         throw Error('Invalid audit');
-      const record = hierarchy ? report.checks[0] : report.receipts[0];
-      const digests = hierarchy
-        ? {
-            'source.v': record.source,
-            'elaboration.json': record.witness,
-            'logic.json': record.logic,
-          }
-        : record.hashes;
+      const record = suite === 'elaboration' ? report.checks[0] : report.receipts[0];
+      const digests =
+        suite === 'elaboration'
+          ? {
+              'source.v': record.source,
+              'elaboration.json': record.witness,
+              'logic.json': record.logic,
+            }
+          : record.hashes;
       for (const key of Object.keys(hashes)) {
         const required =
           suite === 'sequential-diagram'
             ? key === ir || key === 'diagram.json'
-            : key !== 'diagram.json';
+            : suite === 'temporal-json'
+              ? key === ir || key === 'parameters.json'
+              : key !== 'diagram.json';
         if (required && digests[key] !== hashes[key]) throw Error('File binding mismatch');
       }
       return { suite, goals: report.goals, axioms: report.axioms, modules: report.hashes, record };
@@ -185,16 +195,23 @@ async function certify(spec, diagram, document, files, lean, signal) {
     const args = hierarchy
       ? ['source.v', '.', top]
       : ['source.sv', kind === 'composition' ? top : '--vector', '--ir', ir];
-    const source = await audit(check, [...args, ...params.flatMap((p) => ['--param', p])]);
+    const input = [...args, ...params.flatMap((p) => ['--param', p])];
+    const source = await audit(check, input);
     const proofs = [source];
     if (diagram && !hierarchy) proofs.push(await audit('sequential-diagram', [ir, 'diagram.json']));
+    if (!legacy)
+      proofs.push(
+        hierarchy
+          ? await audit('elaboration-json', input)
+          : await audit('temporal-json', [ir, 'parameters.json']),
+      );
     return {
-      format: 'hdl-design/1',
+      format: legacy ? 'hdl-design/1' : 'hdl-design/2',
       lean: '4.8.0',
       spec,
       diagram,
       binding: { document, hashes, options: sha(JSON.stringify({ spec, document })) },
-      scope: proofs.length === 2 ? 'source-ir-pins' : 'source-ir',
+      scope: diagram && !hierarchy ? 'source-ir-pins' : 'source-ir',
       proofs,
     };
   } finally {
@@ -207,32 +224,49 @@ export async function proveDesign(spec, current, document, lean, signal) {
   const { preview, files } = prepareDesign(spec, current);
   return withProofSlot(lean, signal, async () => ({
     status: 'PROVED',
+    ...(preview.instances && { instances: preview.instances }),
     certificate: await certify(spec, preview.diagram, document, files, lean, signal),
   }));
 }
 
+export function isDesignAsset(asset) {
+  return typeof asset === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(asset);
+}
+
 export async function replayDesign(record, lean = 'lean') {
-  if (record?.format !== 'hdl-design/1' || record.lean !== '4.8.0')
-    throw Error('Expected hdl-design/1');
+  if (!['hdl-design/1', 'hdl-design/2'].includes(record?.format) || record.lean !== '4.8.0')
+    throw Error('Expected hdl-design/1 or hdl-design/2');
   const { spec, diagram, binding } = record;
   const { document } = binding;
   if (sha(JSON.stringify({ spec, document })) !== binding.options)
     throw Error('Design options changed');
-  if (
-    document !== null &&
-    (!document ||
-      typeof document.id !== 'string' ||
-      !/^[a-f0-9-]{36}$/.test(document.id) ||
-      !Number.isSafeInteger(document.revision) ||
-      document.revision < 1)
-  )
-    throw Error('Invalid revision');
+  if (document !== null) {
+    const note =
+      record.format === 'hdl-design/2' &&
+      isDesignAsset(document?.asset) &&
+      Object.keys(document).length === 1;
+    const saved =
+      typeof document?.id === 'string' &&
+      /^[a-f0-9-]{36}$/.test(document.id) &&
+      Number.isSafeInteger(document.revision) &&
+      document.revision >= 1 &&
+      Object.keys(document).length === 2;
+    if (!note && !saved) throw Error('Invalid revision');
+  }
   if ((diagram === null) !== (spec.mode === 'ir') || (document && !diagram))
     throw Error('Invalid diagram scope');
   const { files } = prepareDesign(spec, diagram === null ? undefined : diagram);
   for (const [file, text] of Object.entries(files))
     if (binding.hashes[file] !== sha(text)) throw Error('Design binding changed: ' + file);
-  const fresh = await certify(spec, diagram, document, files, lean);
+  const fresh = await certify(
+    spec,
+    diagram,
+    document,
+    files,
+    lean,
+    undefined,
+    record.format === 'hdl-design/1',
+  );
   if (!isDeepStrictEqual(fresh, record)) throw Error('Proof record differs from replay');
   return fresh;
 }

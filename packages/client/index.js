@@ -43,13 +43,13 @@ export function createClient(base = endpoint, request = fetch) {
     prove: (ir, options, signal) => operation('proof', { ir, ...options }, signal),
     mapDesign: (spec, signal) => operation('design', { spec, map: true }, signal),
     verifyDesign: (spec, ir, document, signal) =>
-      document
+      document && !document.asset
         ? operation(
             'documents/' + encodeURIComponent(document.id) + '/design',
             { spec, revision: document.revision },
             signal,
           )
-        : operation('design', { spec, ir, map: false }, signal),
+        : operation('design', { spec, ir, map: false, asset: document?.asset }, signal),
     verifyDocument: (id, data, signal) =>
       operation('documents/' + encodeURIComponent(id) + '/verification', data, signal),
   };

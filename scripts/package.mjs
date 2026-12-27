@@ -8,7 +8,7 @@ const files = [
   'apps',
   'packages',
   'spec',
-  'docs/standards-audit/glyph-records.yaml',
+  'docs/standards-audit',
   'docs/editor.md',
   'docs/evidence/automatic',
   'docs/evidence/multistage',
@@ -41,6 +41,7 @@ const files = [
   'vite.config.ts',
   'scripts',
   'plugins/siyuan',
+  'plugins/dsh-design',
   'tests',
   'commitlint.config.cjs',
 ];

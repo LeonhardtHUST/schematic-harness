@@ -1,0 +1,12 @@
+{
+  "version": "0.2.2-rc.5",
+  "electron": "44.7.0",
+  "isolated": true,
+  "development": true,
+  "node": "v26.15.1",
+  "windows": "10.0.26300",
+  "targets": [20, 13, 14],
+  "rejectedWrongProject": true,
+  "clearedOnChange": true,
+  "rejectedStaleRevision": true
+}

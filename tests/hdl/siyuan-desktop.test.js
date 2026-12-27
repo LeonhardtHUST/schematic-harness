@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { prepareDesign, replayDesign } from '../../packages/hdl/design.js';
+import { checkDesignBinding } from '../../packages/workbench/design.js';
+
+const read = (name) =>
+  readFileSync(new URL('../../docs/evidence/hdl/' + name, import.meta.url), 'utf8');
+const sha = (v) => createHash('sha256').update(v).digest('hex');
+const cert = JSON.parse(read('siyuan-desktop/tower.design.json'));
+const report = JSON.parse(read('siyuan-desktop/result.json'));
+const { spec, binding } = cert;
+const { preview, files } = prepareDesign(spec);
+const check = (candidate, instances = preview.instances) =>
+  checkDesignBinding(candidate, spec, preview.diagram, binding.document, preview.target, instances);
+
+test('a SiYuan note keeps the same electrical IR but binds the proof to the second asset', async () => {
+  assert.equal(report.desktop.packaged, true);
+  assert.equal(report.desktop.version, '3.9.0');
+  assert.equal(sha(read('nested/tower.sv')), report.source);
+  assert.equal(report.source, sha(spec.source));
+  assert.equal(cert.format, 'hdl-design/2');
+  const [first, second] = report.assets;
+  assert.equal(first.ir, second.ir);
+  assert.notEqual(first.svg, second.svg);
+  assert.notEqual(first.project, second.project);
+  assert.equal(second.rotation, (first.rotation + 90) % 360);
+  assert.equal(second.previous, first.file);
+  assert.equal(
+    second.file,
+    'assets/schematic-harness/' + binding.document.asset + '.schematic.json',
+  );
+  assert.equal(second.ir, binding.hashes['diagram.json']);
+  assert.equal(report.invalidated, true);
+  assert.deepEqual(report.history, {
+    viewed: first.file,
+    current: second.file,
+    lateCertificateHidden: true,
+  });
+  assert.deepEqual(
+    binding.hashes,
+    Object.fromEntries(Object.entries(files).map(([k, v]) => [k, sha(v)])),
+  );
+  assert.deepEqual(
+    report.audits,
+    cert.proofs.map((p) => [p.suite, p.goals.length]),
+  );
+  for (const proof of cert.proofs) {
+    const suite = JSON.parse(read(proof.suite + '/report.json'));
+    assert.deepEqual(proof.modules, suite.hashes);
+    const goals =
+      proof.suite === 'nested'
+        ? suite.goals.slice(0, suite.goals.indexOf('NestedAudit.binding') + 1)
+        : suite.goals;
+    assert.deepEqual(proof.goals, goals);
+  }
+  await check(cert);
+  const asset = first.file.split('/').at(-1).split('.')[0];
+  await assert.rejects(
+    checkDesignBinding(cert, spec, preview.diagram, { asset }, preview.target, preview.instances),
+    /证明/,
+  );
+  const changed = structuredClone(cert);
+  changed.binding.document.asset = asset;
+  await assert.rejects(replayDesign(changed), /options changed/);
+});
+
+test('nested replay refuses missing, mismatched or downgraded evidence', async () => {
+  for (const mutate of [
+    (c) => c.proofs.pop(),
+    (c) => (c.proofs[0].record.paths[1] = 'tower.lo.fake'),
+    (c) => {
+      const p = c.proofs[0];
+      p.record.paths = ['tower.fake'];
+      p.suite = 'composition';
+      p.goals = ['CompositionProof.correct', 'CompositionAudit.binding'];
+    },
+    (c) => c.proofs[0].goals.pop(),
+    (c) => c.proofs[2].goals.pop(),
+    (c) => (c.proofs[2].record.hashes['sequential.json'] = 'a'.repeat(64)),
+    (c) => (c.proofs[2].record.hashes['parameters.json'] = 'a'.repeat(64)),
+    (c) => c.proofs[2].record.parameters.W++,
+    (c) => c.proofs[2].axioms.push('sorryAx'),
+    (c) => {
+      c.format = 'hdl-design/1';
+      c.proofs.pop();
+    },
+  ]) {
+    const bad = structuredClone(cert);
+    mutate(bad);
+    await assert.rejects(check(bad), /证明/);
+  }
+  const instances = structuredClone(preview.instances);
+  instances[1].parameters.N++;
+  await assert.rejects(check(cert, instances), /证明/);
+  await assert.rejects(check(cert, []), /证明/);
+});
+
+test('both desktop hosts verified identical tower files while binding different saved revisions', () => {
+  const dsh = JSON.parse(read('dsh-desktop/tower.design.json'));
+  assert.deepEqual(cert.spec, dsh.spec);
+  assert.deepEqual(binding.hashes, dsh.binding.hashes);
+  assert.deepEqual(cert.proofs, dsh.proofs);
+  assert.notEqual(binding.options, dsh.binding.options);
+  assert.ok(binding.document.asset);
+  assert.equal(dsh.binding.document.revision, 1);
+});
