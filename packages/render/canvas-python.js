@@ -19,7 +19,10 @@ function command(item) {
     return `fig.circle((${number(item.x)}, ${-number(item.y)}), ${number(item.r)}, ${style})`;
   if (item.kind !== 'path') throw new TypeError('Unknown canvas primitive');
   const points = item.points.map(([x, y]) => [number(x), -number(y)]);
-  return `fig.poly(${JSON.stringify(points)}, closed=False, capstyle='butt', joinstyle='miter', ${style})`;
+  const closed = item.closed === true;
+  if (closed && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1])
+    points.pop();
+  return `fig.poly(${JSON.stringify(points)}, closed=${closed ? 'True' : 'False'}, capstyle='butt', joinstyle='miter', ${style})`;
 }
 export function canvasPython({ width, height, items }) {
   return `# Candidate schematic only. Symbol verification pending.

@@ -127,8 +127,7 @@ export function arrange(parts, nets, blocked) {
       result.push({ ...item, index: i, role: k ? 'value' : 'ref' });
     });
   });
-  for (const { x, y, text, side, direction = 1 } of nets) {
-    const f = field(text, 14);
+  function freeSlot(f, { x, y, side, direction = 1 }) {
     const options = [
       // A 26-unit pin pitch leaves room for one label between adjacent wires.
       ...(side
@@ -147,10 +146,20 @@ export function arrange(parts, nets, blocked) {
       [0, -36],
       ...[1, -1].flatMap((side) => [18, -18].map((dy) => [side * (f.w / 2 + 10), dy])),
     ];
-    const free = options
+    return options
       .map(([dx, dy]) => at(f, x + dx, y + dy))
       .find((b) => !blocked.some((o) => hits(o, b)));
-    const visible = free ?? at(f, x, y + 18);
+  }
+  for (const net of nets) {
+    const f = field(net.text, 14);
+    let free = freeSlot(f, net);
+    // A clock or reset may fan out to both sides of several packages.
+    // Try another actual terminal before falling back to the first pin.
+    for (const other of net.others ?? []) {
+      if (free) break;
+      free = freeSlot(f, other);
+    }
+    const visible = free ?? at(f, net.x, net.y + 18);
     blocked.push(visible);
     result.push(visible);
   }

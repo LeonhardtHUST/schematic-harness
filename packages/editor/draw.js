@@ -1,6 +1,7 @@
 import { arrange, box } from './labels.js';
 import { embedFonts } from './fonts/index.js';
 import { numberedPins, pins } from './model.js';
+import { registerPinLabel } from '../logic-devices/sn74hc.js';
 const escape = (s) =>
   String(s)
     .replaceAll('&', '&amp;')
@@ -17,6 +18,8 @@ const line = (points, stroke = ink, fill = 'none') => ({
   fill,
   width: 2,
 });
+// Repeating the first point alone leaves two butt caps at the seam.
+const outline = (points) => ({ ...line([...points, points[0]], ink, paper), closed: true });
 const circle = (x, y, r, stroke = ink, fill = paper) => ({
   kind: 'circle',
   x,
@@ -36,17 +39,12 @@ const label = (x, y, text, size, fill = '#16384b') => ({
   angle: 0,
 });
 const rect = (x, y) =>
-  line(
-    [
-      [-x, -y],
-      [x, -y],
-      [x, y],
-      [-x, y],
-      [-x, -y],
-    ],
-    ink,
-    paper,
-  );
+  outline([
+    [-x, -y],
+    [x, -y],
+    [x, y],
+    [-x, y],
+  ]);
 const arc = (cx, cy, rx, ry, start, end, n = 24) =>
   Array.from({ length: n + 1 }, (_, i) => {
     const a = start + ((end - start) * i) / n;
@@ -72,7 +70,11 @@ const glyphs = new Map(
   Object.entries({
     'passive.resistor': [rect(28, 10)],
     'passive.inductor': [
-      line([0, 1, 2, 3].flatMap((i) => arc(i * 14 - 21, 0, 7, 9, Math.PI, 2 * Math.PI, 14))),
+      line(
+        [0, 1, 2, 3].flatMap((i) =>
+          arc(i * 14 - 21, 0, 7, 9, Math.PI, 2 * Math.PI, 14).slice(i ? 1 : 0),
+        ),
+      ),
     ],
     'passive.capacitor': [
       line([
@@ -126,6 +128,7 @@ const glyphs = new Map(
       line([
         [-28, 0],
         [-18, 0],
+        [16, -14],
       ]),
       line([
         [18, 0],
@@ -133,36 +136,23 @@ const glyphs = new Map(
       ]),
     ],
     'analog.opamp': [
-      line(
-        [
-          [-38, -36],
-          [38, 0],
-          [-38, 36],
-          [-38, -36],
-        ],
-        ink,
-        paper,
-      ),
+      outline([
+        [-38, -36],
+        [38, 0],
+        [-38, 36],
+      ]),
       label(-27, -14, '+', 16),
       label(-27, 14, '−', 16),
     ],
     'logic_basic.and': [
-      line(
-        [[-38, -28], ...arc(8, 0, 30, 28, -Math.PI / 2, Math.PI / 2), [-38, 28], [-38, -28]],
-        ink,
-        paper,
-      ),
+      outline([[-38, -28], ...arc(8, 0, 30, 28, -Math.PI / 2, Math.PI / 2), [-38, 28]]),
     ],
     'logic_basic.or': [
-      line(
-        [
-          ...curve([-38, -28], [15, -32], [38, 0]),
-          ...curve([38, 0], [15, 32], [-38, 28]),
-          ...curve([-38, 28], [-12, 0], [-38, -28]),
-        ],
-        ink,
-        paper,
-      ),
+      outline([
+        ...curve([-38, -28], [15, -32], [38, 0]),
+        ...curve([38, 0], [15, 32], [-38, 28]).slice(1),
+        ...curve([-38, 28], [-12, 0], [-38, -28]).slice(1, -1),
+      ]),
     ],
   }),
 );
@@ -175,16 +165,11 @@ glyphs.set('logic_basic.xor', [
   line(curve([-46, -28], [-20, 0], [-46, 28])),
 ]);
 glyphs.set('logic_basic.not', [
-  line(
-    [
-      [-38, -28],
-      [38, 0],
-      [-38, 28],
-      [-38, -28],
-    ],
-    ink,
-    paper,
-  ),
+  outline([
+    [-38, -28],
+    [38, 0],
+    [-38, 28],
+  ]),
 ]);
 const functions = new Map([
   ['logic_basic.and', '&'],
@@ -201,7 +186,8 @@ function svgItem(item, attrs = '') {
     return `<text ${attrs} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${fill}" stroke="none">${escape(text)}</text>`;
   if (kind === 'circle')
     return `<circle ${attrs} cx="${x}" cy="${y}" r="${r}" stroke="${stroke}" fill="${fill}"/>`;
-  return `<path d="M${points.map(([a, b]) => round(a) + ' ' + round(b)).join('L')}" stroke="${stroke}" fill="${fill}"/>`;
+  const vertices = item.closed ? points.slice(0, -1) : points;
+  return `<path d="M${vertices.map(([a, b]) => round(a) + ' ' + round(b)).join('L')}${item.closed ? 'Z' : ''}" stroke="${stroke}" fill="${fill}"/>`;
 }
 // Flatten local coordinates only for export. The interactive SVG keeps groups for hit testing.
 function transform(item, part) {
@@ -259,6 +245,7 @@ export function scene(p, ui, styles = new Map()) {
     dot = new Map();
   const blocked = [],
     parts = [],
+    labelled = new Map(),
     nets = [];
   const segment = (x, y, u, v) =>
     blocked.push(box((x + u) / 2, (y + v) / 2, Math.abs(x - u) + 2, Math.abs(y - v) + 2));
@@ -295,8 +282,18 @@ export function scene(p, ui, styles = new Map()) {
               ]
             : [...glyph];
       if (!ic && inverted.has(type)) body.push(circle(44, 0, 6));
-      if (type === 'switch_control.spst')
-        body.push(line([[-18, 0], c.state === 'closed' ? [18, 0] : [16, -14]]));
+      if (type === 'switch_control.spst') {
+        if (c.state === 'closed')
+          body.splice(
+            0,
+            body.length,
+            line([
+              [-28, 0],
+              [28, 0],
+            ]),
+          );
+        body.push(circle(-18, 0, 3), circle(18, 0, 3));
+      }
       const selected = ui?.selected.has(c.id);
       const vertical = part.rotation % 180 !== 0;
       if (type === 'energy.dc_voltage_source')
@@ -329,74 +326,86 @@ export function scene(p, ui, styles = new Map()) {
       const t = (part.rotation * Math.PI) / 180;
       const numbered = ic && ps.every(({ name }) => /^\d+$/.test(name));
       const bank = numbered ? numberedPins(c, part.pinOrder) : ps;
-      const pads = bank.map(({ name, net, key, field }, j) => {
-        if (style?.supply_pins_rendered === false && field !== 'terminals') return null;
-        if (style?.reference_voltage_pins_rendered === false && name === '2') return null;
-        const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
-        let x = 60 * sign,
-          y = 0,
-          dx = 28 * sign,
-          dy = 0;
-        if (ic) {
-          const m = Math.ceil(ps.length / 2),
-            side = bank[j].side ?? (j < m ? -1 : 1);
-          x = 110 * side;
-          dx = 78 * side;
-          dy = y = bank[j].y ?? (j % m) * 26 - h + 23;
-          body.push(label(58 * side, y, name, 13));
-        } else if (gate || type === 'analog.opamp') {
-          if (['V_PLUS', 'V_MINUS'].includes(name)) {
-            x = dx = 0;
-            y = name === 'V_PLUS' ? -60 : 60;
-            dy = y * 0.3;
-          } else {
-            const out = ['OUT', 'Y'].includes(name);
-            x = out ? 60 : -60;
-            dx = out ? (inverted.has(type) ? 50 : 38) : -38;
-            if (!out && !rectangular) {
-              if (type === 'logic_basic.or' || type === 'logic_basic.nor') dx = -28;
-              if (type === 'logic_basic.xor') dx = -36;
+      const pads = bank
+        .map(({ name, net, key, field }, j) => {
+          if (style?.supply_pins_rendered === false && field !== 'terminals') return null;
+          if (style?.reference_voltage_pins_rendered === false && name === '2') return null;
+          const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
+          let x = 60 * sign,
+            y = 0,
+            dx = 28 * sign,
+            dy = 0;
+          if (ic) {
+            const m = Math.ceil(ps.length / 2),
+              side = bank[j].side ?? (j < m ? -1 : 1);
+            x = 110 * side;
+            dx = 78 * side;
+            dy = y = bank[j].y ?? (j % m) * 26 - h + 23;
+            body.push(label(58 * side, y, name, 13));
+            if (c.value === 'SN74HC74N' && type === 'logic_sequential.d_flip_flop') {
+              const role = registerPinLabel(name);
+              if (role) body.push(label(26 * side, y, role, 11));
             }
-            y = dy =
-              out || type === 'logic_basic.not' ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
+          } else if (gate || type === 'analog.opamp') {
+            if (['V_PLUS', 'V_MINUS'].includes(name)) {
+              x = dx = 0;
+              y = name === 'V_PLUS' ? -60 : 60;
+              dy = y * 0.3;
+            } else {
+              const out = ['OUT', 'Y'].includes(name);
+              x = out ? 60 : -60;
+              dx = out ? (inverted.has(type) ? 50 : 38) : -38;
+              if (!out && !rectangular) {
+                if (type === 'logic_basic.or' || type === 'logic_basic.nor') dx = -28.25;
+                if (type === 'logic_basic.xor') dx = -36.25;
+              }
+              y = dy =
+                out || type === 'logic_basic.not' ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;
+            }
           }
-        }
-        const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),
-          b = Math.round(part.y + x * Math.sin(t) + y * Math.cos(t));
-        const normal = x === 0 ? [0, Math.sign(y)] : [Math.sign(x), 0];
-        owners.set(key, parts.at(-1));
-        points.set(key, [
-          a,
-          b,
-          Math.round(normal[0] * Math.cos(t) - normal[1] * Math.sin(t)),
-          Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
-        ]);
-        coords.push(key);
-        segment(
-          a,
-          b,
-          Math.round(part.x + dx * Math.cos(t) - dy * Math.sin(t)),
-          Math.round(part.y + dx * Math.sin(t) + dy * Math.cos(t)),
-        );
-        blocked.push(box(a, b, 10, 10));
-        if (net && !nets.some((n) => n.text === net))
-          nets.push({ x: a, y: b, text: net, key, side: ic ? points.get(key)[2] : 0 });
-        const lead = line([
-          [dx, dy],
-          [x, y],
-        ]);
-        const pad = circle(
-          x,
-          y,
-          net ? 2.5 : 5,
-          wire,
-          key === ui?.start ? '#e37836' : net ? wire : paper,
-        );
-        pad.pin = name;
-        pad.net = net;
-        body.push(lead, pad);
-        return pad;
-      });
+          const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),
+            b = Math.round(part.y + x * Math.sin(t) + y * Math.cos(t));
+          const normal = x === 0 ? [0, Math.sign(y)] : [Math.sign(x), 0];
+          owners.set(key, parts.at(-1));
+          points.set(key, [
+            a,
+            b,
+            Math.round(normal[0] * Math.cos(t) - normal[1] * Math.sin(t)),
+            Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
+          ]);
+          coords.push(key);
+          segment(
+            a,
+            b,
+            Math.round(part.x + dx * Math.cos(t) - dy * Math.sin(t)),
+            Math.round(part.y + dx * Math.sin(t) + dy * Math.cos(t)),
+          );
+          blocked.push(box(a, b, 10, 10));
+          if (net) {
+            const location = { x: a, y: b, text: net, key, side: ic ? points.get(key)[2] : 0 };
+            const first = labelled.get(net);
+            if (!first) {
+              labelled.set(net, location);
+              nets.push(location);
+            } else if (p.ir.source?.sequential_ports) (first.others ??= []).push(location);
+          }
+          const lead = line([
+            [dx, dy],
+            [x, y],
+          ]);
+          const pad = circle(
+            x,
+            y,
+            net ? 2.5 : 5,
+            wire,
+            key === ui?.start ? '#e37836' : net ? wire : paper,
+          );
+          pad.pin = name;
+          pad.net = net;
+          body.push(lead, pad);
+          return pad;
+        })
+        .filter(Boolean);
       const html = body
         .map((item) => {
           if (!ui) symbols.push(transform(item, part));

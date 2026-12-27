@@ -1,0 +1,302 @@
+{
+  "devices": 23,
+  "rotations": [0, 90, 180, 270],
+  "poses": 196,
+  "pins": 1296,
+  "variants": [
+    {
+      "name": "电阻",
+      "type": "passive.resistor",
+      "pins": 2,
+      "closedPaths": 1
+    },
+    {
+      "name": "电阻 · zigzag",
+      "type": "passive.resistor",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "电容",
+      "type": "passive.capacitor",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "电感",
+      "type": "passive.inductor",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "直流电压源",
+      "type": "energy.dc_voltage_source",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "直流电流源",
+      "type": "energy.dc_current_source",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "开关",
+      "type": "switch_control.spst",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "开关 · closed",
+      "type": "switch_control.spst",
+      "pins": 2,
+      "closedPaths": 0
+    },
+    {
+      "name": "端子",
+      "type": "connector.terminal",
+      "pins": 1,
+      "closedPaths": 0
+    },
+    {
+      "name": "运放",
+      "type": "analog.opamp",
+      "pins": 5,
+      "closedPaths": 1
+    },
+    {
+      "name": "运放 · signals",
+      "type": "analog.opamp",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "AND",
+      "type": "logic_basic.and",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "AND · rectangular",
+      "type": "logic_basic.and",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "AND · alias",
+      "type": "logic.and",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "OR",
+      "type": "logic_basic.or",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "OR · rectangular",
+      "type": "logic_basic.or",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "OR · alias",
+      "type": "logic.or",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC00N",
+      "type": "logic_basic.nand",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC00N · signals",
+      "type": "logic_basic.nand",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "LM393P",
+      "type": "analog.comparator",
+      "pins": 8,
+      "closedPaths": 1
+    },
+    {
+      "name": "LM393P · signals",
+      "type": "analog.comparator",
+      "pins": 6,
+      "closedPaths": 1
+    },
+    {
+      "name": "ADS8681W",
+      "type": "mixed_signal.adc",
+      "pins": 16,
+      "closedPaths": 1
+    },
+    {
+      "name": "ADS8681W · signals",
+      "type": "mixed_signal.adc",
+      "pins": 11,
+      "closedPaths": 1
+    },
+    {
+      "name": "ADS8681W · no VREF",
+      "type": "mixed_signal.adc",
+      "pins": 15,
+      "closedPaths": 1
+    },
+    {
+      "name": "ADS8681W · signals only",
+      "type": "mixed_signal.adc",
+      "pins": 10,
+      "closedPaths": 1
+    },
+    {
+      "name": "XOR",
+      "type": "logic_basic.xor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "XOR · rectangular",
+      "type": "logic_basic.xor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "XOR · alias",
+      "type": "logic.xor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOT",
+      "type": "logic_basic.not",
+      "pins": 2,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOT · rectangular",
+      "type": "logic_basic.not",
+      "pins": 2,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOT · alias",
+      "type": "logic.not",
+      "pins": 2,
+      "closedPaths": 1
+    },
+    {
+      "name": "NAND",
+      "type": "logic_basic.nand",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NAND · rectangular",
+      "type": "logic_basic.nand",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NAND · alias",
+      "type": "logic.nand",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOR",
+      "type": "logic_basic.nor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOR · rectangular",
+      "type": "logic_basic.nor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "NOR · alias",
+      "type": "logic.nor",
+      "pins": 3,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC02N",
+      "type": "logic_basic.nor",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC02N · signals",
+      "type": "logic_basic.nor",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC04N",
+      "type": "logic_basic.not",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC04N · signals",
+      "type": "logic_basic.not",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC08N",
+      "type": "logic_basic.and",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC08N · signals",
+      "type": "logic_basic.and",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC32N",
+      "type": "logic_basic.or",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC32N · signals",
+      "type": "logic_basic.or",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC86N",
+      "type": "logic_basic.xor",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC86N · signals",
+      "type": "logic_basic.xor",
+      "pins": 12,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC74N",
+      "type": "logic_sequential.d_flip_flop",
+      "pins": 14,
+      "closedPaths": 1
+    },
+    {
+      "name": "SN74HC74N · signals",
+      "type": "logic_sequential.d_flip_flop",
+      "pins": 12,
+      "closedPaths": 1
+    }
+  ]
+}

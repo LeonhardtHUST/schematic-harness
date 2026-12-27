@@ -1,4 +1,4 @@
-import { packageGates } from '../logic-devices/sn74hc.js';
+import { packageGates, registerPins } from '../logic-devices/sn74hc.js';
 import { resolvePower } from '../core/policies.js';
 import { text } from './escape.js';
 
@@ -20,7 +20,8 @@ export function prepareLogicPackage(component, ir, powerPresentation) {
   )
     reject('expected connected, distinct pins 7 and 14');
   try {
-    packageGates(component, { ground, power });
+    if (component.value === 'SN74HC74N') registerPins(component);
+    else packageGates(component, { ground, power });
   } catch (error) {
     throw Object.assign(error, { code: 'RENDER_UNSUPPORTED' });
   }

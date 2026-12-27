@@ -22,7 +22,7 @@ def label(x, y, value, size, color, angle):
 fig.poly([[81,-130],[33,-130],[33,-156],[81,-156]], closed=False, capstyle='butt', joinstyle='miter', color="#08796b", fill="none", lw=2, zorder=1)
 fig.poly([[301,-234],[349,-234],[349,-208],[301,-208]], closed=False, capstyle='butt', joinstyle='miter', color="#08796b", fill="none", lw=2, zorder=1)
 fig.poly([[301,-182],[349,-182],[349,-156],[301,-156]], closed=False, capstyle='butt', joinstyle='miter', color="#08796b", fill="none", lw=2, zorder=1)
-fig.poly([[113,-55],[269,-55],[269,-257],[113,-257],[113,-55]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="#ffffff", lw=2, zorder=1)
+fig.poly([[113,-55],[269,-55],[269,-257],[113,-257]], closed=True, capstyle='butt', joinstyle='miter', color="#24455a", fill="#ffffff", lw=2, zorder=1)
 label(133, 78, "1", 13, "#16384b", 0)
 fig.poly([[113,-78],[81,-78]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="none", lw=2, zorder=1)
 fig.circle((81, -78), 2.5, color="#08796b", fill="#08796b", lw=2, zorder=1)

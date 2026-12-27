@@ -1,0 +1,135 @@
+{
+  "cases": [
+    "电阻",
+    "电阻 · zigzag",
+    "电容",
+    "电感",
+    "直流电压源",
+    "直流电流源",
+    "开关",
+    "开关 · closed",
+    "端子",
+    "运放",
+    "运放 · signals",
+    "AND",
+    "AND · rectangular",
+    "AND · alias",
+    "OR",
+    "OR · rectangular",
+    "OR · alias",
+    "SN74HC00N",
+    "SN74HC00N · signals",
+    "LM393P",
+    "LM393P · signals",
+    "ADS8681W",
+    "ADS8681W · signals",
+    "ADS8681W · no VREF",
+    "ADS8681W · signals only",
+    "XOR",
+    "XOR · rectangular",
+    "XOR · alias",
+    "NOT",
+    "NOT · rectangular",
+    "NOT · alias",
+    "NAND",
+    "NAND · rectangular",
+    "NAND · alias",
+    "NOR",
+    "NOR · rectangular",
+    "NOR · alias",
+    "SN74HC02N",
+    "SN74HC02N · signals",
+    "SN74HC04N",
+    "SN74HC04N · signals",
+    "SN74HC08N",
+    "SN74HC08N · signals",
+    "SN74HC32N",
+    "SN74HC32N · signals",
+    "SN74HC86N",
+    "SN74HC86N · signals",
+    "SN74HC74N",
+    "SN74HC74N · signals"
+  ],
+  "pages": [
+    {
+      "angle": 0,
+      "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+      "schemdraw": "0.23",
+      "pymupdf": "2.3",
+      "counts": {
+        "closed": 41,
+        "path": 345,
+        "circle": 340,
+        "text": 728
+      },
+      "maxPdfDelta": 0.0321,
+      "hashes": {
+        "sheet.json": "41c9b22bcc0a487a6aec4bf9b1f404b2e6b18c18ad47eba4b9fc113d33be7e06",
+        "diagram.tex": "9bc9f55fa775069937d6a561b3a082cbcd263c892917760fb95dd58ca2df9dbf",
+        "diagram.py": "09516ee8f42498e09f06e50f9fbb8a6bdb2d6425dad46bfb2368f3032afce13d",
+        "diagram.pdf": "42fe113f872bdfdc4cc2f99a416ab6ba2a445d3657f3afe2dbc0a5c975b8c092",
+        "diagram.svg": "18cf97c246c5147a9ca11e2ac42b16eca03e602af0b6fce1df902d8de21009aa"
+      }
+    },
+    {
+      "angle": 90,
+      "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+      "schemdraw": "0.23",
+      "pymupdf": "2.3",
+      "counts": {
+        "closed": 41,
+        "path": 345,
+        "circle": 340,
+        "text": 728
+      },
+      "maxPdfDelta": 0.03345,
+      "hashes": {
+        "sheet.json": "bace9a1bff9dcec8ee828cb3dc4c77aeca21406298745e15d230cf1fc3e01ae1",
+        "diagram.tex": "0d31a1b08b44a7daec830e461deab10018edfa2aae04aba5e7bf076858c46999",
+        "diagram.py": "24a6cba5362aa2f8c1ec49d28d64bc57805fe0b799106ede9d1bdee90052a645",
+        "diagram.pdf": "f3517544f0280e309522e79fd9b5a815272b7d1f59d34227b1f7d244db5412e3",
+        "diagram.svg": "c6592a8523fceac6b5af67dfa3f45b0fa7c7ded0063efc39be7dc8c7cdb313ac"
+      }
+    },
+    {
+      "angle": 180,
+      "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+      "schemdraw": "0.23",
+      "pymupdf": "2.3",
+      "counts": {
+        "closed": 41,
+        "path": 345,
+        "circle": 340,
+        "text": 728
+      },
+      "maxPdfDelta": 0.0321,
+      "hashes": {
+        "sheet.json": "228ca5f2c0767961bbba628489ed6a6e1104724694d7d5dea743ebd09b85ea91",
+        "diagram.tex": "717f667aad0cc3d0928d44f774b30ffc7701186116dd2a7b5839a337654e2f02",
+        "diagram.py": "c8e5589534abe8b634419af1f31852edefb6b721997d5838929ff81d5a6cf038",
+        "diagram.pdf": "78af742b2e65648ca010bb7b38fd491a25794438282a147320765990ccaa4a80",
+        "diagram.svg": "54572c5903d54f2c73da95722aea72221ad37797f25d356f8e5bb9626383eb78"
+      }
+    },
+    {
+      "angle": 270,
+      "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+      "schemdraw": "0.23",
+      "pymupdf": "2.3",
+      "counts": {
+        "closed": 41,
+        "path": 345,
+        "circle": 340,
+        "text": 728
+      },
+      "maxPdfDelta": 0.03353,
+      "hashes": {
+        "sheet.json": "054c6e457432845842b308a9167f9bc6fa21897edc5fba5fed8da139b9b2192b",
+        "diagram.tex": "cf5a28d2f114feda58849610ccb7e96350cd77dc6540fe6f460082b8bdc990fb",
+        "diagram.py": "2fadcfc3553454fd6a3b3549584df87806dcca0dc7461e865629c02f3958c044",
+        "diagram.pdf": "ca6ebd2be9209fe1791d812016dcef1ee0e34e9995505dc83a73c37e6f493655",
+        "diagram.svg": "03516d97ae6e532b0d4bc7d7731d3a5959007d33c14876648d06e65e41b1e97c"
+      }
+    }
+  ]
+}

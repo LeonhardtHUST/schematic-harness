@@ -53,9 +53,6 @@ function label(x, y, value, extra = '') {
 const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
 const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
 
-// Independently drawn triangular candidate: base 90 and depth 90*sqrt(3)/2.
-// The S01782 reference drawing is not evidence for this outer contour.
-
 function crossingSvg(cross, index, y, preset, compatibility) {
   const x = 350,
     markY = y + index * 84;
@@ -257,7 +254,8 @@ export function renderSchematic(ir, options = {}) {
   };
   const rows = ir.components.map((component) => {
     const packagePreview =
-      component.type.startsWith('logic_basic.') && supportsPackage(component.value)
+      (component.type.startsWith('logic_basic.') && supportsPackage(component.value)) ||
+      (component.type === 'logic_sequential.d_flip_flop' && component.value === 'SN74HC74N')
         ? prepareLogicPackage
         : component.type === 'analog.comparator' && component.value === 'LM393P'
           ? prepareLm393
@@ -495,7 +493,7 @@ export function renderSchematic(ir, options = {}) {
       );
     if (row.kind === 'logic-package')
       warnings.push(
-        `${row.component.id}: candidate ${row.component.type.slice('logic_basic.'.length).toUpperCase()} preview with one shared power pair; no standards compliance claim.`,
+        `${row.component.id}: candidate ${row.component.type.split('.')[1].toUpperCase()} preview with one shared power pair; no standards compliance claim.`,
       );
     if (row.kind === 'opamp')
       warnings.push(

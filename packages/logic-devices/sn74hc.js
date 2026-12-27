@@ -61,6 +61,69 @@ export function packageTemplates() {
   });
 }
 
+// TI SCLS094F, PDIP-14. These are the physical roles used to draw and
+// read pins. The register bank checker uses its own table in registers.js.
+const flipFlops = {
+  A: { CLR: '1', D: '2', CLK: '3', PRE: '4', Q: '5', QN: '6' },
+  B: { CLR: '13', D: '12', CLK: '11', PRE: '10', Q: '9', QN: '8' },
+};
+
+export function registerTemplate() {
+  return {
+    type: 'logic_sequential.d_flip_flop',
+    value: 'SN74HC74N',
+    device_kind: 'flip_flop',
+    device_class: 'independently_powered_ic',
+    terminals: Object.fromEntries(
+      Object.values(flipFlops).flatMap((u) => Object.values(u).map((pin) => [pin, null])),
+    ),
+    power_unit_connections: { 7: null, 14: null },
+    required_supply_pins: ['7', '14'],
+    package_units: structuredClone(flipFlops),
+  };
+}
+
+const labels = new Map([
+  ['7', 'GND'],
+  ['14', 'VCC'],
+]);
+for (const [i, unit] of Object.values(flipFlops).entries())
+  for (const [role, pin] of Object.entries(unit))
+    labels.set(pin, String(i + 1) + ({ CLR: '/CLR', PRE: '/PRE', QN: '/Q' }[role] ?? role));
+
+export const registerPinLabel = (pin) => labels.get(pin);
+
+export function registerPins(chip) {
+  const template = registerTemplate();
+  for (const field of ['type', 'value', 'device_kind', 'device_class'])
+    if (chip[field] !== template[field])
+      throw Error(chip.id + ': expected ' + template.value + ' ' + field);
+  if (
+    Object.hasOwn(chip, 'power_terminals') ||
+    Object.hasOwn(chip, 'model') ||
+    !Array.isArray(chip.required_supply_pins) ||
+    chip.required_supply_pins.length !== 2 ||
+    !['7', '14'].every((pin) => chip.required_supply_pins.includes(pin)) ||
+    !exactKeys(chip.package_units, ['A', 'B'])
+  )
+    throw Error(chip.id + ': invalid register package');
+  for (const [key, unit] of Object.entries(flipFlops)) {
+    const table = chip.package_units[key];
+    if (
+      !exactKeys(table, Object.keys(unit)) ||
+      Object.entries(unit).some(([role, pin]) => table[role] !== pin)
+    )
+      throw Error(chip.id + '.' + key + ': invalid pin map');
+  }
+  for (const table of ['terminals', 'power_unit_connections']) {
+    const keys = Object.keys(template[table]);
+    if (!exactKeys(chip[table], keys)) throw Error(chip.id + ': incorrect ' + table);
+    for (const key of keys)
+      if (!chip[table][key]?.trim()) throw Error(chip.id + '.' + key + ': unconnected pin');
+  }
+  return { ...chip.terminals, ...chip.power_unit_connections };
+}
+
 function exactKeys(record, keys) {
   return (
     record &&

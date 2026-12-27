@@ -97,7 +97,10 @@ function componentGroups(svg) {
 
 const paths = ({ content }) =>
   [...content.matchAll(/<path d="M([^"]+)"/g)].map(([, path]) =>
-    path.split('L').map((point) => point.split(' ').map(Number)),
+    path
+      .replace(/Z$/, '')
+      .split('L')
+      .map((point) => point.split(' ').map(Number)),
   );
 const wires = (svg) =>
   [...svg.matchAll(/<g fill="none" stroke="#08796b"><path d="M([^"]+)"/g)].map(([, path]) =>
@@ -314,7 +317,6 @@ test('resistor leads touch the selected body and candidates do not claim standar
         [28, -10],
         [28, 10],
         [-28, 10],
-        [-28, -10],
       ]);
     for (const { symbol_origin: origin } of result.report.components.filter((c) =>
       c.type.startsWith('passive.'),

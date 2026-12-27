@@ -32,7 +32,7 @@ fig.poly([[52,-167],[52,-135]], closed=False, capstyle='butt', joinstyle='miter'
 fig.circle((52, -135), 2.5, color="#08796b", fill="#08796b", lw=2, zorder=1)
 fig.poly([[52,-223],[52,-255]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="none", lw=2, zorder=1)
 fig.circle((52, -255), 2.5, color="#08796b", fill="#08796b", lw=2, zorder=1)
-fig.poly([[244,-55],[300,-55],[300,-75],[244,-75],[244,-55]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="#ffffff", lw=2, zorder=1)
+fig.poly([[244,-55],[300,-55],[300,-75],[244,-75]], closed=True, capstyle='butt', joinstyle='miter', color="#24455a", fill="#ffffff", lw=2, zorder=1)
 fig.poly([[244,-65],[212,-65]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="none", lw=2, zorder=1)
 fig.circle((212, -65), 2.5, color="#08796b", fill="#08796b", lw=2, zorder=1)
 fig.poly([[300,-65],[332,-65]], closed=False, capstyle='butt', joinstyle='miter', color="#24455a", fill="none", lw=2, zorder=1)

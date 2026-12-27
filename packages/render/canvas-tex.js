@@ -38,6 +38,9 @@ export function canvasTex({ width, height, items }) {
     '\\DeclareUnicodeCharacter{03A9}{\\ensuremath{\\Omega}}',
     '\\DeclareUnicodeCharacter{03BC}{\\textmu}',
     '\\DeclareUnicodeCharacter{2212}{\\ensuremath{-}}',
+    ...(items.some((item) => item.kind === 'text' && item.text.includes('≥'))
+      ? ['\\DeclareUnicodeCharacter{2265}{\\ensuremath{\\geq}}']
+      : []),
     '\\else',
     '\\usepackage{fontspec}',
     '\\setmonofont{JetBrains Maple Mono}',
@@ -78,10 +81,17 @@ export function canvasTex({ width, height, items }) {
       'fill=' + color(item.fill),
       'line width=' + length(item.width ?? 0),
     ];
-    const shape =
-      item.kind === 'circle'
-        ? point([item.x, item.y]) + ' circle[radius=' + length(item.r) + ']'
-        : item.points.map(point).join(' -- ');
+    let shape;
+    if (item.kind === 'circle') {
+      shape = point([item.x, item.y]) + ' circle[radius=' + length(item.r) + ']';
+    } else {
+      const points = item.points.map(point);
+      if (item.closed === true) {
+        if (points[0] === points.at(-1)) points.pop();
+        points.push('cycle');
+      }
+      shape = points.join(' -- ');
+    }
     lines.push('\\path[' + style.join(',') + '] ' + shape + ';');
   }
   return [...lines, '\\end{circuitikz}', '\\end{document}', ''].join('\n');

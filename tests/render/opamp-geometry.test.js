@@ -10,13 +10,16 @@ const fixture = () =>
 function outline(svg) {
   const body = /<g\b[^>]*data-component="U1"[^>]*>([\s\S]*?)<\/g>/u.exec(svg)?.[1];
   assert.ok(body);
-  const paths = [...body.matchAll(/<path d="M([^"]+)"/gu)].map(([, d]) =>
-    d.split('L').map((pair) => pair.split(' ').map(Number)),
-  );
+  const paths = [...body.matchAll(/<path d="M([^"]+)"/gu)].map(([, d], i) => {
+    assert.equal(d.endsWith('Z'), i === 0);
+    return d
+      .replace(/Z$/, '')
+      .split('L')
+      .map((pair) => pair.split(' ').map(Number));
+  });
   const [triangle, ...leads] = paths;
-  const [top, tip, bottom, close] = triangle;
-  assert.equal(triangle.length, 4);
-  assert.deepEqual(top, close);
+  const [top, tip, bottom] = triangle;
+  assert.equal(triangle.length, 3);
   assert.equal(top[0], bottom[0]);
   assert.ok(tip[0] > top[0] && bottom[1] > top[1]);
   assert.equal(tip[1], (top[1] + bottom[1]) / 2);

@@ -13,6 +13,7 @@ const files = [
   'docs/evidence/automatic',
   'docs/evidence/multistage',
   'docs/evidence/hdl',
+  'docs/evidence/symbols',
   'docs/HDL-SUPPORT-MATRIX.md',
   'docs/HDL-DEVICES.md',
   'docs/HDL-FRONTEND.md',

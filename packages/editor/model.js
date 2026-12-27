@@ -1,4 +1,4 @@
-import { packageTemplates } from '../logic-devices/sn74hc.js';
+import { packageTemplates, registerTemplate } from '../logic-devices/sn74hc.js';
 import { multiStage } from './stages.js';
 const empty = (keys) => Object.fromEntries(keys.split(' ').map((k) => [k, null]));
 function chip(type, value, device_kind, signals, power, units) {
@@ -66,6 +66,7 @@ export const devices = [
   ],
   ...['XOR', 'NOT', 'NAND', 'NOR'].map(gate),
   ...additionalPackages,
+  ['U', 'SN74HC74N', registerTemplate()],
 ];
 const fields = ['terminals', 'power_terminals', 'power_unit_connections'];
 export function pins(c) {

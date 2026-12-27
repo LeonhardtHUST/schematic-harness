@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { writeFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { devices, pins, prepare } from '../packages/editor/model.js';
+import { scene } from '../packages/editor/draw.js';
+import { embedFonts } from '../packages/editor/fonts/index.js';
+
+export function symbolCases() {
+  const cases = [];
+  for (const [prefix, title, template] of devices) {
+    const add = (variant = '', style = {}, overrides = {}) => {
+      const id = prefix + '1';
+      const c = { id, ...structuredClone(template), ...overrides };
+      const nets = {};
+      for (const [i, pin] of pins(c).entries()) {
+        pin.table[pin.name] = 'N' + i;
+        nets['N' + i] = { origin: 'author' };
+      }
+      const p = prepare({ ir: { components: [c], nets }, layout: { parts: [{ id, x: 0, y: 0 }] } });
+      cases.push({ name: title + variant, p, styles: new Map([[id, { origin: {}, ...style }]]) });
+    };
+    add();
+    if (template.type === 'switch_control.spst') add(' · closed', {}, { state: 'closed' });
+    if (template.type === 'passive.resistor') add(' · zigzag', { origin: { system: 'IEEE' } });
+    if (template.device_class === 'logic_gate') {
+      add(' · rectangular', { logic_shape: 'rectangular' });
+      add(' · alias', {}, { type: template.type.replace('logic_basic.', 'logic.') });
+    }
+    if (template.power_terminals || template.power_unit_connections)
+      add(' · signals', { supply_pins_rendered: false });
+    if (template.type === 'mixed_signal.adc') {
+      add(' · no VREF', { reference_voltage_pins_rendered: false });
+      add(' · signals only', {
+        reference_voltage_pins_rendered: false,
+        supply_pins_rendered: false,
+      });
+    }
+  }
+  return cases;
+}
+
+const rotations = [0, 90, 180, 270];
+
+function touches([x, y], item) {
+  if (item.kind === 'circle') return Math.abs(Math.hypot(item.x - x, item.y - y) - item.r) < 0.001;
+  if (item.kind !== 'path') return false;
+  return item.points.slice(1).some(([u, v], i) => {
+    const [a, b] = item.points[i];
+    const dx = u - a,
+      dy = v - b;
+    const t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(a + t * dx - x, b + t * dy - y) < 0.001;
+  });
+}
+
+export function inspectSymbol({ p, styles, name }, view, interactive) {
+  const [c] = p.ir.components;
+  const style = styles.get(c.id);
+  const visible = pins(c).filter(
+    (pin) =>
+      !(style.supply_pins_rendered === false && pin.field !== 'terminals') &&
+      !(style.reference_voltage_pins_rendered === false && pin.name === '2'),
+  );
+  if (visible.every((pin) => /^\d+$/.test(pin.name)))
+    visible.sort((a, b) => Number(a.name) - Number(b.name));
+  const { items, html } = view;
+  const pads = items.filter((item) => item.pin);
+  const start = items.indexOf(pads[0]) - 1;
+  const body = items.slice(0, start);
+  const paths = items.filter((item) => item.kind === 'path');
+  const expected =
+    c.type === 'mixed_signal.adc' ||
+    c.package_units ||
+    c.type.startsWith('logic') ||
+    c.type === 'analog.opamp' ||
+    (c.type === 'passive.resistor' && style.origin.system !== 'IEEE')
+      ? 1
+      : 0;
+  assert.equal(paths.filter((path) => path.closed).length, expected, name);
+  for (const source of [html, interactive.html]) {
+    assert.doesNotMatch(source, /NaN|Infinity|undefined/);
+    const ds = [...source.matchAll(/<path d="M([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(ds.length, paths.length, name);
+    paths.forEach(({ closed, points }, i) => {
+      assert.equal(ds[i].endsWith('Z'), !!closed, name + ' closure');
+      assert.equal(ds[i].split('L').length, points.length - Number(!!closed), name);
+      if (closed) assert.deepEqual(points[0], points.at(-1), name);
+      for (let j = 1; j < points.length; j++)
+        assert.notDeepEqual(points[j], points[j - 1], name + ' empty segment');
+    });
+  }
+  assert.deepEqual(
+    [...interactive.html.matchAll(/data-pin="(\d+)"/g)].map((m) => interactive.coords[m[1]]),
+    visible.map((v) => v.key),
+    name,
+  );
+  assert.deepEqual(
+    pads.map((v) => [v.pin, v.net]),
+    visible.map((v) => [v.name, v.net]),
+    name,
+  );
+  assert.equal(new Set(pads.map((v) => [v.x, v.y].join())).size, visible.length, name);
+  for (const pad of pads) {
+    const lead = items[items.indexOf(pad) - 1];
+    assert.deepEqual(lead.points[1], [pad.x, pad.y], name);
+    assert.ok(
+      body.some((shape) => touches(lead.points[0], shape)),
+      name + ' detached pin ' + pad.pin,
+    );
+  }
+  return { name, type: c.type, pins: pads.length, closedPaths: expected };
+}
+
+export function inspectLibrary(cases = symbolCases()) {
+  const variants = cases.map((entry) => {
+    const { p, styles } = entry;
+    let result;
+    for (const angle of rotations) {
+      p.layout.parts[0].rotation = angle;
+      result = inspectSymbol(
+        entry,
+        scene(p, undefined, styles),
+        scene(p, { selected: new Set([p.ir.components[0].id]) }, styles),
+      );
+    }
+    p.layout.parts[0].rotation = 0;
+    return result;
+  });
+  return {
+    devices: devices.length,
+    rotations,
+    poses: variants.length * rotations.length,
+    pins: variants.reduce((n, v) => n + v.pins, 0) * rotations.length,
+    variants,
+  };
+}
+
+async function atlas(cases, target) {
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({ executablePath: process.env.SCHEMATIC_EDITOR_BROWSER });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1820, height: Math.ceil(cases.length / 7) * 290 },
+    });
+    const tiles = cases.map(({ p, styles, name }, i) => {
+      const group = scene(p, undefined, styles).html.match(
+        /<g data-component="[^"]+"[^>]*>.*?<\/g>/,
+      )[0];
+      return (
+        '<g transform="translate(' +
+        (130 + 260 * (i % 7)) +
+        ' ' +
+        (160 + 290 * Math.floor(i / 7)) +
+        ')">' +
+        '<rect x="-126" y="-156" width="252" height="282" fill="white"/>' +
+        '<text x="0" y="-130" fill="#08796b" font-size="14" text-anchor="middle">' +
+        name +
+        '</text>' +
+        group +
+        '</g>'
+      );
+    });
+    await page.setContent(
+      '<body style="margin:0;background:#e7eef2">' +
+        embedFonts(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" font-family="JetBrains Maple Mono, monospace" stroke-width="2">' +
+            tiles.join('') +
+            '</svg>',
+        ) +
+        '</body>',
+    );
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'atlas.png') });
+    // Repeat the exact fault injected by the regression test, keeping zoom,
+    // clipping and stroke width identical for both halves of the comparison.
+    const panels = ['XOR', 'AND'].flatMap((name, i) => {
+      const { p, styles } = cases.find((row) => row.name === name);
+      const current = scene(p, undefined, styles).html;
+      assert.match(current, /d="M-38 -28[^"]+Z"/);
+      return [current.replace('Z"', 'L-38 -28"'), current].map(
+        (body, j) =>
+          '<section><b>G' +
+          (i + 1) +
+          ' ' +
+          name +
+          ' / ' +
+          (j ? 'Z' : 'L') +
+          '</b>' +
+          '<svg width="288" height="144" viewBox="-50 -32 24 12" stroke-width="2">' +
+          body +
+          '</svg></section>',
+      );
+    });
+    await page.setViewportSize({ width: 600, height: 392 });
+    await page.setContent(
+      '<style>body{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#e7eef2;color:#08796b;font:16px monospace}section{background:white}b{display:block;padding:10px 16px}svg{display:block}</style>' +
+        panels.join(''),
+    );
+    await page.screenshot({ path: join(target, 'seams.png') });
+  } finally {
+    await browser.close();
+  }
+}
+
+if (import.meta.main) {
+  const target = process.argv[2] ?? 'docs/evidence/symbols';
+  const cases = symbolCases();
+  const report = inspectLibrary(cases);
+  await mkdir(target, { recursive: true });
+  await atlas(cases, target);
+  await writeFile(join(target, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(report.devices, 'devices,', report.poses, 'poses,', report.pins, 'pins');
+}

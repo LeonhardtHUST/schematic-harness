@@ -2,7 +2,9 @@ import { routeBanks } from './router.js';
 
 const gateSymbol = (c) =>
   c.device_class === 'logic_gate' && /^logic_basic\.(and|or|nand|nor|xor|not)$/.test(c.type);
-const gatePackage = (c) => c.device_kind === 'logic_gate_ic' && /^SN74HC\d\dN$/.test(c.value);
+const gatePackage = (c) =>
+  (c.device_kind === 'logic_gate_ic' && /^SN74HC\d\dN$/.test(c.value)) ||
+  (c.device_kind === 'flip_flop' && c.value === 'SN74HC74N');
 
 // Stable signal-flow order. Keep independent front ends in the same column.
 function levels(devices, links) {
@@ -176,7 +178,7 @@ function packageBanks(chips, pins) {
   const outputs = (c) =>
     new Set(
       Object.values(c.package_units ?? {})
-        .flatMap((u) => [u?.OUT, u?.Y])
+        .flatMap((u) => [u?.OUT, u?.Y, u?.Q, u?.QN])
         .filter(Boolean),
     );
   const drivers = new Map();
@@ -270,6 +272,16 @@ function packageBanks(chips, pins) {
 }
 
 export function multiStage(components, pins, numberedPins) {
+  const layout = routedStages(components, pins, numberedPins);
+  if (layout || components.length > 100 || !components.some((c) => c.device_kind === 'flip_flop'))
+    return layout;
+  // When a register bank exhausts the search grid, route its feedback and
+  // shared controls on separate tracks instead of crossing through packages.
+  if (components.every((c) => gateSymbol(c) || gatePackage(c)))
+    return registerTracks(components, pins, numberedPins);
+}
+
+function routedStages(components, pins, numberedPins) {
   // The general canvas still handles mixed devices and larger documents.
   if (components.length < 2 || components.length > 48) return;
   const sorted = [...components].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -307,6 +319,69 @@ export function multiStage(components, pins, numberedPins) {
     i++;
   }
   return routed(placed, pins, numberedPins, true);
+}
+
+function registerTracks(components, pins, numberedPins) {
+  const parts = [],
+    wires = [],
+    junctions = [],
+    buses = new Map();
+  let x = 0;
+  const y = 300;
+  for (const c of components) {
+    const gate = gateSymbol(c);
+    const width = gate ? 176 : 350;
+    x += width;
+    parts.push({ id: c.id, x, y });
+    const pads = gate
+      ? pins(c).map((p) => ({
+          ...p,
+          side: p.name === 'Y' ? 1 : -1,
+          y: p.name === 'Y' || c.type === 'logic_basic.not' ? 0 : p.name === 'A' ? -14 : 14,
+        }))
+      : numberedPins(c);
+    if (!gate && (pads.length !== 14 || !pads.every((p) => /^\d+$/.test(p.name)))) return;
+    for (const side of [-1, 1]) {
+      const bank = pads.filter((p) => p.side === side && p.net);
+      for (const [i, p] of bank.entries()) {
+        const column = x + side * ((gate ? 96 : 182) + i * 22);
+        if (!buses.has(p.net)) buses.set(p.net, []);
+        buses.get(p.net).push({ x: column, key: p.key, offset: p.y });
+      }
+    }
+    x += width;
+  }
+  // Each pin has its own vertical escape. Reuse a horizontal track only
+  // beyond the last pin of the previous bus. Only interior taps need dots.
+  const top = [],
+    bottom = [];
+  for (const [net, taps] of buses) {
+    if (taps.length < 2) continue;
+    taps.sort((a, b) => a.x - b.x);
+    const side = taps.reduce((sum, p) => sum + p.offset, 0) < 0 ? -1 : 1;
+    const tracks = side === -1 ? top : bottom;
+    let lane = 0;
+    while (tracks[lane] >= taps[0].x - 20) lane++;
+    tracks[lane] = taps.at(-1).x;
+    const row = y + side * (166 + lane * 26);
+    const point = (p) => ({ x: p.x, y: row });
+    const [first, last] = [taps[0], taps.at(-1)];
+    let a = first.key,
+      bends = [point(first)];
+    for (const tap of taps.slice(1, -1)) {
+      const id = 'j' + (junctions.length + 1);
+      junctions.push({ id, ...point(tap), net });
+      wires.push({ a, b: id, bends }, { a: tap.key, b: id, bends: [point(tap)] });
+      a = id;
+      bends = [];
+    }
+    wires.push({
+      a,
+      b: last.key,
+      bends: [...bends, point(last), { x: last.x, y: y + last.offset }],
+    });
+  }
+  if (wires.length <= 2048) return { parts, wires, junctions };
 }
 
 function routed(placed, pins, numberedPins, dense = false) {
