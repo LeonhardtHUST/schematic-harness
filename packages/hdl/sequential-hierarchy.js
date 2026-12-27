@@ -10,30 +10,49 @@ function fail(token, message) {
   throw new VerilogError('SEQUENTIAL_HIERARCHY', token, message);
 }
 
-// A structural shell connects complete buses to named ports on stateful leaves.
-// The local reader still checks each specialization, including the register cut.
-export function readSequentialHierarchy(source, { top, parameters = {} } = {}) {
-  const tokens = tokenizeVerilog(source, { sequential: true, ranges: true, hierarchy: true });
-  const modules = new Map();
-  let pos = 0;
+function reader(tokens, pos = 0) {
   const peek = () => tokens[pos];
   const take = () => tokens[pos++];
   const accept = (s) => peek().text === s && take();
   const expect = (s) => accept(s) || fail(peek(), 'expected ' + s);
   const id = () =>
     validSequentialName(peek().text) ? take() : fail(peek(), 'expected identifier');
+  return { peek, take, accept, expect, id, position: () => pos };
+}
+
+// Structural modules connect whole buses. Only the stateful leaves
+// contain always_ff, and readSequential checks each specialization.
+export function readSequentialHierarchy(source, { top, parameters = {} } = {}) {
+  const tokens = tokenizeVerilog(source, { sequential: true, ranges: true, hierarchy: true });
+  const modules = new Map();
+  const { peek, take, expect, id, position } = reader(tokens);
   while (peek().text) {
     const first = expect('module');
     const m = id();
     if (modules.has(m.text)) fail(m, 'duplicate module');
-    const start = pos;
-    while (peek().text && peek().text !== 'endmodule' && peek().text !== 'module') take();
+    if (modules.size >= 128) fail(m, 'module definition limit exceeded');
+    const start = position();
+    let stateful = false;
+    while (peek().text && peek().text !== 'endmodule' && peek().text !== 'module') {
+      if (take().text === 'always_ff') stateful = true;
+    }
     const end = expect('endmodule');
-    modules.set(m.text, { first, start, end });
+    modules.set(m.text, { first, start, end, stateful });
   }
+  if (!modules.has(top)) fail(tokens[0], 'unknown or missing top module');
+  const used = new Set([top]);
+  const ctx = { source, tokens, modules, used, expandedChars: 0, count: 0 };
+  const result = instantiate(ctx, top, parameters, top, [top]);
+  if (used.size !== modules.size) fail(modules.get(top).first, 'unused module');
+  return result;
+}
+
+// Bound expansion across the whole design. A module may be reused by
+// siblings, but never instantiated again on its own ancestor path.
+function instantiate(ctx, top, parameters, prefix, ancestors) {
+  const { source, tokens, modules, used } = ctx;
   const shell = modules.get(top);
-  if (!shell) fail(tokens[0], 'unknown or missing top module');
-  pos = shell.start;
+  const { peek, take, accept, expect, id } = reader(tokens, shell.start);
   const definitions = new Map(),
     env = new Map();
   const constant = () => readConstant(peek, take, (key) => definitions.has(key));
@@ -126,34 +145,36 @@ export function readSequentialHierarchy(source, { top, parameters = {} } = {}) {
     registers = [],
     nodes = [],
     instances = [];
-  const used = new Set(),
-    data = new Set(),
+  const data = new Set(),
     drivers = new Map();
-  let clock,
-    reset,
-    expandedChars = 0;
+  let clock, reset;
   while (!accept('endmodule')) {
     const start = id(),
       module = start.text,
       leaf = modules.get(module);
-    if (!leaf || module === top) fail(start, 'unknown or recursive module ' + module);
+    if (!leaf || ancestors.includes(module)) fail(start, 'unknown or recursive module ' + module);
     used.add(module);
-    expandedChars += leaf.end.endOffset - leaf.first.offset;
-    if (instances.length >= 128 || expandedChars > 4_194_304)
+    ctx.expandedChars += leaf.end.endOffset - leaf.first.offset;
+    if (++ctx.count > 128 || ctx.expandedChars > 4_194_304 || ancestors.length > 16)
       fail(start, 'instance budget exceeded');
     const params = accept('#') ? Object.fromEntries(bindings(size)) : {};
     const name = reserve(id());
-    const path = top + '.' + name;
+    const path = prefix + '.' + name;
     const wires = bindings(() => id().text);
     expect(';');
     const at = { ...start, instancePath: path };
     let child;
     try {
-      child = readSequential(source.slice(leaf.first.offset, leaf.end.endOffset), {
-        vector: true,
-        parameters: params,
-      });
+      if (leaf.stateful) {
+        child = readSequential(source.slice(leaf.first.offset, leaf.end.endOffset), {
+          vector: true,
+          parameters: params,
+        });
+      } else {
+        child = instantiate(ctx, module, params, path, [...ancestors, module]);
+      }
     } catch (error) {
+      if (error.instancePath) throw error;
       fail(at, path + ' in module ' + module + ': ' + error.message);
     }
     const { ir } = child;
@@ -227,9 +248,13 @@ export function readSequentialHierarchy(source, { top, parameters = {} } = {}) {
       connections: Object.fromEntries(wires),
       state: registers.slice(startIndex).map((r) => r.name),
     });
+    // Parent rows name all state below this scope. Each descendant keeps
+    // its local port bindings and receives the full path on the state bits.
+    for (const sub of child.instances ?? []) {
+      instances.push({ ...sub, state: sub.state.map(local) });
+    }
   }
-  if (!instances.length || used.size !== modules.size - 1)
-    fail(shell.first, 'missing instance or unused module');
+  if (!instances.length) fail(shell.first, 'missing instance');
   for (const bus of nets.values())
     if (bus.direction !== 'input')
       for (const bit of bus.bits)

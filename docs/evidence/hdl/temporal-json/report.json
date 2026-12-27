@@ -1,0 +1,80 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Temporal.lossless",
+    "Temporal.done",
+    "Temporal.exactDecode",
+    "Temporal.unique",
+    "Temporal.traces",
+    "TemporalProof.tokens",
+    "TemporalProof.config",
+    "TemporalProof.params",
+    "TemporalProof.ir",
+    "TemporalProof.evidence",
+    "TemporalProof.correct",
+    "TemporalAudit.binding",
+    "TemporalAudit.raw",
+    "TemporalAudit.readIR"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "count3",
+      "vector": false,
+      "registers": 3,
+      "gates": 5,
+      "parameters": {},
+      "hashes": {
+        "sequential.json": "61cfdd02540b18ebd8aea4a3e4d508fd4ffe1ef8441ce05e3a516d8419bf1c0b",
+        "parameters.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      }
+    },
+    {
+      "module": "capture",
+      "vector": true,
+      "registers": 7,
+      "gates": 24,
+      "parameters": {
+        "W": 3,
+        "HI": 4
+      },
+      "hashes": {
+        "sequential.json": "fb354087d5662d65ccffedd8e357b6cad3eab93a72e47363fc9c9dac68dbea4d",
+        "parameters.json": "a6c6a6e1ce2ea9c5b7942a88fcba4b140e206e514d6392a8e4b70a528b56c739"
+      }
+    }
+  ],
+  "rejected": [
+    "duplicate key",
+    "missing key",
+    "unknown field",
+    "wrong bit",
+    "invalid width",
+    "wrong bit index",
+    "trailing input",
+    "duplicate parameter",
+    "stale valid file",
+    "weakened target"
+  ],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+    "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+    "TemporalProof.lean": "baabcf880dbba1c81e0f69283810bee2af5e73647dddeac7123a3613753beab7",
+    "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6",
+    "Rejected.lean": "84cf92cdacabe25f01d7ea34fb413d6a75a8509dbaa405e8dc9613003e921969"
+  }
+}

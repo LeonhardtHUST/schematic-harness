@@ -1,0 +1,118 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "HDL.accepted",
+    "HDL.deterministic",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.sameCorrect",
+    "SV.traces",
+    "Composition.localEq",
+    "Composition.simultaneous",
+    "Composition.traces",
+    "Nested.connections",
+    "Nested.isolated",
+    "Nested.network",
+    "Nested.sampled",
+    "Nested.simultaneous",
+    "Nested.histories",
+    "Nested.verified",
+    "NestedProof.recursiveEq",
+    "NestedProof.evidence",
+    "NestedProof.correct",
+    "NestedAudit.binding",
+    "Composition.seedKeys",
+    "Composition.emitStep",
+    "Nested.emits",
+    "NestedEmission.evidence",
+    "NestedEmission.correct",
+    "OutputAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "tower",
+      "overrides": [
+        {
+          "name": "W",
+          "value": 2
+        }
+      ],
+      "parameters": {
+        "W": 2
+      },
+      "paths": ["tower.lo", "tower.lo.a", "tower.lo.b", "tower.hi", "tower.hi.a", "tower.hi.b"],
+      "tokens": 316,
+      "registers": 8,
+      "gates": 8,
+      "clock": {
+        "edge": "posedge",
+        "name": "clk"
+      },
+      "reset": {
+        "name": "rst_n",
+        "active": 0,
+        "kind": "async"
+      },
+      "hashes": {
+        "source.sv": "7bd777fc9c8a4811bc1c8e6218eadaf01731df0959ff0f4992bdfa2057a08eb3",
+        "hints.json": "c5847ffcaf86fc7345e22a68f1d6f963c026a9aa1a9616d4cae5a7a1c1d7c16f",
+        "parameters.json": "8a9f30b3b560c742fa2309cfdc0505ad33181756f75f46657d25e891733724c9",
+        "instances.json": "b89e1cf47645b330638699327eb3b21b8ba66de36468109a810baa601fa5c532",
+        "sequential.json": "08505701b02e41e17a45bcb289fd0c818590a081b45962c241b6837cdeae2b0d",
+        "emitted.sv": "6498b34a93360846c1a93d30e25177f05438e80552d98aaacdc2e3f7a2d497b0"
+      }
+    }
+  ],
+  "negativeChecks": {
+    "rejected": [
+      "stale HDL",
+      "wrong top parameter",
+      "repeated private path",
+      "aliased state",
+      "inner control binding",
+      "outer data binding",
+      "inner specialization",
+      "cross-layer clock",
+      "changed emitted edge",
+      "weakened theorem"
+    ],
+    "refuted": ["crossed D"],
+    "counterexample": {
+      "target": "hi__a___seq0",
+      "data": ["10", "00"],
+      "expected": ["00", "00"],
+      "actual": ["00", "10"]
+    }
+  },
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+    "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+    "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+    "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+    "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+    "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+    "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+    "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+    "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+    "NestedProof.lean": "234d789823601d3237f98b608fdcda314136cb26436e49959597319468911a32",
+    "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+    "NestedEmission.lean": "9b2fe16819268af984e2baee500b1336fa58f23c37ec91a5a26c259a0c2f9b09",
+    "OutputAudit.lean": "880e217de5c7f50eef356818b86b3f21c0814cd2086b398040523b8c67f027ea",
+    "Bypass.lean": "1466e7275072189714e72794e71e48d6aca18d8548904cd046386a1eed93a69e"
+  }
+}
