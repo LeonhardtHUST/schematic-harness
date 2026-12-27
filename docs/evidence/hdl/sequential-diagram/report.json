@@ -1,0 +1,67 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Diagram.invert",
+    "Diagram.clear",
+    "Diagram.rising",
+    "Diagram.one",
+    "Diagram.traces",
+    "Diagram.verified",
+    "DiagramProof.controls",
+    "DiagramProof.orderOK",
+    "DiagramProof.coversOK",
+    "DiagramProof.schematic",
+    "DiagramProof.evidence",
+    "DiagramProof.correct",
+    "DiagramAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "pipeline",
+      "registers": 4,
+      "components": 3,
+      "hashes": {
+        "sequential.json": "683f82b6fb196514d417205ef9b65006e84eb2956e1d239ec6d249f6693dd137",
+        "diagram.json": "7253fd1e9f5eb05a4f1357dee991f8a308e5ef6289eff844286788bd3fbd50af",
+        "hints.json": "ec8b2bd00b098b5fba158f45b39151cd832258ba6a12044a83e925e2f70e5989"
+      }
+    }
+  ],
+  "rejected": [
+    "cross-package D",
+    "wrong clock",
+    "wrong reset",
+    "forged pin roles",
+    "wrong supply",
+    "shorted inverse output",
+    "gate input",
+    "crossed port",
+    "stale bytes",
+    "aliased input hints",
+    "weakened theorem"
+  ],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+    "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+    "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+    "DiagramProof.lean": "efc357098aeb139d9a6435c719a124db4cb12b59b879b4d4becd0d6956765c77",
+    "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087"
+  }
+}

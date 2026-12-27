@@ -88,7 +88,7 @@ function validateSource(ir, contract) {
 }
 
 // A conceptual symbol has named pins and no model, package or supply pins.
-function conceptualGate(chip) {
+export function conceptualGate(chip) {
   const { id, type, terminals } = chip;
   const op = type.split('.')[1];
   if (

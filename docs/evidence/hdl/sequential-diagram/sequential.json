@@ -1,0 +1,230 @@
+{
+  "ir_version": "sequential-vector/1.0",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "left": null,
+      "right": null,
+      "width": 1,
+      "bits": [
+        {
+          "index": null,
+          "name": "clk"
+        }
+      ]
+    },
+    {
+      "name": "rst_n",
+      "direction": "input",
+      "left": null,
+      "right": null,
+      "width": 1,
+      "bits": [
+        {
+          "index": null,
+          "name": "rst_n"
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "direction": "input",
+      "left": 1,
+      "right": 0,
+      "width": 2,
+      "bits": [
+        {
+          "index": 1,
+          "name": "data_1"
+        },
+        {
+          "index": 0,
+          "name": "data_0"
+        }
+      ]
+    },
+    {
+      "name": "out",
+      "direction": "output",
+      "left": 1,
+      "right": 0,
+      "width": 2,
+      "bits": [
+        {
+          "index": 1,
+          "name": "out_1"
+        },
+        {
+          "index": 0,
+          "name": "out_0"
+        }
+      ]
+    }
+  ],
+  "state": [
+    {
+      "name": "first__q",
+      "direction": "state",
+      "left": 1,
+      "right": 0,
+      "width": 2,
+      "bits": [
+        {
+          "index": 1,
+          "name": "first__q_1"
+        },
+        {
+          "index": 0,
+          "name": "first__q_0"
+        }
+      ]
+    },
+    {
+      "name": "second__q",
+      "direction": "state",
+      "left": 1,
+      "right": 0,
+      "width": 2,
+      "bits": [
+        {
+          "index": 1,
+          "name": "second__q_1"
+        },
+        {
+          "index": 0,
+          "name": "second__q_0"
+        }
+      ]
+    }
+  ],
+  "core": {
+    "ir_version": "sequential-ir/1.0",
+    "clock": {
+      "edge": "posedge",
+      "name": "clk"
+    },
+    "reset": {
+      "name": "rst_n",
+      "active": 0,
+      "kind": "async"
+    },
+    "portOrder": ["clk", "rst_n", "data_1", "data_0", "out_1", "out_0"],
+    "registers": [
+      {
+        "name": "first__q_1",
+        "next": "first___seq0",
+        "reset": 0
+      },
+      {
+        "name": "first__q_0",
+        "next": "first___seq1",
+        "reset": 0
+      },
+      {
+        "name": "second__q_1",
+        "next": "second___seq0",
+        "reset": 0
+      },
+      {
+        "name": "second__q_0",
+        "next": "second___seq1",
+        "reset": 0
+      }
+    ],
+    "logic": {
+      "ir_version": "logic-ir/1.0",
+      "module": "pipeline",
+      "ports": [
+        {
+          "name": "data_1",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "data_0",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "out_1",
+          "direction": "output",
+          "width": 1,
+          "source": "second__q_1"
+        },
+        {
+          "name": "out_0",
+          "direction": "output",
+          "width": 1,
+          "source": "second__q_0"
+        },
+        {
+          "name": "first__q_1",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "first___seq0",
+          "direction": "output",
+          "width": 1,
+          "source": "first__$expr0"
+        },
+        {
+          "name": "first__q_0",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "first___seq1",
+          "direction": "output",
+          "width": 1,
+          "source": "first__$expr1"
+        },
+        {
+          "name": "second__q_1",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "second___seq0",
+          "direction": "output",
+          "width": 1,
+          "source": "second__$expr0"
+        },
+        {
+          "name": "second__q_0",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "second___seq1",
+          "direction": "output",
+          "width": 1,
+          "source": "second__$expr1"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "first__$expr0",
+          "op": "xor",
+          "args": ["data_1", "first__q_1"]
+        },
+        {
+          "id": "first__$expr1",
+          "op": "xor",
+          "args": ["data_0", "first__q_0"]
+        },
+        {
+          "id": "second__$expr0",
+          "op": "xor",
+          "args": ["first__q_1", "second__q_1"]
+        },
+        {
+          "id": "second__$expr1",
+          "op": "xor",
+          "args": ["first__q_0", "second__q_0"]
+        }
+      ]
+    }
+  }
+}

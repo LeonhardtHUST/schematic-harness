@@ -1,0 +1,81 @@
+{
+  "bits": [
+    {
+      "signal": "first__q[1]",
+      "unit": "U1.A",
+      "pins": {
+        "CLR": 1,
+        "D": 2,
+        "CLK": 3,
+        "PRE": 4,
+        "Q": 5,
+        "QN": 6
+      },
+      "next": "first___seq0",
+      "q": "first__q_1",
+      "driver": "first__$expr0",
+      "clock": "clk",
+      "reset": 0,
+      "qNet": "Q1",
+      "dNet": "D1"
+    },
+    {
+      "signal": "first__q[0]",
+      "unit": "U1.B",
+      "pins": {
+        "CLR": 13,
+        "D": 12,
+        "CLK": 11,
+        "PRE": 10,
+        "Q": 9,
+        "QN": 8
+      },
+      "next": "first___seq1",
+      "q": "first__q_0",
+      "driver": "first__$expr1",
+      "clock": "clk",
+      "reset": 0,
+      "qNet": "Q2",
+      "dNet": "D2"
+    },
+    {
+      "signal": "second__q[1]",
+      "unit": "U2.A",
+      "pins": {
+        "CLR": 1,
+        "D": 2,
+        "CLK": 3,
+        "PRE": 4,
+        "Q": 5,
+        "QN": 6
+      },
+      "next": "second___seq0",
+      "q": "second__q_1",
+      "driver": "second__$expr0",
+      "clock": "clk",
+      "reset": 0,
+      "qNet": "out_1",
+      "dNet": "D3"
+    },
+    {
+      "signal": "second__q[0]",
+      "unit": "U2.B",
+      "pins": {
+        "CLR": 13,
+        "D": 12,
+        "CLK": 11,
+        "PRE": 10,
+        "Q": 9,
+        "QN": 8
+      },
+      "next": "second___seq1",
+      "q": "second__q_0",
+      "driver": "second__$expr1",
+      "clock": "clk",
+      "reset": 0,
+      "qNet": "out_0",
+      "dNet": "D4"
+    }
+  ],
+  "unused": []
+}
