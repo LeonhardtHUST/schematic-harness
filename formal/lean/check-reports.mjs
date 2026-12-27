@@ -23,10 +23,19 @@ for (const suite of [
   'physical',
   'composition',
   'scaled',
+  'scaled-json',
   'sequential-diagram',
+  'nested',
+  'temporal-json',
+  'elaboration-json',
 ]) {
-  const file = 'docs/evidence/hdl/' + (folders[suite] ?? suite) + '/report.json';
-  const replay = execFileSync(process.execPath, ['formal/lean/' + suite + '/replay.mjs'], {
+  check(suite, 'replay', 'report');
+}
+check('temporal-json', 'source', 'source');
+
+function check(suite, runner, archive) {
+  const file = 'docs/evidence/hdl/' + (folders[suite] ?? suite) + '/' + archive + '.json';
+  const replay = execFileSync(process.execPath, ['formal/lean/' + suite + '/' + runner + '.mjs'], {
     encoding: 'utf8',
   });
   assert.deepEqual(JSON.parse(replay), JSON.parse(readFileSync(file, 'utf8')));

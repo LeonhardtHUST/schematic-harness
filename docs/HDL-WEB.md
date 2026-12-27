@@ -11,11 +11,15 @@
 ## 层次与时序 HDL
 
 1. 点**层次与时序 HDL**，选择层次组合 Verilog、单模块时序 SV 或多实例时序 SV。读取 UTF-8 文件并填写顶层。多个参数用空格分开，例如 `W=2 MODE=1`。仅填写模块声明过的参数。
-2. 导入[两级流水线](evidence/hdl/composition/pipeline.sv)时选择多实例时序 SV，顶层填 `pipeline`，参数填 `W=2`。选择 **SN74HC 芯片**，点**生成并核验**，得到两片 SN74HC74N 和一片 SN74HC86N。**裸门与寄存器芯片**只拆开组合逻辑。绘制时序图要求上升沿和低有效异步复位。其他受支持的单时钟控制可选**仅核验源码与 IR**。
+2. 导入[两级流水线](evidence/hdl/composition/pipeline.sv)时选择多实例时序 SV，顶层填 `pipeline`，参数填 `W=2`。选择 **SN74HC 芯片**，点**生成并核验**，得到两片 SN74HC74N 和一片 SN74HC86N。**裸门与寄存器芯片**只拆开组合逻辑。绘制时序图要求上升沿和低有效异步复位。其他受支持的单时钟控制可选**仅核验源码与 IR**。要试多层实例，导入 [tower.sv](evidence/hdl/nested/tower.sv)，把顶层改为 `tower`，保留 `W=2`。这张图有四片寄存器和两片异或芯片。
 3. 关闭窗口，编辑并保存图稿。重新打开面板，核对源码、参数和映射，点**核验当前图稿**。保存图稿按服务端修订校验，未保存的编辑按草稿核验。工程不保存本次输入源码，请另存原件。
 4. **下载 IR**保留生成时的候选，**下载 Lean 证明**保留原始源码、参数、图稿和回执。运行 `node scripts/hdl-design.mjs --check FILE.design.json` 重新展开和证明。见[浏览器下载样本](evidence/hdl/design/README.md)。
 
 `source-ir` 覆盖源码与 IR。层次组合图的接线另由映射器核对。`source-ir-pins` 还要求另一组 Lean 目标核对同一份时序 IR 与[图稿引脚](evidence/hdl/sequential-diagram/README.md)。布局、物理延迟和芯片实物均不在命题内。
+
+新版 `hdl-design/2` 另含 [时序 IR 和参数原文](evidence/hdl/temporal-json/README.md)或[展开见证与 Logic IR 原文](evidence/hdl/elaboration-json/README.md)的 Lean 核验。文件须按导出器的字段顺序生成。核验只读 IR 时，图稿引脚不在证明范围。重放旧版 `hdl-design/1` 仍按原范围复算，不会替旧文件补发新版结论。
+
+在思源中，先保存至笔记，再点**核验当前图稿**。已保存附件用 `binding.document.asset` 标记，工作台工程用 `id` 和 `revision` 标记，未保存时按草稿处理。服务只核对收到的附件标识与图稿，离线证书不能证明笔记仍指向同一附件。
 
 ## 核验导出和定位反例
 
@@ -34,7 +38,7 @@
 | `PARTIAL`                         | 已核验列出的输出。其余端口仍为 UNKNOWN，不能判定整图等价 |
 | `UNKNOWN` 或 `UNAVAILABLE`        | 没有获得本次证明。可查看已完成的回读、参考比较和归档结果 |
 
-输入超过 16 个或逻辑节点达到 24 个时，标量预览改走[逐输出核验](evidence/hdl/scaled/README.md)。重放某个输出可用 `node scripts/hdl-prove-cones.mjs --check FILE.proof.json --output Y11`。这条路径检查逻辑门图。较小图稿的新版证明还含[端子表和 JSON 原文](evidence/hdl/physical/README.md)，以 `Pins.bound` 为准。
+输入超过 16 个或逻辑节点达到 24 个时，标量预览改走[逐输出核验](evidence/hdl/scaled/README.md)。重放某个输出可用 `node scripts/hdl-prove-cones.mjs --check FILE.proof.json --output Y11`。带 `ConePins.correct` 的回执还检查图稿端子表。若只有部分输出通过，保留已证部分，失败或超时输出不能计入全图等价。较小图稿的新版证明还含[端子表和 JSON 原文](evidence/hdl/physical/README.md)，以 `Pins.bound` 为准。
 
 Reader 图稿须先解决各个交点，再对完整接线填写复核说明。单独更改状态或复制旧会话记录无法授权导出。实测见[半加器复核](evidence/hdl/reader/README.md)。
 

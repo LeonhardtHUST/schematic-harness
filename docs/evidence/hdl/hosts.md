@@ -1,5 +1,7 @@
 # HDL 跨宿主文档验收
 
+[三层时序样例](nested/tower.sv)在[思源 Linux 桌面发行版](siyuan-desktop/README.md)和 [Windows DSH 原生面板](dsh-desktop/README.md)各完成 20 + 13 + 14 项核验。[回归测试](../../../tests/hdl/siyuan-desktop.test.js)逐项对照源码、时序 IR、参数、实例及图稿的五份摘要和三组证明。思源证书保留第二版附件 ID，DSH 证书保留工程 ID 和修订号。DSH 用独立 Electron 加载安装资源，测试插件只在临时配置中启用。
+
 [层次与时序](design/README.md)在工作台和[Windows Electron 专用窗口](windows-design/README.md)实测。保存修订、下载失效与离线重放分别验收。另有[Reader 盲读和人工复核](reader/README.md)。这些流程尚未在 DSH 和思源的桌面发行包中复测。
 
 [上一轮实测](frontend/README.md)包括 DSH Web 原生核验、思源嵌入和 Windows Edge 访问 WSL 服务。单图会话只能按当前保存修订请求证明。下载后可在其他目录重放。下文保留早期归档与文档桥测试，方便区分已审文件匹配和新的逐件证明。
