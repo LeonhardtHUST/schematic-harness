@@ -23,6 +23,7 @@ theorem binding : frozen = readBundleFiles ∧ cones = readCones := ⟨rfl,rfl�
 #print axioms HDL.uniqueOutputs
 #print axioms Scaled.expandEq
 #print axioms Scaled.scheduling
+#print axioms Scaled.readyEq
 #print axioms Scaled.localCorrect
 #print axioms Scaled.observations
 #print axioms Scaled.verified

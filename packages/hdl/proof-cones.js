@@ -21,7 +21,15 @@ const frontend = [
   'Validation',
   'ReadArtifact',
 ];
-const scaled = ['ConeIndex', 'ConeTheory', 'ConeInputs', 'ConeCircuit', 'ConeAudit', 'ConeFull'];
+const scaled = [
+  'ConeIndex',
+  'ConeSchedule',
+  'ConeTheory',
+  'ConeInputs',
+  'ConeCircuit',
+  'ConeAudit',
+  'ConeFull',
+];
 const targets = [
   'HDL.accepted',
   'HDL.parseScalar',
@@ -29,6 +37,7 @@ const targets = [
   'HDL.uniqueOutputs',
   'Scaled.expandEq',
   'Scaled.scheduling',
+  'Scaled.readyEq',
   'Scaled.localCorrect',
   'Scaled.observations',
   'Scaled.verified',
@@ -41,6 +50,8 @@ const targets = [
 const expected = (names) =>
   names.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
 const completeGoal = 'ConeCircuit.complete';
+const pinGoals = ['ConeBoard.checkEq', 'ConePins.correct', 'ConePins.binding'];
+const retryReasons = new Set(['LIMIT', 'CHECK_FAILED', 'RETRY_LIMIT']);
 const inputLimit = 16;
 const workLimit = 1_000_000;
 
@@ -115,7 +126,50 @@ function failed(error) {
     : 'CHECK_FAILED';
 }
 
-async function stage(dir, files, lean, signal) {
+// An unsuccessful batch grants no credit. On each retry also prove every
+// earlier success, keeping one audited Lean theorem for the final subset.
+export async function checkBatches(plan, check, signal) {
+  let accepted = [];
+  let attempts = 0;
+  let deadline;
+  async function visit(batch, priorFailure) {
+    if (!batch.length) return;
+    signal?.throwIfAborted();
+    if (attempts >= 13 || (deadline !== undefined && performance.now() >= deadline)) {
+      for (const output of batch) output.reason = 'RETRY_LIMIT';
+      return;
+    }
+    let reason = priorFailure;
+    if (!reason) {
+      const selected = [...accepted, ...batch];
+      try {
+        attempts++;
+        await check(selected, deadline && Math.min(deadline, performance.now() + 30000));
+        signal?.throwIfAborted();
+        accepted = selected;
+        return;
+      } catch (error) {
+        if (signal?.aborted || error.code === 'ENOENT') throw error;
+        reason = failed(error);
+        deadline ??= performance.now() + 120000;
+      }
+    }
+    if (batch.length === 1) {
+      batch[0].reason = reason;
+      return;
+    }
+    const mid = Math.floor(batch.length / 2);
+    const before = accepted.length;
+    await visit(batch.slice(0, mid));
+    // If the left half passed, the new prefix plus the right half is
+    // exactly the failed batch. Split it without spending the same budget twice.
+    await visit(batch.slice(mid), accepted.length === before + mid ? reason : undefined);
+  }
+  await visit(plan.filter((p) => !p.reason));
+  return accepted;
+}
+
+async function stage(dir, files, lean, signal, physical) {
   const env = { LEAN_PATH: dir };
   for (const k of [
     'PATH',
@@ -128,13 +182,15 @@ async function stage(dir, files, lean, signal) {
     'ELAN_HOME',
   ])
     if (process.env[k]) env[k] = process.env[k];
-  async function exec(args) {
+  async function exec(args, deadline) {
+    const timeout = deadline === undefined ? 120000 : Math.ceil(deadline - performance.now());
+    if (timeout <= 0) throw Object.assign(Error('Retry time exhausted'), { timedOut: true });
     const { stdout, stderr } = await run(lean, args, {
       cwd: dir,
       env,
       signal,
       windowsHide: true,
-      timeout: 120000,
+      timeout,
       killSignal: 'SIGKILL',
       maxBuffer: 256 * 1024,
     });
@@ -148,9 +204,18 @@ async function stage(dir, files, lean, signal) {
     await writeFile(join(dir, name), content, { flag: 'wx' });
   }
   for (const name of ['actual.v', 'reference.v', 'candidate.json']) await save(name, files[name]);
+  const wired = physical !== undefined;
+  if (wired) {
+    const rows = JSON.stringify(physical);
+    if (!Array.isArray(physical) || Buffer.byteLength(rows) > 8 * 1024 * 1024)
+      throw Error('Invalid electrical table');
+    await save('physical.json', rows);
+  }
   for (const [folder, list] of [
     ['frontend', frontend],
     ['scaled', scaled],
+    ['physical', wired ? ['Encoded', 'PinLogic'] : []],
+    ['scaled', wired ? ['ConeBoard', 'ConePins'] : []],
   ])
     for (const name of list) {
       const file = name + '.lean';
@@ -159,34 +224,40 @@ async function stage(dir, files, lean, signal) {
         await readFile(new URL('../../formal/lean/' + folder + '/' + file, import.meta.url)),
       );
     }
-  async function compile(name, goals = []) {
-    const log = await exec([
-      '-s',
-      '65536',
-      '-j',
-      '1',
-      '-M',
-      '1536',
-      '-o',
-      name + '.olean',
-      name + '.lean',
-    ]);
+  async function compile(name, goals = [], deadline) {
+    const log = await exec(
+      ['-s', '65536', '-j', '1', '-M', '1536', '-o', name + '.olean', name + '.lean'],
+      deadline,
+    );
     if (log !== expected(goals)) throw Error('Unexpected Lean output in ' + name);
   }
-  for (const name of [...frontend, 'ConeIndex', 'ConeTheory', 'ConeInputs']) await compile(name);
-  return { hashes, save, compile };
+  for (const name of [...frontend, 'ConeIndex', 'ConeSchedule', 'ConeTheory', 'ConeInputs'])
+    await compile(name);
+  if (wired) for (const name of ['Encoded', 'PinLogic', 'ConeBoard']) await compile(name);
+  return { hashes, compile };
 }
 
-function certificate(files, input, plan, hashes) {
+function certificate(files, input, plan, hashes, physical) {
   const chosen = plan.filter((p) => !p.reason);
   const all = input.actual.logic.ports.filter((p) => p.direction === 'output');
   const complete = chosen.length === all.length;
+  const skipped = plan.filter((p) => retryReasons.has(p.reason));
+  const binding = { ...hashes, 'cones.json': sha(JSON.stringify(chosen)) };
+  if (skipped.length) binding['skipped.json'] = sha(JSON.stringify(skipped));
+  else delete binding['skipped.json'];
   return {
     format: 'hdl-cones/1',
     lean: '4.8.0',
-    goals: complete ? [...targets, completeGoal] : chosen.length ? [...targets] : [],
+    goals: chosen.length
+      ? [
+          ...targets,
+          ...(physical === undefined ? [] : pinGoals),
+          ...(complete ? [completeGoal] : []),
+        ]
+      : [],
+    ...(physical === undefined ? {} : { physical }),
     axioms: [],
-    hashes: { ...hashes, 'cones.json': sha(JSON.stringify(chosen)) },
+    hashes: binding,
     candidate: input,
     source: files['actual.v'],
     reference: files['reference.v'] || null,
@@ -195,7 +266,24 @@ function certificate(files, input, plan, hashes) {
   };
 }
 
-export async function proveCones(files, { lean = 'lean', signal, outputs } = {}, afterAudit) {
+function resultFor(record) {
+  if (record.complete) return { status: 'PROVED', certificate: record };
+  const unknown = record.outputs.filter((p) => p.reason);
+  const failure = unknown.find((p) => retryReasons.has(p.reason));
+  if (failure && unknown.length === record.outputs.length)
+    return { status: 'UNKNOWN', reason: failure.reason, outputs: record.outputs };
+  return {
+    status: unknown.length === record.outputs.length ? 'UNKNOWN' : 'PARTIAL',
+    reason: failure?.reason ?? (unknown.length ? 'CONE_LIMIT' : 'OUTPUT_SUBSET'),
+    certificate: record,
+  };
+}
+
+export async function proveCones(
+  files,
+  { lean = 'lean', signal, outputs, physical } = {},
+  afterAudit,
+) {
   const input = parseUniqueJson(files['candidate.json'], 1_000_000);
   if (
     !isDeepStrictEqual(
@@ -204,26 +292,25 @@ export async function proveCones(files, { lean = 'lean', signal, outputs } = {},
     )
   )
     throw Error('Proof input or binding changed');
+  if (physical !== undefined) physical = structuredClone(physical);
   const plan = planCones(files, outputs);
-  const chosen = plan.filter((p) => !p.reason);
   const dir = await mkdtemp(join(tmpdir(), 'hdl-cones-'));
   try {
-    const { hashes, save, compile } = await stage(dir, files, lean, signal);
-    await save('cones.json', JSON.stringify(chosen));
-    const record = certificate(files, input, plan, hashes);
-    if (chosen.length) {
-      await compile('ConeCircuit');
-      await compile('ConeAudit', targets);
-      if (record.complete) await compile('ConeFull', [completeGoal]);
-      if (afterAudit) await afterAudit(dir, compile, targets);
-    }
-    return record.complete
-      ? { status: 'PROVED', certificate: record }
-      : {
-          status: chosen.length ? 'PARTIAL' : 'UNKNOWN',
-          reason: plan.some((p) => p.reason) ? 'CONE_LIMIT' : 'OUTPUT_SUBSET',
-          certificate: record,
-        };
+    const { hashes, compile } = await stage(dir, files, lean, signal, physical);
+    const count = input.actual.logic.ports.filter((p) => p.direction === 'output').length;
+    const chosen = await checkBatches(
+      plan,
+      async (selected, deadline) => {
+        await writeFile(join(dir, 'cones.json'), JSON.stringify(selected));
+        await compile('ConeCircuit', [], deadline);
+        await compile('ConeAudit', targets, deadline);
+        if (physical !== undefined) await compile('ConePins', pinGoals, deadline);
+        if (selected.length === count) await compile('ConeFull', [completeGoal], deadline);
+      },
+      signal,
+    );
+    if (afterAudit && chosen.length) await afterAudit(dir, compile, targets);
+    return resultFor(certificate(files, input, plan, hashes, physical));
   } catch (error) {
     if (signal?.aborted || error.code === 'ENOENT' || afterAudit) throw error;
     const reason = failed(error);
@@ -250,17 +337,36 @@ export async function replayCones(proof, { outputs, ...options } = {}) {
   const files = candidate(proof.source, proof.candidate?.diagram, proof.reference ?? undefined);
   const recorded = proof.outputs.map((p) => p.name);
   const plan = planCones(files, recorded);
+  for (const [i, p] of plan.entries()) {
+    const reason = proof.outputs[i].reason;
+    if (!p.reason && retryReasons.has(reason)) p.reason = reason;
+  }
   const input = JSON.parse(files['candidate.json']);
   if (
-    !isDeepStrictEqual(certificate(files, input, plan, proof.hashes), proof) ||
+    (proof.physical === undefined
+      ? proof.hashes?.['physical.json'] !== undefined
+      : proof.hashes?.['physical.json'] !== sha(JSON.stringify(proof.physical))) ||
+    !isDeepStrictEqual(certificate(files, input, plan, proof.hashes, proof.physical), proof) ||
     Object.entries(files).some(([k, v]) => proof.hashes?.[k] !== sha(v))
   )
     throw Error('Cone input or binding changed');
   if (outputs?.some((name) => !recorded.includes(name)))
     throw Error('Output outside recorded scope');
-  const result = await proveCones(files, { ...options, outputs: outputs ?? recorded });
+  // Runtime limits may differ across machines. Recheck all positive claims,
+  // retaining diagnostics only as history. Explicit selection can retry them.
+  const proved = plan.filter((p) => !p.reason).map((p) => p.name);
+  const scope = outputs ?? (proof.hashes['skipped.json'] && proved.length ? proved : recorded);
+  const result = await proveCones(files, { ...options, outputs: scope, physical: proof.physical });
   if (!result.certificate) throw Error('Cone verification did not finish: ' + result.reason);
-  if (!isDeepStrictEqual(certificate(files, input, plan, result.certificate.hashes), proof))
-    throw Error('Cone replay differs');
-  return result;
+  const fresh = certificate(files, input, plan, result.certificate.hashes, proof.physical);
+  if (!isDeepStrictEqual(fresh, proof)) throw Error('Cone replay differs');
+  if (outputs) return result;
+  if (
+    !isDeepStrictEqual(
+      result.certificate.outputs.filter((p) => p.status === 'PROVED').map((p) => p.name),
+      proved,
+    )
+  )
+    throw Error('Cone verification did not finish: ' + result.reason);
+  return resultFor(fresh);
 }

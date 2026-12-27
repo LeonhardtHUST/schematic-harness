@@ -31,6 +31,12 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
   const complete = generated.status === 'PROVED';
   const pins = JSON.stringify(pinTable(ir, contract, data.ports));
   const include = generated.scope === 'diagram-export-reference';
+  const skipped =
+    cones && Array.isArray(cert.outputs)
+      ? cert.outputs
+          .filter((p) => ['LIMIT', 'CHECK_FAILED', 'RETRY_LIMIT'].includes(p.reason))
+          .map(({ name, support, reason }) => ({ name, support, reason }))
+      : [];
   if (
     (!include && generated.scope !== 'diagram-export') ||
     (include &&
@@ -53,6 +59,8 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
       (cert.complete !== complete ||
         complete !== cert.goals.includes('ConeCircuit.complete') ||
         !Array.isArray(cert.outputs) ||
+        cert.hashes?.['skipped.json'] !==
+          (skipped.length ? await hex(JSON.stringify(skipped)) : undefined) ||
         cert.hashes?.['cones.json'] !==
           (await hex(
             JSON.stringify(
@@ -66,15 +74,22 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
         cert.outputs.some(
           (p) =>
             !contract.outputs.some((id) => data.ports[id].name === p.name) ||
+            (p.status === 'PROVED' && p.reason !== undefined) ||
             !['PROVED', 'UNKNOWN'].includes(p.status),
         ) ||
         !cert.outputs.some((p) => p.status === 'PROVED') ||
         complete !== cert.outputs.every((p) => p.status === 'PROVED'))) ||
     ((cert.physical !== undefined ||
       cert.goals.includes('Pins.bound') ||
+      cert.goals.includes('ConePins.correct') ||
+      cert.goals.includes('ConePins.binding') ||
+      cert.hashes?.['ConePins.lean'] !== undefined ||
       cert.hashes?.['physical.json'] !== undefined) &&
-      (cones ||
-        !cert.goals.includes('Pins.bound') ||
+      (!cert.goals.includes(cones ? 'ConePins.correct' : 'Pins.bound') ||
+        cert.goals.includes(cones ? 'Pins.bound' : 'ConePins.correct') ||
+        (cones &&
+          (!cert.goals.includes('ConePins.binding') ||
+            !cert.goals.includes('ConeBoard.checkEq'))) ||
         JSON.stringify(cert.physical) !== pins ||
         cert.hashes?.['physical.json'] !== (await hex(pins)))) ||
     cert.source !== data.source ||
@@ -130,9 +145,12 @@ export function showProof(result, download) {
     : result.scope === 'diagram-export-reference'
       ? 'Lean 已证明图稿、导出和参考等价'
       : 'Lean 已证明图稿与导出等价，未证明参考';
-  if (result.certificate.physical) label.textContent += '，已核对端子表与 JSON 原文';
+  if (result.certificate.physical && !result.certificate.outputs)
+    label.textContent += '，已核对端子表与 JSON 原文';
   if (result.certificate.outputs) {
-    label.textContent += '（按逻辑锥核验，未核对物理端子）';
+    label.textContent += result.certificate.physical
+      ? '（按逻辑锥核验，已核对物理端子及端子表原文）'
+      : '（按逻辑锥核验，未核对物理端子）';
     for (const item of result.certificate.outputs)
       if (item.status !== 'PROVED') line(item.name + ' 未完成，' + item.reason);
   }

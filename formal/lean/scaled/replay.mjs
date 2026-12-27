@@ -3,6 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { candidate } from '../../../packages/hdl/proof.js';
 import { planCones, proveCones, replayCones } from '../../../packages/hdl/proof-cones.js';
+import { importVerilog } from '../../../packages/hdl/import.js';
+import { atInterface } from '../../../packages/hdl/interface.js';
+import { pinTable } from '../../../packages/hdl/pin-table.js';
+import { createOperations } from '../../../packages/protocol/operations.js';
 
 const dir = new URL('../../../docs/evidence/hdl/scaled/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, dir), 'utf8');
@@ -60,6 +64,49 @@ assert.equal(single.status, 'PARTIAL');
 assert.equal(single.reason, 'OUTPUT_SUBSET');
 assert.equal(single.certificate.outputs.length, 1);
 assert.equal(single.certificate.outputs[0].name, 'Y11');
+
+// Make the middle output genuinely different. Only the other two may
+// survive a failed joint proof. Both must still bind all the wiring.
+const mixed = read('mixed.v');
+const { ir, contract } = importVerilog(mixed, 'gates');
+const { data } = await createOperations({}).operate({
+  action: 'verilog',
+  ir,
+  options: { style: 'structural', contract },
+});
+const physical = pinTable(ir, contract, data.ports);
+const split = await proveCones(
+  candidate(data.source, atInterface(data), mixed.replace('A ^ B', 'A & B')),
+  { ...options, physical },
+  async (cwd, compile) => {
+    const bad = structuredClone(physical);
+    assert.deepEqual(bad[8], ['A', 'A', 'B', 'B', 'Y', 'FIRST']);
+    bad[8][1] = 'B';
+    writeFileSync(join(cwd, 'physical.json'), JSON.stringify(bad));
+    await assert.rejects(
+      compile('ConePins'),
+      (error) => error.code === 1 && /type mismatch|expected to have type/.test(error.stdout),
+    );
+    await assert.rejects(
+      compile('ConeBoard'),
+      (error) =>
+        error.code === 1 && /application type mismatch[\s\S]*fastChecked/.test(error.stdout),
+    );
+  },
+);
+assert.equal(split.status, 'PARTIAL');
+const recovered = split.certificate;
+assert.deepEqual(
+  recovered.outputs.map((p) => [p.name, p.status, p.reason]),
+  [
+    ['FIRST', 'PROVED', undefined],
+    ['MIDDLE', 'UNKNOWN', 'CHECK_FAILED'],
+    ['THIRD', 'PROVED', undefined],
+  ],
+);
+assert.ok(recovered.goals.includes('ConePins.correct'));
+assert.ok(!recovered.goals.includes('ConeCircuit.complete'));
+assert.deepEqual(await replayCones(recovered, options), split);
 const { goals, lean, axioms } = wide.certificate;
 const modules = Object.fromEntries(
   Object.entries(wide.certificate.hashes).filter(([name]) => name.endsWith('.lean')),
@@ -103,11 +150,20 @@ console.log(
         summarize(clipped, 'neighbors.v', 'reverse.v'),
         summarize(single, 'neighbors.v', 'reverse.v', ['Y11']),
       ],
+      recovered: {
+        file: 'mixed.v',
+        status: split.status,
+        outputs: recovered.outputs,
+        goals: recovered.goals,
+        hashes: recovered.hashes,
+      },
       rejected: [
         'stale bytes',
         'missing input in support',
         'incomplete coverage',
         'wrong gate with colliding names',
+        'stale pin table',
+        'incorrect input pin',
       ],
     },
     null,

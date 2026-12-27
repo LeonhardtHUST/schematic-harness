@@ -232,11 +232,11 @@ export async function proveExport(exported, reference, lean, signal, ir, contrac
       include ? reference : undefined,
     );
     const scope = include ? 'diagram-export-reference' : 'diagram-export';
+    const physical = pinTable(ir, contract, exported.ports);
     if (contract.inputs.length > 16 || exported.logic.nodes.length >= 24) {
       const { proveCones } = await import('./proof-cones.js');
-      return { scope, ...(await proveCones(files, { lean, signal })) };
+      return { scope, ...(await proveCones(files, { lean, signal, physical })) };
     }
-    const physical = pinTable(ir, contract, exported.ports);
     const certificate = await compileProof(files, { lean, signal, physical });
     return { status: 'PROVED', scope, certificate };
   });

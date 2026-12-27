@@ -1,0 +1,59 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Pins.exactText",
+    "ScaledText.lossless",
+    "ScaledText.same",
+    "ScaledText.diagram",
+    "ScaledText.tokens",
+    "ScaledText.logic",
+    "ScaledText.reference",
+    "ScaledText.aligned",
+    "ScaledText.checked",
+    "ScaledText.complete",
+    "ScaledAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "neighbors",
+      "inputs": 24,
+      "gates": 47,
+      "reference": true,
+      "bytes": 18717,
+      "hashes": {
+        "candidate.json": "99d4ff81dc9b53fdd12c6b102a22d4dad67eb9c3f4cbe5c3975195dbc984a035",
+        "actual.v": "3d2a3be546a56e03e2250f76a762679584623b42ab518290f41b061cd8d50f1f",
+        "reference.v": "f8e06162532e6a130e5c8b2f26efee30198df3bf8118a1b1212a0d404e47b20e"
+      }
+    },
+    {
+      "module": "cascade",
+      "inputs": 128,
+      "gates": 254,
+      "reference": false,
+      "bytes": 45956,
+      "hashes": {
+        "candidate.json": "e5062a64d6f4fa6a43c2edc95b486b1871d45107307cfdf2a6ff3962a17e7bd0",
+        "actual.v": "f00562486f3f406639f9bf7075097dd330f85d27e0f028f12d4163d026fd74ce",
+        "reference.v": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "rejected": ["stale file", "ignored field"],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "ScaledJSON.lean": "63592af82f2c5689970693d3d1a98f85ecfdcd2660d583540b730fbc7f47481c",
+    "ScaledParts.lean": "42a29f07ab5f7bbb31b5d91e62792e6557fbe493710d6a29640d4079213d9725",
+    "ScaledCheck.lean": "dea6ff014de91fa8616a2f72364233adbe86d098245b93e821dcd33336b36689",
+    "ScaledAudit.lean": "a21568c5fccd8ff5da3cf4180f4653b19186bf2ee79049cc7792bcd70c9ec4cd"
+  }
+}

@@ -1,0 +1,373 @@
+{
+  "format": "hdl-cones/1",
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "Scaled.expandEq",
+    "Scaled.scheduling",
+    "Scaled.readyEq",
+    "Scaled.localCorrect",
+    "Scaled.observations",
+    "Scaled.verified",
+    "Scaled.full",
+    "ConeInputs.base",
+    "ConeCircuit.evidence",
+    "ConeCircuit.correct",
+    "ConeAudit.binding",
+    "ConeBoard.checkEq",
+    "ConePins.correct",
+    "ConePins.binding"
+  ],
+  "physical": [
+    ["mixed", "GND", "VCC"],
+    ["A", "B"],
+    ["FIRST", "MIDDLE", "THIRD"],
+    [],
+    ["A", "B", "FIRST", "MIDDLE", "THIRD"],
+    [],
+    ["A", "A", "B", "B", "FIRST", "FIRST", "MIDDLE", "MIDDLE", "THIRD", "THIRD"],
+    ["G1", "logic_basic.and", "logic_gate", "", ""],
+    ["A", "A", "B", "B", "Y", "FIRST"],
+    [],
+    [],
+    [],
+    ["G2", "logic_basic.xor", "logic_gate", "", ""],
+    ["A", "A", "B", "B", "Y", "MIDDLE"],
+    [],
+    [],
+    [],
+    ["G3", "logic_basic.or", "logic_gate", "", ""],
+    ["A", "A", "B", "B", "Y", "THIRD"],
+    [],
+    [],
+    []
+  ],
+  "axioms": [],
+  "hashes": {
+    "actual.v": "648b9070100a22a4631eb46f0d26d6b6325fd20fc66371d2e08bf743e0e2fde0",
+    "reference.v": "45da3807913d8b0503c560835548d735c7c19b11b26d16a3f8f4bc9d509ceb86",
+    "candidate.json": "12c2cea4b95a2e0976ddaf7fe163ada06a1c60a3127c1cb82741c5413f637d61",
+    "physical.json": "a3ae252e5b0522eed1689c1a548a5620d27a61f60a3e3846bcf388b577f62a7b",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "ConeIndex.lean": "2e44a81f456f4a0c9bd7e7879db477f8070e5d1de0d3e592a4359bd51d41cbd2",
+    "ConeSchedule.lean": "4857c3fa1797600a0a46d04e94d6b0b7f83c5203ecb697066a3627a0dfe8906e",
+    "ConeTheory.lean": "654b2e4edd60f01dcb589fb56219f2c71a2239ed7d6a49507e8e9758c0827e35",
+    "ConeInputs.lean": "44dae5a92d125a793a874b4dab30a421e231e4735b8d354a5caf5901dcbe2f90",
+    "ConeCircuit.lean": "d2b7f85e4591f142b5a9762c3bbde91a6e848f0cc51fe14d0eafd6d278d0530a",
+    "ConeAudit.lean": "237e635cc4d292b389950594206bdbe1475defd2463eab9f1a6d41d3e2845cbd",
+    "ConeFull.lean": "8dfd5ffb7f6a177fb6996e48432f162af0eb1592c48976ef73f24775b374f3b3",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "ConeBoard.lean": "50d7ff8f3c79ce860f03a84f19997c36d4f42daeb65bb4b539d0e258be381b4b",
+    "ConePins.lean": "65c97698926d98d454037bbe1ba055be4ce41075536b68c91e8adc9592d7fc2e",
+    "cones.json": "27523b9bb9f2bfa005244ae1c63949f6795491e8a2d913c5ce24ca85c827877a",
+    "skipped.json": "d53acdbac36dcecfd05556c150b2ba6e1aea851d851331e7973cff362c2e888a"
+  },
+  "candidate": {
+    "diagram": {
+      "ir_version": "logic-ir/1.0",
+      "module": "mixed",
+      "ports": [
+        {
+          "name": "A",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "B",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "FIRST",
+          "direction": "output",
+          "width": 1,
+          "source": "@G1"
+        },
+        {
+          "name": "MIDDLE",
+          "direction": "output",
+          "width": 1,
+          "source": "@G2"
+        },
+        {
+          "name": "THIRD",
+          "direction": "output",
+          "width": 1,
+          "source": "@G3"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "@G1",
+          "op": "and",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@G2",
+          "op": "xor",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@G3",
+          "op": "or",
+          "args": ["A", "B"]
+        }
+      ]
+    },
+    "actual": {
+      "tokens": [
+        "module",
+        "mixed",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "output",
+        "wire",
+        "FIRST",
+        ",",
+        "output",
+        "wire",
+        "MIDDLE",
+        ",",
+        "output",
+        "wire",
+        "THIRD",
+        ")",
+        ";",
+        "wire",
+        "G1",
+        ";",
+        "wire",
+        "G2",
+        ";",
+        "wire",
+        "G3",
+        ";",
+        "and",
+        "(",
+        "G1",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "xor",
+        "(",
+        "G2",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "or",
+        "(",
+        "G3",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "assign",
+        "FIRST",
+        "=",
+        "G1",
+        ";",
+        "assign",
+        "MIDDLE",
+        "=",
+        "G2",
+        ";",
+        "assign",
+        "THIRD",
+        "=",
+        "G3",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "mixed",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "FIRST",
+            "direction": "output",
+            "width": 1,
+            "source": "G1"
+          },
+          {
+            "name": "MIDDLE",
+            "direction": "output",
+            "width": 1,
+            "source": "G2"
+          },
+          {
+            "name": "THIRD",
+            "direction": "output",
+            "width": 1,
+            "source": "G3"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "G1",
+            "op": "and",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "G2",
+            "op": "xor",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "G3",
+            "op": "or",
+            "args": ["A", "B"]
+          }
+        ]
+      }
+    },
+    "reference": {
+      "tokens": [
+        "module",
+        "mixed",
+        "(",
+        "input",
+        "A",
+        ",",
+        "B",
+        ",",
+        "output",
+        "FIRST",
+        ",",
+        "MIDDLE",
+        ",",
+        "THIRD",
+        ")",
+        ";",
+        "assign",
+        "FIRST",
+        "=",
+        "A",
+        "&",
+        "B",
+        ";",
+        "assign",
+        "MIDDLE",
+        "=",
+        "A",
+        "&",
+        "B",
+        ";",
+        "assign",
+        "THIRD",
+        "=",
+        "A",
+        "|",
+        "B",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "mixed",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "FIRST",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr0"
+          },
+          {
+            "name": "MIDDLE",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr1"
+          },
+          {
+            "name": "THIRD",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr2"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "$expr0",
+            "op": "and",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr1",
+            "op": "and",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr2",
+            "op": "or",
+            "args": ["A", "B"]
+          }
+        ]
+      }
+    }
+  },
+  "source": "module mixed(\n  input wire A,\n  input wire B,\n  output wire FIRST,\n  output wire MIDDLE,\n  output wire THIRD\n);\n  wire G1;\n  wire G2;\n  wire G3;\n  and (G1, A, B);\n  xor (G2, A, B);\n  or (G3, A, B);\n  assign FIRST = G1;\n  assign MIDDLE = G2;\n  assign THIRD = G3;\nendmodule\n",
+  "reference": "module mixed(input A, B, output FIRST, MIDDLE, THIRD);\n  assign FIRST = A & B;\n  assign MIDDLE = A & B;\n  assign THIRD = A | B;\nendmodule\n",
+  "outputs": [
+    {
+      "name": "FIRST",
+      "support": ["A", "B"],
+      "status": "PROVED"
+    },
+    {
+      "name": "MIDDLE",
+      "support": ["A", "B"],
+      "reason": "CHECK_FAILED",
+      "status": "UNKNOWN"
+    },
+    {
+      "name": "THIRD",
+      "support": ["A", "B"],
+      "status": "PROVED"
+    }
+  ],
+  "complete": false
+}

@@ -9,6 +9,7 @@ const { values, positionals } = parseArgs({
   options: {
     check: { type: 'boolean' },
     diagram: { type: 'string' },
+    physical: { type: 'string' },
     reference: { type: 'string' },
     output: { type: 'string', multiple: true },
   },
@@ -28,6 +29,7 @@ try {
     values.check &&
     positionals.length === 1 &&
     values.reference === undefined &&
+    values.physical === undefined &&
     values.diagram === undefined
   ) {
     result = await replayCones(read(input), options);
@@ -38,13 +40,13 @@ try {
         values.diagram === undefined ? undefined : read(values.diagram),
         values.reference === undefined ? undefined : text(values.reference),
       ),
-      options,
+      { ...options, physical: values.physical === undefined ? undefined : read(values.physical) },
     );
     if (result.certificate)
       writeFileSync(out, JSON.stringify(result.certificate) + '\n', { flag: 'wx' });
   } else
     throw Error(
-      'Usage: hdl-prove-cones.mjs FILE.v NEW.json [--diagram LOGIC.json] [--reference REF.v] [--output NAME] | --check FILE.json [--output NAME]',
+      'Usage: hdl-prove-cones.mjs FILE.v NEW.json [--diagram LOGIC.json] [--physical PINS.json] [--reference REF.v] [--output NAME] | --check FILE.json [--output NAME]',
     );
   const { status, reason, certificate } = result;
   console.log(

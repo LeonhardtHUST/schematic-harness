@@ -7,7 +7,9 @@
     "proved": 24,
     "source": "4cc796b791ffaae7436738c55cc8d0c4f000e28c4a34b71ae66d32c4196844a7",
     "reference": "104defec1a252ea871c80296137daa593aa44701b8f786a78ab520d8b14afce2",
-    "selection": "450dfbd6bbedc3e16b1334927971132782475698df2cda6519b27c6e0c428f2d"
+    "selection": "450dfbd6bbedc3e16b1334927971132782475698df2cda6519b27c6e0c428f2d",
+    "physical": "e2557f138a7d1cd7aecaacc035d95b22284358c52b1e1967ec01eefbff981fb0",
+    "pins": ["ConeBoard.checkEq", "ConePins.correct", "ConePins.binding"]
   },
   {
     "file": "swapped.v",
@@ -17,6 +19,8 @@
     "proved": 25,
     "source": "4cc796b791ffaae7436738c55cc8d0c4f000e28c4a34b71ae66d32c4196844a7",
     "reference": "f8e06162532e6a130e5c8b2f26efee30198df3bf8118a1b1212a0d404e47b20e",
-    "selection": "f2ca004da6685127ec1889a503302b2e90a4971d25d7781389ec26b2895f6d12"
+    "selection": "f2ca004da6685127ec1889a503302b2e90a4971d25d7781389ec26b2895f6d12",
+    "physical": "e2557f138a7d1cd7aecaacc035d95b22284358c52b1e1967ec01eefbff981fb0",
+    "pins": ["ConeBoard.checkEq", "ConePins.correct", "ConePins.binding"]
   }
 ]

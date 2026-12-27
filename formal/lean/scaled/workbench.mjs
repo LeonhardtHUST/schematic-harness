@@ -31,7 +31,10 @@ for (const file of ['reverse.v', 'swapped.v']) {
   report.generated = proof;
   const check = () => checkBinding(data, ir, { style, contract, reference });
   await check();
-  const { outputs, hashes, complete } = proof.certificate;
+  const { outputs, hashes, complete, physical, goals } = proof.certificate;
+  assert.ok(goals.includes('ConePins.correct'));
+  assert.ok(goals.includes('ConePins.binding'));
+  assert.ok(!goals.includes('Pins.bound'));
   const proved = outputs.filter((p) => p.status === 'PROVED').length;
   assert.equal(proved, complete ? 25 : 24);
   assert.deepEqual(
@@ -47,7 +50,13 @@ for (const file of ['reverse.v', 'swapped.v']) {
     source: hashes['actual.v'],
     reference: hashes['reference.v'],
     selection: hashes['cones.json'],
+    physical: hashes['physical.json'],
+    pins: goals.filter((name) => name.startsWith('ConePins.') || name.startsWith('ConeBoard.')),
   });
+  const original = physical[8][1];
+  physical[8][1] = 'unbound';
+  await assert.rejects(check(), /证书/);
+  physical[8][1] = original;
   // Retain the same port set and the same count while changing which
   // observations the panel claims to have proved.
   const last = outputs.at(-1);

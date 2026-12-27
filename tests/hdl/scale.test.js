@@ -6,7 +6,13 @@ import { importVerilog } from '../../packages/hdl/import.js';
 import { atInterface } from '../../packages/hdl/interface.js';
 import { createOperations } from '../../packages/protocol/operations.js';
 import { candidate } from '../../packages/hdl/proof.js';
-import { planCones, proveCones, replayCones } from '../../packages/hdl/proof-cones.js';
+import { pinTable } from '../../packages/hdl/pin-table.js';
+import {
+  checkBatches,
+  planCones,
+  proveCones,
+  replayCones,
+} from '../../packages/hdl/proof-cones.js';
 import { readVector } from '../../packages/hdl/read-vector.js';
 import { readHierarchy } from '../../packages/hdl/read-hierarchy.js';
 import { readSequentialHierarchy } from '../../packages/hdl/sequential-hierarchy.js';
@@ -109,13 +115,16 @@ test('the scaled report binds the saved sources, scopes and trusted Lean modules
   const report = JSON.parse(text('report.json'));
   const hash = (value) => createHash('sha256').update(value).digest('hex');
   assert.deepEqual(report.axioms, []);
-  assert.equal(report.goals.length, 15);
+  assert.equal(report.goals.length, 16);
+  assert.ok(report.goals.includes('Scaled.readyEq'));
   assert.equal(report.goals.at(-1), 'ConeCircuit.complete');
   assert.deepEqual(report.rejected, [
     'stale bytes',
     'missing input in support',
     'incomplete coverage',
     'wrong gate with colliding names',
+    'stale pin table',
+    'incorrect input pin',
   ]);
   for (const [file, digest] of Object.entries(report.modules)) {
     const folder = file.startsWith('Cone') ? 'scaled' : 'frontend';
@@ -147,6 +156,127 @@ test('the scaled report binds the saved sources, scopes and trusted Lean modules
   }
 });
 
+test('a timed-out batch keeps a single audited subset and isolates failed outputs', async () => {
+  const plan = [
+    { name: 'A' },
+    { name: 'B' },
+    { name: 'C', reason: 'SUPPORT_LIMIT' },
+    { name: 'D' },
+  ];
+  const calls = [];
+  const accepted = await checkBatches(plan, async (batch, deadline) => {
+    const names = batch.map((p) => p.name).join('');
+    if (calls.length) assert.ok(Number.isFinite(deadline));
+    calls.push(names);
+    if (names.includes('B')) throw Object.assign(Error('timeout'), { killed: true });
+  });
+  assert.deepEqual(calls, ['ABD', 'A', 'AB', 'AD']);
+  assert.deepEqual(accepted, [{ name: 'A' }, { name: 'D' }]);
+  assert.equal(plan[1].reason, 'LIMIT');
+  assert.equal(plan[2].reason, 'SUPPORT_LIMIT');
+});
+
+test('retry count and cancellation bound unsuccessful batches', async () => {
+  const plan = Array.from({ length: 32 }, (_, i) => ({ name: 'Y' + i }));
+  let attempts = 0;
+  const accepted = await checkBatches(plan, async () => {
+    attempts++;
+    throw Error('check failed');
+  });
+  assert.deepEqual(accepted, []);
+  assert.equal(attempts, 13);
+  assert.equal(plan[0].reason, 'CHECK_FAILED');
+  assert.equal(plan.at(-1).reason, 'RETRY_LIMIT');
+  const cancel = new AbortController();
+  await assert.rejects(
+    checkBatches(
+      [{ name: 'first' }, { name: 'second' }],
+      async () => {
+        cancel.abort();
+        throw Error('stopped');
+      },
+      cancel.signal,
+    ),
+    /stopped/,
+  );
+  const late = new AbortController();
+  await assert.rejects(
+    checkBatches([{ name: 'Y' }], async () => late.abort(), late.signal),
+    { name: 'AbortError' },
+  );
+});
+
+test('a failed middle cone leaves two auditable observations over the original wiring', async () => {
+  const { recovered } = JSON.parse(text('report.json'));
+  const hash = (value) => createHash('sha256').update(value).digest('hex');
+  const mixed = text(recovered.file);
+  const { ir, contract } = importVerilog(mixed, 'gates');
+  const { data } = await createOperations({}).operate({
+    action: 'verilog',
+    ir,
+    options: { style: 'structural', contract },
+  });
+  const files = candidate(data.source, atInterface(data), mixed.replace('A ^ B', 'A & B'));
+  for (const [name, contents] of Object.entries(files))
+    assert.equal(hash(contents), recovered.hashes[name]);
+  const physical = pinTable(ir, contract, data.ports);
+  assert.equal(recovered.hashes['physical.json'], hash(JSON.stringify(physical)));
+  assert.equal(recovered.status, 'PARTIAL');
+  assert.ok(recovered.goals.includes('ConePins.correct'));
+  assert.ok(!recovered.goals.includes('ConeCircuit.complete'));
+  const [first, middle, third] = planCones(files);
+  assert.deepEqual(recovered.outputs, [
+    { ...first, status: 'PROVED' },
+    { ...middle, reason: 'CHECK_FAILED', status: 'UNKNOWN' },
+    { ...third, status: 'PROVED' },
+  ]);
+  assert.equal(recovered.hashes['cones.json'], hash(JSON.stringify([first, third])));
+  assert.equal(
+    recovered.hashes['skipped.json'],
+    hash(JSON.stringify([{ ...middle, reason: 'CHECK_FAILED' }])),
+  );
+  const proof = JSON.parse(text('mixed.proof.json'));
+  assert.deepEqual(proof, {
+    format: 'hdl-cones/1',
+    lean: '4.8.0',
+    goals: recovered.goals,
+    physical,
+    axioms: [],
+    hashes: recovered.hashes,
+    candidate: JSON.parse(files['candidate.json']),
+    source: files['actual.v'],
+    reference: files['reference.v'],
+    outputs: recovered.outputs,
+    complete: false,
+  });
+  for (const file of ['Encoded', 'PinLogic', 'ConeBoard', 'ConePins']) {
+    const folder = file.startsWith('Cone') ? 'scaled' : 'physical';
+    const module = new URL('../../formal/lean/' + folder + '/' + file + '.lean', import.meta.url);
+    assert.equal(recovered.hashes[file + '.lean'], hash(readFileSync(module)));
+  }
+  for (const mutate of [
+    (p) => {
+      p.outputs[1].reason = 'LIMIT';
+    },
+    (p) => {
+      p.physical[8][1] = 'B';
+    },
+    (p) => {
+      delete p.hashes['skipped.json'];
+    },
+    (p) => {
+      p.goals.push('ConeCircuit.complete');
+    },
+  ]) {
+    const stale = structuredClone(proof);
+    mutate(stale);
+    await assert.rejects(
+      replayCones(stale, { outputs: ['FIRST'], lean: 'must-not-run' }),
+      /binding/,
+    );
+  }
+});
+
 test('an explicitly selected replay rejects altered byte, scope or support metadata before invoking Lean', async () => {
   const proof = JSON.parse(text('partial.proof.json'));
   assert.equal(proof.complete, false);
@@ -170,6 +300,9 @@ test('an explicitly selected replay rejects altered byte, scope or support metad
     },
     (p) => {
       p.hashes['cones.json'] = 'changed';
+    },
+    (p) => {
+      p.hashes['skipped.json'] = 'changed';
     },
     (p) => {
       p.axioms = ['sorryAx'];
@@ -238,5 +371,7 @@ test('the workbench summary matches fresh gate extraction and the exported names
     assert.equal(record.selection, hash(JSON.stringify(selected)));
     assert.equal(record.source, hash(data.source));
     assert.equal(record.reference, hash(reference));
+    assert.equal(record.physical, hash(JSON.stringify(pinTable(ir, contract, data.ports))));
+    assert.deepEqual(record.pins, ['ConeBoard.checkEq', 'ConePins.correct', 'ConePins.binding']);
   }
 });

@@ -2,37 +2,78 @@ import ConeIndex
 namespace Scaled
 open HDL
 
--- Compare a cheap tag before asking the kernel to reduce string equality.
--- A matching tag is never sufficient to use an equation.
-def tagLookup (f : String → Term) : Program → String → Term
-  | [], i => f i
-  | (d,e)::rest, i =>
-    if code i = code d then
-      if i = d then instantiate (tagLookup f rest) e else tagLookup f rest i
-    else tagLookup f rest i
+-- Build a persistent map of expanded terms in topological order. The
+-- bucket only narrows the search. A key must still match the complete name.
+def find (i : String) : Program → Term
+  | [] => .ref i
+  | (d,e)::rest => if i = d then e else find i rest
 
-theorem tagLookupEq (p r : Program) (f : String → Term) (s t : Values)
-    (h : ∀ i, eval s (tagLookup f r i) = t i) (i : String) :
-    eval s (tagLookup f (stack p r) i) = run p t i := by
-  induction p generalizing r t with
+def fetch (i : String) : Nat → Tree Net → Term
+  | _, .leaf xs => find i xs
+  | k, .fork l r => if k % 2 = 0 then fetch i (k/2) l else fetch i (k/2) r
+
+def resolve (t : Tree Net) (i : String) := fetch i (code i) t
+
+theorem store (t : Tree Net) (d : String) (e : Term) (k : Nat) :
+    fetch d k (insert (d,e) k t) = e := by
+  induction t generalizing k with
+  | leaf xs =>
+    rw [insert,fetch,find,if_pos rfl]
+  | fork l r hl hr =>
+    by_cases bit : k % 2 = 0
+    · rw [insert,if_pos bit,fetch,if_pos bit]; exact hl _
+    · rw [insert,if_neg bit,fetch,if_neg bit]; exact hr _
+
+theorem preserve (t : Tree Net) (i d : String) (e : Term) (k j : Nat) (ne : i ≠ d) :
+    fetch i k (insert (d,e) j t) = fetch i k t := by
+  induction t generalizing k j with
+  | leaf xs =>
+    rw [insert,fetch,fetch,find,if_neg ne]
+  | fork l r hl hr =>
+    by_cases b : j % 2 = 0
+    · rw [insert,if_pos b,fetch,fetch]
+      by_cases a : k % 2 = 0
+      · rw [if_pos a,if_pos a]; exact hl _ _
+      · rw [if_neg a,if_neg a]
+    · rw [insert,if_neg b,fetch,fetch]
+      by_cases a : k % 2 = 0
+      · rw [if_pos a,if_pos a]
+      · rw [if_neg a,if_neg a]; exact hr _ _
+
+theorem emptyRef (i : String) (k depth : Nat) :
+    fetch i k (empty depth) = Term.ref i := by
+  induction depth generalizing k with
+  | zero => rfl
+  | succ _ ih =>
+    rw [empty,fetch]
+    by_cases bit : k % 2 = 0
+    · rw [if_pos bit,ih]
+    · rw [if_neg bit,ih]
+
+def terms : Program → Tree Net → Tree Net
+  | [], t => t
+  | (d,e)::p,t => terms p (insert (d,instantiate (resolve t) e) (code d) t)
+
+theorem termsEq (p : Program) (t : Tree Net) (s v : Values)
+    (h : ∀ i, eval s (resolve t i) = v i) (i : String) :
+    eval s (resolve (terms p t) i) = run p v i := by
+  induction p generalizing t v with
   | nil => exact h i
-  | cons net rest ih =>
-    obtain ⟨d,e⟩ := net
+  | cons g rest ih =>
+    obtain ⟨d,e⟩ := g
+    rw [terms,run]
     apply ih
     intro j
-    rw [tagLookup]
-    unfold put
+    rw [resolve,put]
     by_cases eq : j = d
     · subst j
-      rw [if_pos rfl,if_pos rfl,if_pos rfl]
+      rw [if_pos rfl,store]
       exact instantiateEq _ _ _ h e
-    · by_cases tag : code j = code d
-      · rw [if_pos tag,if_neg eq,if_neg eq]; exact h j
-      · rw [if_neg tag,if_neg eq]; exact h j
+    · rw [if_neg eq,preserve _ _ _ _ _ _ eq]; exact h j
 
-def expand (p : Program) := tagLookup Term.ref (stack p [])
+def expand (p : Program) := resolve (terms p (empty 8))
 theorem expandEq (p : Program) (s : Values) (i : String) :
-    eval s (expand p i) = run p s i := tagLookupEq _ [] _ _ _ (fun _ => rfl) _
+    eval s (expand p i) = run p s i := termsEq _ _ _ s (fun j => by rw [resolve,emptyRef,eval]) _
 
 abbrev Cones := List (String × Names)
 def selected (cs : Cones) := cs.map Prod.fst
