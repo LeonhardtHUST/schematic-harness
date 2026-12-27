@@ -1,0 +1,435 @@
+{
+  "sources": "5776ebcd79761efa8800460c6cd27ef735c4200ccbd462c538a44b2724168be8",
+  "rules": "d17cecaf56009274c42b3f17d9d3ae4e20cb0727bd56802fc429c84c7dac9af0",
+  "mechanical": "ba35d77874084b4ced93f137efe6a1263ee9f246e09399e954dd8a1e85c5f1af",
+  "devices": 23,
+  "poses": 196,
+  "pins": 1296,
+  "rotations": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "cases": [
+    {
+      "name": "电阻",
+      "refs": [
+        "S00555"
+      ],
+      "status": "partial",
+      "geometry": "1da00d0d3aaeb1378cefabba5637bd8d868a48feb882c568a19dfcdc07e2cd28"
+    },
+    {
+      "name": "电阻 · zigzag",
+      "refs": [
+        "IEEE315"
+      ],
+      "status": "partial",
+      "geometry": "51353ccf7efb47e8846b8e538bb9606c0aa77ee2d007afffa0be0577fe465e6e"
+    },
+    {
+      "name": "电容",
+      "refs": [
+        "S00567"
+      ],
+      "status": "partial",
+      "geometry": "8b873868f2aaa407f6f128e6a2a9f004a4ca2d2712bb6713ae6069bc1e396b9c"
+    },
+    {
+      "name": "电感",
+      "refs": [
+        "S00583"
+      ],
+      "status": "different",
+      "geometry": "f19a9e414c4bae5b135b77ea74cff7092f8e04b8896be6629d6fd6a7a7ce15e0"
+    },
+    {
+      "name": "直流电压源",
+      "refs": [
+        "S00206"
+      ],
+      "status": "different",
+      "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2"
+    },
+    {
+      "name": "直流电流源",
+      "refs": [
+        "S00205"
+      ],
+      "status": "different",
+      "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030"
+    },
+    {
+      "name": "开关",
+      "refs": [
+        "S00227"
+      ],
+      "status": "partial",
+      "geometry": "b3cd7b30d1ac3522ded7fbaeef9a32ec118aafd0bbbe30bb91a59985aa5e0351"
+    },
+    {
+      "name": "开关 · closed",
+      "refs": [
+        "S00227"
+      ],
+      "status": "state",
+      "geometry": "46f8c9476001a81558656dfebb285e05af8a42b117a33c509304ca48c7011376"
+    },
+    {
+      "name": "端子",
+      "refs": [
+        "S00017"
+      ],
+      "status": "partial",
+      "geometry": "85c7eb41aedc87af172c4dadb54bd1719fe8249326fb7e7f977bfa7ddc62ee5d"
+    },
+    {
+      "name": "运放",
+      "refs": [
+        "S01782"
+      ],
+      "status": "different",
+      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab"
+    },
+    {
+      "name": "运放 · signals",
+      "refs": [
+        "S01782"
+      ],
+      "status": "different",
+      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237"
+    },
+    {
+      "name": "AND",
+      "refs": [
+        "S01567",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
+    },
+    {
+      "name": "AND · rectangular",
+      "refs": [
+        "S01567"
+      ],
+      "status": "partial",
+      "geometry": "e043154eaba68a13071bb495a3f2379f01bb6c7b69b819fceba6f8d5150bdc6c"
+    },
+    {
+      "name": "AND · alias",
+      "refs": [
+        "S01567",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
+    },
+    {
+      "name": "OR",
+      "refs": [
+        "S01566",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
+    },
+    {
+      "name": "OR · rectangular",
+      "refs": [
+        "S01566"
+      ],
+      "status": "partial",
+      "geometry": "5ed1c6beb5f0451bff8acdd439a58c712d33e76a71540f4af159a0687b692605"
+    },
+    {
+      "name": "OR · alias",
+      "refs": [
+        "S01566",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
+    },
+    {
+      "name": "SN74HC00N",
+      "refs": [
+        "S01579"
+      ],
+      "status": "package",
+      "geometry": "855ff1850ec0a9a327391dd33d9deb1ce8a94abe298737d952c712b5ba6cc8ea"
+    },
+    {
+      "name": "SN74HC00N · signals",
+      "refs": [
+        "S01579"
+      ],
+      "status": "package",
+      "geometry": "fdccc7a783052624c7847dc3622294864eaed39b1706c4dafc22210aa8543902"
+    },
+    {
+      "name": "LM393P",
+      "refs": [
+        "S01801"
+      ],
+      "status": "package",
+      "geometry": "bd193c556ac406175259f418eea959c23f24610a1d0c356fec89388f83ad637d"
+    },
+    {
+      "name": "LM393P · signals",
+      "refs": [
+        "S01801"
+      ],
+      "status": "package",
+      "geometry": "6cfc237264616bd5a2f94b4cb1257e24870cfd0a434d106292d03e76e2068557"
+    },
+    {
+      "name": "ADS8681W",
+      "refs": [
+        "S01793"
+      ],
+      "status": "package",
+      "geometry": "9f6f1abc1e2e9fc1bb082299efe7f6c295deb241e813106938d1afd64bcaeb73"
+    },
+    {
+      "name": "ADS8681W · signals",
+      "refs": [
+        "S01793"
+      ],
+      "status": "package",
+      "geometry": "1a51d12b7513fd72c879287f7f8aaad6ed388a5e0cd26baf15fb23eda8528ffe"
+    },
+    {
+      "name": "ADS8681W · no VREF",
+      "refs": [
+        "S01793"
+      ],
+      "status": "package",
+      "geometry": "5fcda9df2d411dbc05fda724871c632053480f6ad56e468d53918add370f0105"
+    },
+    {
+      "name": "ADS8681W · signals only",
+      "refs": [
+        "S01793"
+      ],
+      "status": "package",
+      "geometry": "e004c7a7546b41467ce929cab16e92db4a229cbbcc9f4a3e387506c4d6695f60"
+    },
+    {
+      "name": "XOR",
+      "refs": [
+        "S01574",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "7c5755ca693da695e6ce0e56b49a1aa803593d2dc19442f731bf3531daf8b24a"
+    },
+    {
+      "name": "XOR · rectangular",
+      "refs": [
+        "S01574"
+      ],
+      "status": "partial",
+      "geometry": "fca74f72a8e6699388465e69cec1a4aba0683fb50483f6e67ed9c382ce8f6081"
+    },
+    {
+      "name": "XOR · alias",
+      "refs": [
+        "S01574",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "7c5755ca693da695e6ce0e56b49a1aa803593d2dc19442f731bf3531daf8b24a"
+    },
+    {
+      "name": "NOT",
+      "refs": [
+        "S01576",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
+    },
+    {
+      "name": "NOT · rectangular",
+      "refs": [
+        "S01576",
+        "S01467"
+      ],
+      "status": "partial",
+      "geometry": "3cd52836648fde98268712517318bbf5efd70785b5cf20eb4e97d38b9231f872"
+    },
+    {
+      "name": "NOT · alias",
+      "refs": [
+        "S01576",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
+    },
+    {
+      "name": "NAND",
+      "refs": [
+        "S01579",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
+    },
+    {
+      "name": "NAND · rectangular",
+      "refs": [
+        "S01579",
+        "S01467"
+      ],
+      "status": "partial",
+      "geometry": "4c54befbc1122de792560b627f56e56d7e1e52f1b77910a5102af3bd28ec977c"
+    },
+    {
+      "name": "NAND · alias",
+      "refs": [
+        "S01579",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
+    },
+    {
+      "name": "NOR",
+      "refs": [
+        "S01580",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
+    },
+    {
+      "name": "NOR · rectangular",
+      "refs": [
+        "S01580",
+        "S01467"
+      ],
+      "status": "partial",
+      "geometry": "10f641d4bbd5a4983067a09e3a628d19abe981c0e1181e6cdf284689be42172e"
+    },
+    {
+      "name": "NOR · alias",
+      "refs": [
+        "S01580",
+        "A00348",
+        "IEEE91"
+      ],
+      "status": "unverified",
+      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
+    },
+    {
+      "name": "SN74HC02N",
+      "refs": [
+        "S01580"
+      ],
+      "status": "package",
+      "geometry": "5f5c6df16065506097626ca905819b65c7cc69e0e6bb324502ea3b2c11ebaee0"
+    },
+    {
+      "name": "SN74HC02N · signals",
+      "refs": [
+        "S01580"
+      ],
+      "status": "package",
+      "geometry": "6ea859e693b00575d649af3001ba3d66f3e57c27725fb21fbac4de383ada1552"
+    },
+    {
+      "name": "SN74HC04N",
+      "refs": [
+        "S01576"
+      ],
+      "status": "package",
+      "geometry": "b01ee6b2683935b6f59bd00edcb393f20147cc0691d7eb78e869360b2454e091"
+    },
+    {
+      "name": "SN74HC04N · signals",
+      "refs": [
+        "S01576"
+      ],
+      "status": "package",
+      "geometry": "cbbfe7fc7a1a23cd47d4fc52822211af1d0ab9c668741c99d8776861184ba44e"
+    },
+    {
+      "name": "SN74HC08N",
+      "refs": [
+        "S01567"
+      ],
+      "status": "package",
+      "geometry": "a4476855d182465cc96b707efa0653f7bbb2bae2c925be5ec13ad781e0e02972"
+    },
+    {
+      "name": "SN74HC08N · signals",
+      "refs": [
+        "S01567"
+      ],
+      "status": "package",
+      "geometry": "20be364a8ceac612761691717507112e30cdf6dd4d43df9ec37b84461bec93f6"
+    },
+    {
+      "name": "SN74HC32N",
+      "refs": [
+        "S01566"
+      ],
+      "status": "package",
+      "geometry": "51b6c72baac3dda87bbbc9ac7d871582fc665512cc02e15c1333f59b5eba1126"
+    },
+    {
+      "name": "SN74HC32N · signals",
+      "refs": [
+        "S01566"
+      ],
+      "status": "package",
+      "geometry": "c2ed47f1562cea988922525f503b7c691be641d222c0e43430d606e2a40ecf54"
+    },
+    {
+      "name": "SN74HC86N",
+      "refs": [
+        "S01574"
+      ],
+      "status": "package",
+      "geometry": "dced0f02ee587d9c0ecf49831673daaf6e4e5018bf8861530bc6f5e8eabbd73e"
+    },
+    {
+      "name": "SN74HC86N · signals",
+      "refs": [
+        "S01574"
+      ],
+      "status": "package",
+      "geometry": "cde02dd2a5c834817b83447da6d37c8f2f9ddc6faeb88ce7dfe0c18129b6dd51"
+    },
+    {
+      "name": "SN74HC74N",
+      "refs": [
+        "S01665"
+      ],
+      "status": "package",
+      "geometry": "1d47d3e47c5ce228b580a098dba6953fb089c412df968bbc890ae8613705ab7e"
+    },
+    {
+      "name": "SN74HC74N · signals",
+      "refs": [
+        "S01665"
+      ],
+      "status": "package",
+      "geometry": "7caf471457517e121ed16c65471438073cd08547037a6d803704fffbfe90dae4"
+    }
+  ]
+}
