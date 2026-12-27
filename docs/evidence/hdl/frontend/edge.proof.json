@@ -1,0 +1,506 @@
+{
+  "format": "hdl-proof/1",
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.complete",
+    "HDL.unique",
+    "HDL.recognizes",
+    "HDL.deterministic",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.buildEq",
+    "HDL.sameCorrect",
+    "HDL.validateTokens",
+    "HDL.validate",
+    "HDL.verified",
+    "UserCircuit.evidence",
+    "UserCircuit.correct",
+    "FrontendAudit.binding"
+  ],
+  "axioms": [],
+  "hashes": {
+    "candidate.json": "96eb89f563a6431de46d8e54214f605c05bc07edc9de745b470e8c05b37bdc68",
+    "actual.v": "6d6e6ff926f594bc95d3dab066b0027a34e966e468efd471ddaf74ea3129cc32",
+    "reference.v": "9c4980e42b62fd8a6b533bf8d567024d8195b9f387f850141138d1b2a4e162da",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "Prove.lean": "ee406ca67cdd7d9f7e97e4fe9339bd87a3d80c24a102fd46aeeb23f6ecc3ef05",
+    "Audit.lean": "fb03613d5ca4c63b3ad7d45ee828b6fe9ab4a03538b54b2fbb3d1be77543201c"
+  },
+  "candidate": {
+    "diagram": {
+      "ir_version": "logic-ir/1.0",
+      "module": "sample_enable",
+      "ports": [
+        {
+          "name": "A",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "B",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "EN",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "READY",
+          "direction": "output",
+          "width": 1,
+          "source": "@U5.A"
+        },
+        {
+          "name": "Y",
+          "direction": "output",
+          "width": 1,
+          "source": "@U4.B"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "@GND",
+          "op": "zero",
+          "args": []
+        },
+        {
+          "id": "@U1.A",
+          "op": "not",
+          "args": ["EN"]
+        },
+        {
+          "id": "@U1.B",
+          "op": "not",
+          "args": ["@GND"]
+        },
+        {
+          "id": "@U1.C",
+          "op": "not",
+          "args": ["@GND"]
+        },
+        {
+          "id": "@U1.D",
+          "op": "not",
+          "args": ["@GND"]
+        },
+        {
+          "id": "@U1.E",
+          "op": "not",
+          "args": ["@GND"]
+        },
+        {
+          "id": "@U1.F",
+          "op": "not",
+          "args": ["@GND"]
+        },
+        {
+          "id": "@U2.A",
+          "op": "xor",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@U2.B",
+          "op": "xor",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U2.C",
+          "op": "xor",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U2.D",
+          "op": "xor",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U3.A",
+          "op": "and",
+          "args": ["EN", "@U2.A"]
+        },
+        {
+          "id": "@U4.A",
+          "op": "or",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@U3.B",
+          "op": "and",
+          "args": ["@U1.A", "@U4.A"]
+        },
+        {
+          "id": "@U3.C",
+          "op": "and",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U3.D",
+          "op": "and",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U4.B",
+          "op": "or",
+          "args": ["@U3.A", "@U3.B"]
+        },
+        {
+          "id": "@U4.C",
+          "op": "or",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U4.D",
+          "op": "or",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U5.A",
+          "op": "nand",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@U5.B",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U5.C",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U5.D",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        }
+      ]
+    },
+    "actual": {
+      "tokens": [
+        "module",
+        "sample_enable",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "input",
+        "wire",
+        "EN",
+        ",",
+        "output",
+        "wire",
+        "READY",
+        ",",
+        "output",
+        "wire",
+        "Y",
+        ")",
+        ";",
+        "wire",
+        "U1_A",
+        ";",
+        "wire",
+        "U2_A",
+        ";",
+        "wire",
+        "U3_A",
+        ";",
+        "wire",
+        "U4_A",
+        ";",
+        "wire",
+        "U3_B",
+        ";",
+        "wire",
+        "U4_B",
+        ";",
+        "wire",
+        "U5_A",
+        ";",
+        "assign",
+        "U1_A",
+        "=",
+        "~",
+        "EN",
+        ";",
+        "assign",
+        "U2_A",
+        "=",
+        "A",
+        "^",
+        "B",
+        ";",
+        "assign",
+        "U3_A",
+        "=",
+        "EN",
+        "&",
+        "U2_A",
+        ";",
+        "assign",
+        "U4_A",
+        "=",
+        "A",
+        "|",
+        "B",
+        ";",
+        "assign",
+        "U3_B",
+        "=",
+        "U1_A",
+        "&",
+        "U4_A",
+        ";",
+        "assign",
+        "U4_B",
+        "=",
+        "U3_A",
+        "|",
+        "U3_B",
+        ";",
+        "assign",
+        "U5_A",
+        "=",
+        "~",
+        "(",
+        "A",
+        "&",
+        "B",
+        ")",
+        ";",
+        "assign",
+        "READY",
+        "=",
+        "U5_A",
+        ";",
+        "assign",
+        "Y",
+        "=",
+        "U4_B",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "sample_enable",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "EN",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "READY",
+            "direction": "output",
+            "width": 1,
+            "source": "U5_A"
+          },
+          {
+            "name": "Y",
+            "direction": "output",
+            "width": 1,
+            "source": "U4_B"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "U1_A",
+            "op": "not",
+            "args": ["EN"]
+          },
+          {
+            "id": "U2_A",
+            "op": "xor",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "U3_A",
+            "op": "and",
+            "args": ["EN", "U2_A"]
+          },
+          {
+            "id": "U4_A",
+            "op": "or",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "U3_B",
+            "op": "and",
+            "args": ["U1_A", "U4_A"]
+          },
+          {
+            "id": "U4_B",
+            "op": "or",
+            "args": ["U3_A", "U3_B"]
+          },
+          {
+            "id": "U5_A",
+            "op": "nand",
+            "args": ["A", "B"]
+          }
+        ]
+      }
+    },
+    "reference": {
+      "tokens": [
+        "module",
+        "sample_enable",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "B",
+        ",",
+        "EN",
+        ",",
+        "output",
+        "wire",
+        "Y",
+        ",",
+        "READY",
+        ")",
+        ";",
+        "wire",
+        "masked",
+        ",",
+        "toggled",
+        ";",
+        "assign",
+        "Y",
+        "=",
+        "EN",
+        "?",
+        "toggled",
+        ":",
+        "masked",
+        ";",
+        "assign",
+        "READY",
+        "=",
+        "~",
+        "(",
+        "A",
+        "&",
+        "B",
+        ")",
+        ";",
+        "xor",
+        "gate_x",
+        "(",
+        "toggled",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "assign",
+        "masked",
+        "=",
+        "A",
+        "|",
+        "B",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "sample_enable",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "EN",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "Y",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr3"
+          },
+          {
+            "name": "READY",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr4"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "$expr0",
+            "op": "not",
+            "args": ["EN"]
+          },
+          {
+            "id": "toggled",
+            "op": "xor",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr1",
+            "op": "and",
+            "args": ["EN", "toggled"]
+          },
+          {
+            "id": "masked",
+            "op": "or",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr2",
+            "op": "and",
+            "args": ["$expr0", "masked"]
+          },
+          {
+            "id": "$expr3",
+            "op": "or",
+            "args": ["$expr1", "$expr2"]
+          },
+          {
+            "id": "$expr4",
+            "op": "nand",
+            "args": ["A", "B"]
+          }
+        ]
+      }
+    }
+  },
+  "source": "module sample_enable(\n  input wire A,\n  input wire B,\n  input wire EN,\n  output wire READY,\n  output wire Y\n);\n  wire U1_A;\n  wire U2_A;\n  wire U3_A;\n  wire U4_A;\n  wire U3_B;\n  wire U4_B;\n  wire U5_A;\n  assign U1_A = ~EN;\n  assign U2_A = A ^ B;\n  assign U3_A = EN & U2_A;\n  assign U4_A = A | B;\n  assign U3_B = U1_A & U4_A;\n  assign U4_B = U3_A | U3_B;\n  assign U5_A = ~(A & B);\n  assign READY = U5_A;\n  assign Y = U4_B;\nendmodule\n",
+  "reference": "// New input for proof generation. The gate schedule differs from source order.\nmodule sample_enable(input wire A, B, EN, output wire Y, READY);\n  wire masked, toggled;\n  assign Y = EN ? toggled : masked;\n  assign READY = ~(A & B);\n  xor gate_x (toggled, A, B);\n  assign masked = A | B;\nendmodule\n"
+}

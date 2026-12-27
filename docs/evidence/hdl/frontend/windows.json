@@ -1,0 +1,12 @@
+{
+  "platform": "win32",
+  "release": "10.0.26300",
+  "node": "v26.13.1",
+  "edge": "159.0.4402.78",
+  "client": "Windows",
+  "service": "WSL",
+  "style": "assign",
+  "revision": 1,
+  "proof": "6d6e6ff926f594bc95d3dab066b0027a34e966e468efd471ddaf74ea3129cc32",
+  "pin": "定位引脚 U4.6"
+}

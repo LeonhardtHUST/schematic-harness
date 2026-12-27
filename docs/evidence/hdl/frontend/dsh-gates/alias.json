@@ -1,0 +1,82 @@
+{
+  "format": "hdl-verification/1",
+  "binding": {
+    "irSha256": "3303212ecb724d8f31809b31377f18bf7cfd201fd8be019de3a9f7623d7c3472",
+    "contractSha256": "aaaca6854f37b4827917dfa3432efb3708e79829cb567c9fd7303f593bef53bd",
+    "style": "structural",
+    "sourceSha256": "de2731360add31c216b6fc752fdfe0913b04deeeff817f1ec7e4dc10b88e006e",
+    "referenceSha256": "3361befdf648c82634d79bdbdb8bf4667ae2beaf68d355407393397cf9f41811",
+    "document": {
+      "id": "e9eef390-4b2a-4b97-bc9e-d9a4b31f76f0",
+      "revision": 5
+    }
+  },
+  "proof": {
+    "status": "UNMATCHED"
+  },
+  "readback": {
+    "status": "PASS",
+    "checked": 4
+  },
+  "comparison": {
+    "status": "FAIL",
+    "checked": 1,
+    "counterexample": {
+      "inputs": {
+        "A": 0,
+        "B": 0
+      },
+      "left": {
+        "Y": 0,
+        "Z": 0
+      },
+      "right": {
+        "Y": 1,
+        "Z": 1
+      },
+      "differentOutputs": ["Y", "Z"]
+    }
+  },
+  "locations": [
+    {
+      "output": "Y",
+      "driver": "G1",
+      "outputLine": 9,
+      "driverLine": 8,
+      "component": "G1",
+      "pins": {
+        "A": "A",
+        "B": "B",
+        "Y": "Y"
+      },
+      "inputNets": ["A", "B"],
+      "net": "Y",
+      "reference": {
+        "line": 2,
+        "column": 3,
+        "offset": 50,
+        "endOffset": 63
+      }
+    },
+    {
+      "output": "Z",
+      "driver": "G1",
+      "outputLine": 10,
+      "driverLine": 8,
+      "component": "G1",
+      "pins": {
+        "A": "A",
+        "B": "B",
+        "Y": "Y"
+      },
+      "inputNets": ["A", "B"],
+      "net": "Y",
+      "reference": {
+        "line": 3,
+        "column": 3,
+        "offset": 67,
+        "endOffset": 79
+      }
+    }
+  ]
+}

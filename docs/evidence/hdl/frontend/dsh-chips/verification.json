@@ -1,0 +1,114 @@
+{
+  "version": "0.2.2-rc.5",
+  "clientHash": "0e77c378076e782b6fbe7361771bb2a99d16f2b0095ac2e8ffdfe1dec3cc5dcf",
+  "original": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "41bc5b36fc64ea8d1f92bec351de566a425e2ff66430fb5e267bc7351397d2e2",
+      "contractSha256": "0f514c6405406464658bd247ba9a62b1e08f819800884189bd2375c68eaca7b1",
+      "style": "structural",
+      "sourceSha256": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+      "referenceSha256": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+      "document": {
+        "id": "e4c18e12-44f4-40ee-a112-1f3e7a33a257",
+        "revision": 3
+      }
+    },
+    "proof": {
+      "status": "MATCHED",
+      "scope": "export",
+      "lean": "4.8.0",
+      "artifact": "dsh/nand/structural.v",
+      "theorem": "Hosts.nandStructuralCorrect"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 4
+    },
+    "comparison": {
+      "status": "PASS",
+      "checked": 4
+    }
+  },
+  "stale": "REVISION_CONFLICT",
+  "failure": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "47c614558c7804734ee01f4295c1be0e0685cb2853ab72eab22908ff194fefd8",
+      "contractSha256": "0f514c6405406464658bd247ba9a62b1e08f819800884189bd2375c68eaca7b1",
+      "style": "structural",
+      "sourceSha256": "1604301a6924b229d62270cb6c17b9a0df0d2f29d112d0a5055568a6503f2095",
+      "referenceSha256": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+      "document": {
+        "id": "e4c18e12-44f4-40ee-a112-1f3e7a33a257",
+        "revision": 4
+      }
+    },
+    "proof": {
+      "status": "UNMATCHED"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 4
+    },
+    "comparison": {
+      "status": "FAIL",
+      "checked": 1,
+      "counterexample": {
+        "inputs": {
+          "A": 0,
+          "B": 0
+        },
+        "left": {
+          "COUT": 0,
+          "SUM": 0
+        },
+        "right": {
+          "COUT": 1,
+          "SUM": 0
+        },
+        "differentOutputs": ["COUT"]
+      }
+    },
+    "locations": [
+      {
+        "output": "COUT",
+        "driver": "U2.A",
+        "outputLine": 17,
+        "driverLine": 16,
+        "component": "U2",
+        "unit": "A",
+        "device": "SN74HC00N",
+        "pins": {
+          "A": "1",
+          "B": "2",
+          "Y": "3"
+        },
+        "inputNets": ["N1", "A"],
+        "net": "COUT",
+        "reference": {
+          "line": 17,
+          "column": 3,
+          "offset": 276,
+          "endOffset": 294
+        }
+      }
+    ],
+    "changedInput": {
+      "component": "U2",
+      "pin": "2",
+      "driver": "U2.A",
+      "driverLine": 16,
+      "net": "A",
+      "expected": {
+        "signal": "U1_A",
+        "value": 1
+      },
+      "observed": {
+        "signal": "A",
+        "value": 0
+      }
+    }
+  },
+  "pin": "U2.2"
+}

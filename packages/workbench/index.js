@@ -94,7 +94,7 @@ const verilog = bindVerilog({
     dismissPanel();
     if (!editor.locatePin(part, pin, message)) output('当前图稿中找不到引脚', true);
   },
-  async verify(options) {
+  async verify(options, proofSignal) {
     const version = epoch;
     const ir = project.ir;
     const document =
@@ -103,8 +103,14 @@ const verilog = bindVerilog({
     if (document && stream?.readyState !== EventSource.OPEN)
       throw Error('修订通知尚未连接，请稍后重新生成');
     const data = document
-      ? await client.verifyDocument(document.id, { revision: document.revision, ...options })
-      : await op('verilog', { style, contract, verify: { reference } });
+      ? await client.verifyDocument(
+          document.id,
+          { revision: document.revision, ...options, ...(proofSignal && { prove: true }) },
+          proofSignal,
+        )
+      : proofSignal
+        ? await client.prove(ir, options, proofSignal)
+        : await op('verilog', { style, contract, verify: { reference } });
     await checkBinding(data, ir, options, document);
     current(version);
     if (!document)

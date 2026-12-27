@@ -1,0 +1,416 @@
+{
+  "format": "hdl-proof/1",
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.complete",
+    "HDL.unique",
+    "HDL.recognizes",
+    "HDL.deterministic",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.buildEq",
+    "HDL.sameCorrect",
+    "HDL.validateTokens",
+    "HDL.validate",
+    "HDL.verified",
+    "UserCircuit.evidence",
+    "UserCircuit.correct",
+    "FrontendAudit.binding"
+  ],
+  "axioms": [],
+  "hashes": {
+    "candidate.json": "48655a3d66aabb42392f3723f64d2ab9b5565cc12acfddfb2d8f3f21c90a6365",
+    "actual.v": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+    "reference.v": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "Prove.lean": "ee406ca67cdd7d9f7e97e4fe9339bd87a3d80c24a102fd46aeeb23f6ecc3ef05",
+    "Audit.lean": "fb03613d5ca4c63b3ad7d45ee828b6fe9ab4a03538b54b2fbb3d1be77543201c"
+  },
+  "candidate": {
+    "diagram": {
+      "ir_version": "logic-ir/1.0",
+      "module": "half",
+      "ports": [
+        {
+          "name": "A",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "B",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "COUT",
+          "direction": "output",
+          "width": 1,
+          "source": "@U2.A"
+        },
+        {
+          "name": "SUM",
+          "direction": "output",
+          "width": 1,
+          "source": "@U1.D"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "@GND",
+          "op": "zero",
+          "args": []
+        },
+        {
+          "id": "@U1.A",
+          "op": "nand",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@U1.B",
+          "op": "nand",
+          "args": ["A", "@U1.A"]
+        },
+        {
+          "id": "@U1.C",
+          "op": "nand",
+          "args": ["B", "@U1.A"]
+        },
+        {
+          "id": "@U1.D",
+          "op": "nand",
+          "args": ["@U1.B", "@U1.C"]
+        },
+        {
+          "id": "@U2.A",
+          "op": "nand",
+          "args": ["@U1.A", "@U1.A"]
+        },
+        {
+          "id": "@U2.B",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U2.C",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        },
+        {
+          "id": "@U2.D",
+          "op": "nand",
+          "args": ["@GND", "@GND"]
+        }
+      ]
+    },
+    "actual": {
+      "tokens": [
+        "module",
+        "half",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "output",
+        "wire",
+        "COUT",
+        ",",
+        "output",
+        "wire",
+        "SUM",
+        ")",
+        ";",
+        "wire",
+        "U1_A",
+        ";",
+        "wire",
+        "U1_B",
+        ";",
+        "wire",
+        "U1_C",
+        ";",
+        "wire",
+        "U1_D",
+        ";",
+        "wire",
+        "U2_A",
+        ";",
+        "nand",
+        "(",
+        "U1_A",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_B",
+        ",",
+        "A",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_C",
+        ",",
+        "B",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_D",
+        ",",
+        "U1_B",
+        ",",
+        "U1_C",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U2_A",
+        ",",
+        "U1_A",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "assign",
+        "COUT",
+        "=",
+        "U2_A",
+        ";",
+        "assign",
+        "SUM",
+        "=",
+        "U1_D",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "half",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "COUT",
+            "direction": "output",
+            "width": 1,
+            "source": "U2_A"
+          },
+          {
+            "name": "SUM",
+            "direction": "output",
+            "width": 1,
+            "source": "U1_D"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "U1_A",
+            "op": "nand",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "U1_B",
+            "op": "nand",
+            "args": ["A", "U1_A"]
+          },
+          {
+            "id": "U1_C",
+            "op": "nand",
+            "args": ["B", "U1_A"]
+          },
+          {
+            "id": "U1_D",
+            "op": "nand",
+            "args": ["U1_B", "U1_C"]
+          },
+          {
+            "id": "U2_A",
+            "op": "nand",
+            "args": ["U1_A", "U1_A"]
+          }
+        ]
+      }
+    },
+    "reference": {
+      "tokens": [
+        "module",
+        "half",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "output",
+        "wire",
+        "COUT",
+        ",",
+        "output",
+        "wire",
+        "SUM",
+        ")",
+        ";",
+        "wire",
+        "U1_A",
+        ";",
+        "wire",
+        "U1_B",
+        ";",
+        "wire",
+        "U1_C",
+        ";",
+        "wire",
+        "U1_D",
+        ";",
+        "wire",
+        "U2_A",
+        ";",
+        "nand",
+        "(",
+        "U1_A",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_B",
+        ",",
+        "A",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_C",
+        ",",
+        "B",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U1_D",
+        ",",
+        "U1_B",
+        ",",
+        "U1_C",
+        ")",
+        ";",
+        "nand",
+        "(",
+        "U2_A",
+        ",",
+        "U1_A",
+        ",",
+        "U1_A",
+        ")",
+        ";",
+        "assign",
+        "COUT",
+        "=",
+        "U2_A",
+        ";",
+        "assign",
+        "SUM",
+        "=",
+        "U1_D",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "half",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "COUT",
+            "direction": "output",
+            "width": 1,
+            "source": "U2_A"
+          },
+          {
+            "name": "SUM",
+            "direction": "output",
+            "width": 1,
+            "source": "U1_D"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "U1_A",
+            "op": "nand",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "U1_B",
+            "op": "nand",
+            "args": ["A", "U1_A"]
+          },
+          {
+            "id": "U1_C",
+            "op": "nand",
+            "args": ["B", "U1_A"]
+          },
+          {
+            "id": "U1_D",
+            "op": "nand",
+            "args": ["U1_B", "U1_C"]
+          },
+          {
+            "id": "U2_A",
+            "op": "nand",
+            "args": ["U1_A", "U1_A"]
+          }
+        ]
+      }
+    }
+  },
+  "source": "module half(\n  input wire A,\n  input wire B,\n  output wire COUT,\n  output wire SUM\n);\n  wire U1_A;\n  wire U1_B;\n  wire U1_C;\n  wire U1_D;\n  wire U2_A;\n  nand (U1_A, A, B);\n  nand (U1_B, A, U1_A);\n  nand (U1_C, B, U1_A);\n  nand (U1_D, U1_B, U1_C);\n  nand (U2_A, U1_A, U1_A);\n  assign COUT = U2_A;\n  assign SUM = U1_D;\nendmodule\n",
+  "reference": "module half(\n  input wire A,\n  input wire B,\n  output wire COUT,\n  output wire SUM\n);\n  wire U1_A;\n  wire U1_B;\n  wire U1_C;\n  wire U1_D;\n  wire U2_A;\n  nand (U1_A, A, B);\n  nand (U1_B, A, U1_A);\n  nand (U1_C, B, U1_A);\n  nand (U1_D, U1_B, U1_C);\n  nand (U2_A, U1_A, U1_A);\n  assign COUT = U2_A;\n  assign SUM = U1_D;\nendmodule\n"
+}

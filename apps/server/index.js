@@ -9,6 +9,7 @@ import { createOperations } from '../../packages/protocol/operations.js';
 import { createExecutionRuntime } from '../../packages/protocol/execution.js';
 import { protocol } from '../../packages/client/index.js';
 import { parseUniqueJson } from '../../packages/core/json-text.js';
+import { proveExport } from '../../packages/hdl/proof.js';
 
 const token = () => randomBytes(24).toString('base64url');
 const files = new Map([
@@ -21,6 +22,7 @@ const files = new Map([
     'workbench/index',
     'workbench/verilog',
     'workbench/verification',
+    'hdl/interface',
     'core/json-text',
     'editor/model',
     'logic-devices/sn74hc',
@@ -51,6 +53,7 @@ export function createService({
   pairing = token(),
   gateway = createGateway(),
   execution = false,
+  lean = process.env.SCHEMATIC_LEAN ?? 'lean',
 } = {}) {
   const store = documents(path),
     sessions = new Map(),
@@ -144,7 +147,8 @@ export function createService({
         throw problem('DOCUMENT_ONLY', 403);
       if (
         session.embedded &&
-        (!req.headers['x-session'] || !['/api/operate', '/api/session'].includes(route))
+        (!req.headers['x-session'] ||
+          !['/api/operate', '/api/session', '/api/proof'].includes(route))
       )
         throw problem('EMBED_ONLY', 403);
       if (route === '/api/session')
@@ -195,32 +199,51 @@ export function createService({
         return send(saved);
       }
       // A single-document session can only verify the latest stored diagram.
-      // The project, action, proof state and revision are never client-supplied.
+      // The expected revision must match the server's before and after Lean.
       const check = route.match(/^\/api\/documents\/([a-f0-9-]{36})\/verification$/);
-      if (check && post && (!document || check[1] === document)) {
+      const draft = !document && route === '/api/proof';
+      if (post && (draft || (check && (!document || check[1] === document)))) {
         const input = await body(req);
+        const allowed = [
+          'contract',
+          'style',
+          'reference',
+          ...(draft ? ['ir'] : ['revision', 'prove']),
+        ];
         if (
           !input ||
           typeof input !== 'object' ||
           Array.isArray(input) ||
-          Object.keys(input).some(
-            (k) => !['revision', 'contract', 'style', 'reference'].includes(k),
-          ) ||
-          !Number.isSafeInteger(input.revision)
+          Object.keys(input).some((k) => !allowed.includes(k)) ||
+          (!draft && !Number.isSafeInteger(input.revision)) ||
+          (input.prove !== undefined && typeof input.prove !== 'boolean')
         )
           throw problem('INVALID_REQUEST');
-        const { id, revision, project } = store.get(workspace, check[1]);
-        if (revision !== input.revision) throw problem('REVISION_CONFLICT', 409);
+        const saved = draft ? null : store.get(workspace, check[1]);
+        if (saved && saved.revision !== input.revision) throw problem('REVISION_CONFLICT', 409);
         const { contract, style, reference } = input;
         const result = await session.operations.operate(
           {
             action: 'verilog',
-            ir: project.ir,
+            ir: saved ? saved.project.ir : input.ir,
             options: { contract, style, verify: { reference } },
           },
           { agent: { id: workspace } },
         );
-        if (result.ok) {
+        if (result.ok && (draft || input.prove)) {
+          const abort = new AbortController();
+          res.on('close', () => abort.abort());
+          if (res.destroyed) return;
+          result.data.verification.generated = await proveExport(
+            result.data,
+            reference,
+            lean,
+            abort.signal,
+          );
+          if (res.destroyed) return;
+        }
+        if (result.ok && saved) {
+          const { id, revision } = saved;
           if (revision !== store.get(workspace, id).revision)
             throw problem('REVISION_CONFLICT', 409);
           result.data.verification.binding.document = { id, revision };

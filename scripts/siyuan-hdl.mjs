@@ -36,7 +36,10 @@ const workspace = join(root, 'workspace');
 const env = { PATH: '/usr/bin:/bin', HOME: root, TMPDIR: root, LANG: 'C.UTF-8' };
 const bundle = 'plugins/siyuan/dist/package.zip';
 const sourceFile = 'docs/evidence/hdl/examples/mixed.v';
-const original = readFileSync(sourceFile, 'utf8');
+const dynamic = process.env.SCHEMATIC_TEST_PROOF === '1';
+const fixture = readFileSync(sourceFile, 'utf8');
+const original = dynamic ? fixture.replace('module mixed(', 'module note_mixed(') : fixture;
+const archiveStatus = dynamic ? 'UNMATCHED' : 'MATCHED';
 const { server, pairing } = createService();
 let kernel, browser, page;
 const report = { archive: stock, kernel: kernelHash, source: digest(original), exports: [] };
@@ -158,7 +161,13 @@ async function loadNote() {
 }
 async function pair() {
   const frame = page.frameLocator('iframe[src*="embed=siyuan"]:visible').last();
-  await frame.locator('#code').fill(pairing);
+  await frame.locator('#code:visible').waitFor();
+  await frame
+    .locator('#code')
+    .fill(pairing)
+    .catch(() => {
+      throw Error('Cannot fill SiYuan pairing field');
+    });
   await frame.locator('#pair').click();
   await frame.locator('#canvas svg').waitFor();
   return frame;
@@ -170,17 +179,61 @@ async function download(frame, id) {
   ]);
   return readFileSync(await file.path(), 'utf8');
 }
+async function provePreview(frame, name, reference) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res.url() === 'http://127.0.0.1:47831/api/proof' &&
+        res.request().method() === 'POST' &&
+        res.request().postDataJSON().style === 'structural' &&
+        res.request().postDataJSON().reference === reference,
+      { timeout: 180000 },
+    ),
+    frame.locator('#hdlPreview').click(),
+  ]);
+  assert.equal(response.status(), 200);
+  const { generated } = (await response.json()).data.verification;
+  const agrees = reference === original;
+  assert.equal(generated.status, 'PROVED', generated.reason);
+  assert.equal(generated.scope, agrees ? 'diagram-export-reference' : 'diagram-export');
+  await frame.locator('#hdlProofDownload:visible').waitFor();
+  const record = JSON.parse(await download(frame, 'hdlProofDownload'));
+  assert.deepEqual(record, generated.certificate);
+  assert.equal(record.format, 'hdl-proof/1');
+  assert.equal(record.source, await frame.locator('#hdlSource').inputValue());
+  assert.equal(record.reference, agrees ? original : null);
+  assert.deepEqual(record.axioms, []);
+  assert.ok(record.goals.includes('UserCircuit.correct'));
+  assert.match(
+    await frame.locator('#hdlProofStatus').textContent(),
+    agrees ? /图稿、导出和参考等价/ : /未证明参考/,
+  );
+  assert.match(await frame.locator('#hdlChecks').textContent(), /未匹配/);
+  if (!agrees) assert.match(await frame.locator('#hdlChecks').textContent(), /FAIL/);
+  writeFileSync(join(dest, name + '.proof.json'), JSON.stringify(record, null, 2) + '\n');
+  await frame.locator('#hdl').screenshot({ path: join(dest, name + '.png') });
+  report.proofs ??= [];
+  report.proofs.push({
+    name,
+    status: generated.status,
+    scope: generated.scope,
+    source: digest(record.source),
+    reference: digest(reference),
+  });
+}
 async function exportBoth(frame, phase) {
   const result = {};
   for (const style of ['assign', 'structural']) {
     await frame.locator('#hdlStyle').selectOption(style);
-    await frame.locator('#hdlPreview').click();
+    if (dynamic && phase === 'before' && style === 'structural')
+      await provePreview(frame, 'note', original);
+    else await frame.locator('#hdlPreview').click();
     await frame.locator('#hdlDownload:enabled').waitFor();
     const text = await download(frame, 'hdlDownload');
     assert.equal(text, await frame.locator('#hdlSource').inputValue());
     const check = JSON.parse(await download(frame, 'hdlReceipt'));
     assert.equal(check.binding.sourceSha256, digest(text));
-    assert.equal(check.proof.status, 'MATCHED');
+    assert.equal(check.proof.status, archiveStatus);
     assert.equal(check.readback.status, 'PASS');
     assert.ok(check.binding.view.draft);
     if (phase === 'before') {
@@ -238,7 +291,15 @@ async function exercise() {
   await page.getByText('插入原理图', { exact: true }).last().click();
   const frame = await pair();
   await frame.locator('#hdlRead').click();
-  await frame.locator('#hdlVFile').setInputFiles(sourceFile);
+  await frame
+    .locator('#hdlVFile')
+    .setInputFiles(
+      dynamic
+        ? { name: 'note-mixed.v', mimeType: 'text/plain', buffer: Buffer.from(original) }
+        : sourceFile,
+    );
+  await frame.locator('#hdlApply:enabled').waitFor();
+  assert.equal(await frame.locator('#hdlText').inputValue(), original);
   await frame.locator('#hdlMode').selectOption('gates');
   await frame.locator('#hdlApply').click();
   await frame.locator('#hdlInput').waitFor({ state: 'hidden' });
@@ -303,19 +364,22 @@ async function exercise() {
   assert.deepEqual(b.ir, a.ir);
   assert.equal(b.layout.parts[0].rotation, (a.layout.parts[0].rotation + 90) % 360);
   assert.notEqual(report.assets[0].svgSha256, report.assets[1].svgSha256);
-  // A conflicting external reference must still show FAIL, even when the
-  // exact file has an archived proof of a different, explicitly named spec.
+  // Neither a fresh proof of the export alone nor an archived proof of a
+  // different spec should obscure a conflicting external reference.
   await reopened.locator('#hdlOpen').click();
+  const wrong = original.replace('and (Y,r,s)', 'and (Y,r,C)');
   await reopened.locator('#hdlReference').setInputFiles({
     name: 'different.v',
     mimeType: 'text/plain',
-    buffer: Buffer.from(original.replace('and (Y,r,s)', 'and (Y,r,C)')),
+    buffer: Buffer.from(wrong),
   });
   await reopened.locator('#hdlReferenceName').filter({ hasText: 'different.v' }).waitFor();
-  await reopened.locator('#hdlPreview').click();
+  if (dynamic) await provePreview(reopened, 'note-only', wrong);
+  else await reopened.locator('#hdlPreview').click();
   await reopened.locator('#hdlReceipt').waitFor();
   const disagreement = JSON.parse(await download(reopened, 'hdlReceipt'));
-  assert.equal(disagreement.proof.status, 'MATCHED');
+  assert.equal(disagreement.proof.status, archiveStatus);
+  assert.equal(disagreement.binding.referenceSha256, digest(wrong));
   assert.equal(disagreement.comparison.status, 'FAIL');
   assert.deepEqual(disagreement.comparison.counterexample.differentOutputs, ['Y']);
   assert.equal(disagreement.binding.view.draft, undefined);

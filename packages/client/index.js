@@ -40,6 +40,7 @@ export function createClient(base = endpoint, request = fetch) {
     get: (id) => call('documents/' + encodeURIComponent(id)),
     save: (data) => call('documents', data),
     operate: (action, ir, options, signal) => operation('operate', { action, ir, options }, signal),
+    prove: (ir, options, signal) => operation('proof', { ir, ...options }, signal),
     verifyDocument: (id, data, signal) =>
       operation('documents/' + encodeURIComponent(id) + '/verification', data, signal),
   };

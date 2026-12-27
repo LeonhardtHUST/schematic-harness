@@ -1,0 +1,157 @@
+{
+  "version": "3.9.0",
+  "browser": "151.0.7922.34",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "checks": [
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "9744f76d2b48239abc2f66c50969c0fb7a59d76e18c177b6e2265c053bcbafe5",
+        "contractSha256": "b86185060a4ed887d7740d83d5ef6d39c9c0ab44f2b768efa04cd57626049e35",
+        "style": "assign",
+        "sourceSha256": "14e3cf04c666893321f2b8618570c65cc4d4699027c8624ca96eab80e1e50778",
+        "referenceSha256": "f2a4394038d29b976c6f43560e0951024779a0f836f5a4579a4530455248a261",
+        "view": {
+          "draft": "7e4517e6-b2de-4115-87bd-6c1e80dbfd4b"
+        }
+      },
+      "proof": {
+        "status": "UNMATCHED"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      },
+      "comparison": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "9744f76d2b48239abc2f66c50969c0fb7a59d76e18c177b6e2265c053bcbafe5",
+        "contractSha256": "b86185060a4ed887d7740d83d5ef6d39c9c0ab44f2b768efa04cd57626049e35",
+        "style": "structural",
+        "sourceSha256": "ef03a2787875acd8ab9e77bb2d5190e42d40eaf0351c654d05e88b4975203571",
+        "referenceSha256": "f2a4394038d29b976c6f43560e0951024779a0f836f5a4579a4530455248a261",
+        "view": {
+          "draft": "b66d4152-5e57-413b-a0ba-a6dc947bdae0"
+        }
+      },
+      "proof": {
+        "status": "UNMATCHED"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      },
+      "comparison": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "9744f76d2b48239abc2f66c50969c0fb7a59d76e18c177b6e2265c053bcbafe5",
+        "contractSha256": "b86185060a4ed887d7740d83d5ef6d39c9c0ab44f2b768efa04cd57626049e35",
+        "style": "assign",
+        "sourceSha256": "14e3cf04c666893321f2b8618570c65cc4d4699027c8624ca96eab80e1e50778",
+        "view": {
+          "asset": "b94d7077-c6a7-40dd-b803-d047c8909c02",
+          "draft": "28ae21fe-0078-49bc-b5e5-b610681c581f"
+        }
+      },
+      "proof": {
+        "status": "UNMATCHED"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      }
+    },
+    {
+      "format": "hdl-verification/1",
+      "binding": {
+        "irSha256": "9744f76d2b48239abc2f66c50969c0fb7a59d76e18c177b6e2265c053bcbafe5",
+        "contractSha256": "b86185060a4ed887d7740d83d5ef6d39c9c0ab44f2b768efa04cd57626049e35",
+        "style": "structural",
+        "sourceSha256": "ef03a2787875acd8ab9e77bb2d5190e42d40eaf0351c654d05e88b4975203571",
+        "view": {
+          "asset": "b94d7077-c6a7-40dd-b803-d047c8909c02",
+          "draft": "f97c1c2b-77f5-4f9b-9c78-bd9c534ea1b9"
+        }
+      },
+      "proof": {
+        "status": "UNMATCHED"
+      },
+      "readback": {
+        "status": "PASS",
+        "checked": 8
+      }
+    }
+  ],
+  "disagreement": {
+    "format": "hdl-verification/1",
+    "binding": {
+      "irSha256": "9744f76d2b48239abc2f66c50969c0fb7a59d76e18c177b6e2265c053bcbafe5",
+      "contractSha256": "b86185060a4ed887d7740d83d5ef6d39c9c0ab44f2b768efa04cd57626049e35",
+      "style": "structural",
+      "sourceSha256": "ef03a2787875acd8ab9e77bb2d5190e42d40eaf0351c654d05e88b4975203571",
+      "referenceSha256": "1fcd3930ef25551fcff8099bccec0861f7238256b82e8da6d8e6a3297a3b24c7",
+      "view": {
+        "asset": "964a97c5-6329-4686-81c2-151c543d3107"
+      }
+    },
+    "proof": {
+      "status": "UNMATCHED"
+    },
+    "readback": {
+      "status": "PASS",
+      "checked": 8
+    },
+    "comparison": {
+      "status": "FAIL",
+      "checked": 2,
+      "counterexample": {
+        "inputs": {
+          "A": 0,
+          "B": 0,
+          "C": 1
+        },
+        "left": {
+          "Y": 1,
+          "Z": 1
+        },
+        "right": {
+          "Y": 0,
+          "Z": 1
+        },
+        "differentOutputs": ["Y"]
+      }
+    },
+    "locations": [
+      {
+        "output": "Y",
+        "driver": "G5",
+        "outputLine": 20,
+        "driverLine": 18,
+        "component": "G5",
+        "pins": {
+          "A": "A",
+          "B": "B",
+          "Y": "Y"
+        },
+        "inputNets": ["N3", "N4"],
+        "net": "Y",
+        "reference": {
+          "line": 7,
+          "column": 3,
+          "offset": 121,
+          "endOffset": 132
+        }
+      }
+    ]
+  }
+}

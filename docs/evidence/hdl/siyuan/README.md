@@ -35,3 +35,5 @@ unshare --net --pid --fork --kill-child=KILL --mount-proc sh -ec '
 [脚本](../../../../scripts/siyuan-hdl.mjs)检查仅有回环接口，先核对固定归档及内核摘要，再在临时目录启动思源。内核与工作台端口分别为 38175、47831。测试只在新工作空间内开启集市信任并启用插件。结束时关闭测试进程并清理临时数据。保留输出目录中的截图、下载文件和回执。
 
 [后续复验](../verification/README.md)保留上述操作，增加草稿与附件的回执绑定。当前脚本另用错误参考检查已审导出与当前需求不一致的情况。
+
+用 `SCHEMATIC_TEST_PROOF=1` 启用[未归档电路的证明实测](../frontend/note/README.md)。需要本机 Lean 4.8.0，分别检查正确与错误参考时的下载证书。

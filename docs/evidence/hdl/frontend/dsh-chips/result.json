@@ -1,0 +1,28 @@
+{
+  "version": "0.2.2-rc.5",
+  "clientHash": "0e77c378076e782b6fbe7361771bb2a99d16f2b0095ac2e8ffdfe1dec3cc5dcf",
+  "browser": "151.0.7922.34",
+  "source": "1d60f1e526baf5c1cf1c55ad46c34860e8296e32f9752206e0e3c027faba9b89",
+  "ir": "41bc5b36fc64ea8d1f92bec351de566a425e2ff66430fb5e267bc7351397d2e2",
+  "changedLabel": {
+    "x": -2,
+    "y": -127.5
+  },
+  "savedRevision": 2,
+  "conflict": "REVISION_CONFLICT",
+  "pulledRevision": 3,
+  "exports": [
+    {
+      "style": "assign",
+      "sha256": "edbec4f754ebcb2e4d6486c428078075832a6f5b8b6665d9067e15bf89bb2879",
+      "status": "PASS",
+      "checked": 4
+    },
+    {
+      "style": "structural",
+      "sha256": "7b782e2f9d0b058f30cad472cd8626e0cae0c4b5ef70989c1ef5c783128ee9fa",
+      "status": "PASS",
+      "checked": 4
+    }
+  ]
+}

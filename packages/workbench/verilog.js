@@ -1,5 +1,5 @@
 import { parseUniqueJson } from '../core/json-text.js';
-import { clearVerification, showVerification } from './verification.js';
+import { clearVerification, showVerification, showProof } from './verification.js';
 
 const $ = (id) => document.getElementById('hdl' + id);
 
@@ -127,6 +127,7 @@ export function bindVerilog({
   let request = 0;
   let imported;
   let reference;
+  let proof;
   function setReference(text, name) {
     reference = text;
     $('ReferenceName').textContent = name ?? '未选择参考文件';
@@ -143,6 +144,8 @@ export function bindVerilog({
   // Invalidate in-flight reads and previews on every input or diagram change.
   function invalidate() {
     request++;
+    proof?.abort();
+    proof = undefined;
     clearVerification();
     $('Download').disabled = true;
     $('Download').onclick = null;
@@ -216,11 +219,12 @@ export function bindVerilog({
     $('Preview').disabled = true;
     try {
       if (!contract.value.trim()) throw Error('请填写或读取接口 JSON');
-      const data = await verify({
+      const options = {
         style: style.value,
         contract: parseUniqueJson(contract.value),
         reference,
-      });
+      };
+      const data = await verify(options);
       if (id !== request || !dialog.open) return;
       source.value = data.source;
       location.add(new Option('选择端口或器件引脚', ''));
@@ -242,6 +246,21 @@ export function bindVerilog({
       $('Download').onclick = () => download('.' + style.value + '.v', data.source);
       $('Download').disabled = false;
       $('SaveContract').disabled = false;
+      // A proof is a second request so slow or missing Lean never blocks the
+      // preview. Re-check the saved revision and every input digest on return.
+      proof = new AbortController();
+      $('Preview').disabled = false;
+      $('ProofStatus').textContent = '正在用 Lean 核验本次导出…';
+      try {
+        const result = await verify(options, proof.signal);
+        if (id !== request || !dialog.open) return;
+        if (result.source !== data.source) throw Error('导出已更改');
+        showProof(result.verification.generated, download);
+      } catch (error) {
+        if (id !== request || !dialog.open) return;
+        if (error.code === 'REVISION_CONFLICT') invalidate();
+        else showProof({ status: 'UNKNOWN' }, download);
+      }
     } catch (error) {
       if (id === request) $('Error').textContent = error.message;
     } finally {

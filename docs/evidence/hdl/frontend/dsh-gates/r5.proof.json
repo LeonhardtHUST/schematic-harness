@@ -1,0 +1,159 @@
+{
+  "format": "hdl-proof/1",
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.complete",
+    "HDL.unique",
+    "HDL.recognizes",
+    "HDL.deterministic",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.buildEq",
+    "HDL.sameCorrect",
+    "HDL.validateTokens",
+    "HDL.validate",
+    "HDL.verified",
+    "UserCircuit.evidence",
+    "UserCircuit.correct",
+    "FrontendAudit.binding"
+  ],
+  "axioms": [],
+  "hashes": {
+    "candidate.json": "325c28b380118a64a805d36791c9de81f9364992046fe29ad7fc41ef5679d086",
+    "actual.v": "de2731360add31c216b6fc752fdfe0913b04deeeff817f1ec7e4dc10b88e006e",
+    "reference.v": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "Prove.lean": "ee406ca67cdd7d9f7e97e4fe9339bd87a3d80c24a102fd46aeeb23f6ecc3ef05",
+    "Audit.lean": "fb03613d5ca4c63b3ad7d45ee828b6fe9ab4a03538b54b2fbb3d1be77543201c"
+  },
+  "candidate": {
+    "diagram": {
+      "ir_version": "logic-ir/1.0",
+      "module": "pair",
+      "ports": [
+        {
+          "name": "A",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "B",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "Y",
+          "direction": "output",
+          "width": 1,
+          "source": "@G1"
+        },
+        {
+          "name": "Z",
+          "direction": "output",
+          "width": 1,
+          "source": "@G1"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "@G1",
+          "op": "nand",
+          "args": ["A", "B"]
+        }
+      ]
+    },
+    "actual": {
+      "tokens": [
+        "module",
+        "pair",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "output",
+        "wire",
+        "Y",
+        ",",
+        "output",
+        "wire",
+        "Z",
+        ")",
+        ";",
+        "wire",
+        "G1",
+        ";",
+        "nand",
+        "(",
+        "G1",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "assign",
+        "Y",
+        "=",
+        "G1",
+        ";",
+        "assign",
+        "Z",
+        "=",
+        "G1",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "pair",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "Y",
+            "direction": "output",
+            "width": 1,
+            "source": "G1"
+          },
+          {
+            "name": "Z",
+            "direction": "output",
+            "width": 1,
+            "source": "G1"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "G1",
+            "op": "nand",
+            "args": ["A", "B"]
+          }
+        ]
+      }
+    },
+    "reference": null
+  },
+  "source": "module pair(\n  input wire A,\n  input wire B,\n  output wire Y,\n  output wire Z\n);\n  wire G1;\n  nand (G1, A, B);\n  assign Y = G1;\n  assign Z = G1;\nendmodule\n",
+  "reference": null
+}

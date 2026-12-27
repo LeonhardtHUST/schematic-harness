@@ -1,3 +1,5 @@
+import { atInterface } from '../hdl/interface.js';
+
 const $ = (id) => document.getElementById('hdl' + id);
 
 async function hex(text) {
@@ -21,6 +23,33 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     binding.referenceSha256 !== (reference === undefined ? undefined : await hex(reference))
   )
     throw Error('核验记录与图稿或导出不匹配，请重新生成');
+  const generated = report.generated;
+  if (generated?.status !== 'PROVED') return;
+  const cert = generated.certificate;
+  const include = generated.scope === 'diagram-export-reference';
+  if (
+    (!include && generated.scope !== 'diagram-export') ||
+    (include &&
+      (reference === undefined ||
+        !report.comparison ||
+        ['FAIL', 'UNSUPPORTED'].includes(report.comparison.status))) ||
+    !report.readback ||
+    ['FAIL', 'UNSUPPORTED'].includes(report.readback.status) ||
+    cert?.format !== 'hdl-proof/1' ||
+    cert.lean !== '4.8.0' ||
+    !Array.isArray(cert.axioms) ||
+    cert.axioms.length !== 0 ||
+    !Array.isArray(cert.goals) ||
+    !cert.goals.includes('UserCircuit.correct') ||
+    cert.source !== data.source ||
+    cert.hashes?.['actual.v'] !== binding.sourceSha256 ||
+    cert.reference !== (include ? reference : null) ||
+    cert.hashes['reference.v'] !== (include ? binding.referenceSha256 : await hex('')) ||
+    (include ? !cert.candidate?.reference : cert.candidate?.reference !== null) ||
+    JSON.stringify(cert.candidate.diagram) !== JSON.stringify(atInterface(data)) ||
+    cert.hashes['candidate.json'] !== (await hex(JSON.stringify(cert.candidate)))
+  )
+    throw Error('Lean 证书与本次图稿、导出或参考不匹配，请重新生成');
 }
 
 function line(message, failed = false) {
@@ -43,6 +72,27 @@ export function clearVerification() {
   $('Checks').replaceChildren();
   $('Differences').replaceChildren();
   $('Receipt').onclick = null;
+  $('ProofStatus').textContent = '';
+  $('ProofDownload').hidden = true;
+  $('ProofDownload').onclick = null;
+}
+
+export function showProof(result, download) {
+  const label = $('ProofStatus');
+  if (result?.status !== 'PROVED') {
+    label.textContent =
+      result?.status === 'UNAVAILABLE'
+        ? '本机未启用 Lean 证明'
+        : '本次 Lean 核验未完成' + (result?.reason ? '，' + result.reason : '');
+    return;
+  }
+  label.textContent =
+    result.scope === 'diagram-export-reference'
+      ? 'Lean 已证明图稿、导出和参考等价'
+      : 'Lean 已证明图稿与导出等价，未证明参考';
+  $('ProofDownload').hidden = false;
+  $('ProofDownload').onclick = () =>
+    download('.proof.json', JSON.stringify(result.certificate) + '\n');
 }
 
 export function showVerification(report, { download, locate, selectLine }) {

@@ -39,3 +39,5 @@ unshare --net bash -ec '
 以上覆盖安装版 DSH Web 的单图授权、画布编辑、保存和冲突处理。HDL 导入、导出和回读比较由本仓库执行。测试未调用模型，未覆盖桌面外壳、下游原生 HDL 命令或跨会话持久授权。
 
 [后续复验](../verification/README.md)在上述步骤后继续由插件保存故障版本 r4，并在本仓库工作台核验版本失效、参考差异和引脚定位。当前脚本同时生成该组记录。
+
+当前插件另有[原生核验面板](../frontend/README.md)。运行本页两条命令前设置 `SCHEMATIC_DSH_NATIVE=1` 和 `SCHEMATIC_LEAN=/absolute/path/to/lean`，可在 DSH 内核对参考、下载本次证书和点击引脚。历史版本没有原生面板，仍按原命令复验。

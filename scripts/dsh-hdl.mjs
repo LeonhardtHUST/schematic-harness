@@ -31,6 +31,7 @@ assert.ok(
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const clientHash = digest(readFileSync(join(repo, 'dist/client.js')));
 const nand = process.argv[3] === '--nand';
+const native = process.env.SCHEMATIC_DSH_NATIVE === '1';
 assert.equal(
   process.argv.length,
   nand ? 4 : 3,
@@ -265,15 +266,60 @@ try {
   }
   writeFileSync(join(out, 'result.json'), JSON.stringify(report, null, 2) + '\n');
   // The DSH editor and a separate Web workbench observe the same document.
-  // The DSH snapshot still delegates HDL checks to this repository.
+  // The optional native panel and Web client query the same paired service.
   const verifier = createClient();
   await verifier.pair((await web.call('invite', { id: row.id })).code, 'dsh');
   const reference = readFileSync(join(out, 'structural.v'), 'utf8');
+  const panel = page.locator('details[data-hdl]');
+  async function checkNative(rev, source, pins = contract, expectedSource = reference) {
+    if (!native) return;
+    await page.bringToFront();
+    if (!(await panel.evaluate((el) => el.open))) await panel.locator('summary').first().click();
+    assert.equal(await panel.locator('[data-hdl-check]').count(), 0);
+    await panel.locator('[data-hdl-contract]').fill(JSON.stringify(pins, null, 2));
+    await panel.locator('[data-hdl-reference]').fill(expectedSource);
+    const selector = panel.locator('[data-hdl-style]');
+    if ((await selector.inputValue()) !== 'structural') await selector.selectOption('structural');
+    console.log('DSH starting native verification r' + rev);
+    await action('document_verify').click();
+    const status = panel.locator('[data-hdl-status]');
+    await status.locator('.ses-error, .ses-hint, [data-hdl-check]').first().waitFor();
+    console.log('DSH r' + rev, await status.innerText());
+    await status
+      .locator('.ses-error, [data-hdl-check=hdlProof]')
+      .first()
+      .waitFor({ timeout: 185000 });
+    const detail = await status.innerText();
+    console.log('DSH panel r' + rev, detail);
+    assert.equal(await status.locator('.ses-error').count(), 0, detail);
+    const correct = rev === 3;
+    assert.match(await panel.locator('[data-hdl-check=hdlReadback]').innerText(), /PASS/);
+    assert.match(
+      await panel.locator('[data-hdl-check=hdlComparison]').innerText(),
+      correct ? /PASS/ : /FAIL/,
+    );
+    assert.match(
+      await panel.locator('[data-hdl-check=hdlProof]').innerText(),
+      correct ? /PROVED diagram-export-reference$/ : /PROVED diagram-export$/,
+    );
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.locator('[data-hdl-download=proof]').click(),
+    ]);
+    const proof = JSON.parse(readFileSync(await file.path()));
+    assert.equal(proof.source, source);
+    assert.equal(proof.reference, correct ? expectedSource : null);
+    assert.deepEqual(proof.axioms, []);
+    assert.ok(proof.goals.includes('UserCircuit.correct'));
+    writeFileSync(join(out, 'r' + rev + '.proof.json'), JSON.stringify(proof, null, 2) + '\n');
+    await panel.screenshot({ path: join(out, 'r' + rev + '.png') });
+  }
   const query = { revision: 3, style: 'structural', reference, contract };
   const valid = await verifier.verifyDocument(row.id, query);
   assert.equal(valid.verification.proof.status, 'MATCHED');
   assert.equal(valid.verification.comparison.status, 'PASS');
   assert.equal(valid.verification.binding.sourceSha256, report.exports[1].sha256);
+  await checkNative(3, valid.source);
   const workbench = await browser.newPage({ viewport: { width: 1480, height: 960 } });
   await workbench.goto('http://127.0.0.1:47831/?id=' + row.id);
   await workbench.fill('#code', pairing);
@@ -323,6 +369,15 @@ try {
   assert.deepEqual(await review(4), failure);
   await workbench.locator('#hdl').screenshot({ path: join(out, 'difference.png') });
   const pin = nand ? 'U2.2' : 'G1.Y';
+  if (native) {
+    await checkNative(4, changed.source);
+    await panel
+      .locator('[data-hdl-pin="' + pin + '"]')
+      .first()
+      .click();
+    await page.locator('dialog [data-highlight="' + pin + '"]').waitFor();
+    await page.locator('.ses-page dialog').screenshot({ path: join(out, 'native-pin.png') });
+  }
   if (nand) {
     assert.equal(failure.changedInput.pin, '2');
     assert.equal(failure.changedInput.component, 'U2');
@@ -350,6 +405,47 @@ try {
     ) + '\n',
   );
   console.log('PASS: DSH r3 exports matched, r4 invalidated the proof and located ' + pin);
+  if (native) {
+    await page.bringToFront();
+    await page
+      .locator('.ses-page dialog')
+      .getByRole('button', { name: /^(Discard edits|放弃修改)$/ })
+      .click();
+    await page.locator('.ses-page dialog').waitFor({ state: 'hidden' });
+    const pair = readFileSync(
+      new URL('../docs/evidence/hdl/frontend/pair.v', import.meta.url),
+      'utf8',
+    );
+    const next = await web.operate('import_verilog', undefined, {
+      source: pair,
+      mode: nand ? 'packages' : 'gates',
+    });
+    assert.deepEqual(next.contract.outputAliases, { Z: 'Y' });
+    await web.save({ id: row.id, revision: 4, title: row.title, project: { ir: next.ir } });
+    await panel.locator('[data-hdl-status]').filter({ hasText: 'STALE' }).waitFor();
+    console.log('DSH rejected the stale r4 result');
+    assert.equal(await panel.locator('[data-hdl-download]').count(), 0);
+    await action('document_get').click();
+    await revision(5);
+    const options = {
+      revision: 5,
+      style: 'structural',
+      contract: next.contract,
+      reference: pair.replace('nand (', 'and ('),
+    };
+    const shared = await verifier.verifyDocument(row.id, options);
+    assert.deepEqual(shared.verification.comparison.counterexample.differentOutputs, ['Y', 'Z']);
+    await checkNative(5, shared.source, options.contract, options.reference);
+    const target = nand ? 'U1.3' : 'G1.Y';
+    for (const output of ['Y', 'Z'])
+      await panel
+        .locator('[data-hdl-pin="' + target + '"][data-hdl-output="' + output + '"]')
+        .waitFor();
+    await panel.locator('[data-hdl-output=Z]').click();
+    await page.locator('dialog [data-highlight="' + target + '"]').waitFor();
+    writeFileSync(join(out, 'alias.json'), JSON.stringify(shared.verification, null, 2) + '\n');
+    console.log('PASS: DSH detected stale r4 and located both aliases at ' + target);
+  }
 } finally {
   try {
     await browser?.close();
