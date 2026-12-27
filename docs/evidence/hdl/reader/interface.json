@@ -1,0 +1,8 @@
+{
+  "module": "half",
+  "inputs": ["A", "B"],
+  "outputs": ["SUM", "COUT"],
+  "ground": "GND",
+  "power": "VCC",
+  "unused": []
+}

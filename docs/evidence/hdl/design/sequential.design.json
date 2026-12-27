@@ -1,0 +1,555 @@
+{
+  "format": "hdl-design/1",
+  "lean": "4.8.0",
+  "spec": {
+    "source": "module capture #(parameter integer W = 3, parameter integer HI = W + 1)\n  (input logic clk, rst_n, en,\n   input logic [2:HI] data, output logic [W-1:0] q, output logic tag);\n  logic [W+3:4] stage;\n  always_ff @(posedge clk or negedge rst_n) begin\n    if (!rst_n) begin\n      q <= '0;\n      stage <= '1;\n      tag <= 1'b0;\n    end else begin\n      q <= en ? stage : q;\n      stage <= en ? data : stage;\n      tag <= en;\n    end\n  end\nendmodule\n",
+    "kind": "sequential",
+    "top": "capture",
+    "params": ["W=1"],
+    "mode": "gates"
+  },
+  "diagram": {
+    "ir_version": "schematic-ir/1.0",
+    "document_id": "capture",
+    "read_status": "born-digital",
+    "source": {
+      "kind": "generated",
+      "logic_units": {},
+      "sequential_ports": [
+        {
+          "name": "clk",
+          "direction": "input",
+          "net": "clk"
+        },
+        {
+          "name": "rst_n",
+          "direction": "input",
+          "net": "rst_n"
+        },
+        {
+          "name": "en",
+          "direction": "input",
+          "net": "en"
+        },
+        {
+          "name": "data_2",
+          "direction": "input",
+          "net": "data_2"
+        },
+        {
+          "name": "q_0",
+          "direction": "output",
+          "net": "q_0"
+        },
+        {
+          "name": "tag",
+          "direction": "output",
+          "net": "tag"
+        }
+      ]
+    },
+    "interpretation": {
+      "detected_families": ["unknown"],
+      "crossing_convention": "unknown"
+    },
+    "components": [
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D1",
+          "3": "clk",
+          "4": "VCC",
+          "5": "q_0",
+          "6": "NC1",
+          "8": "NC2",
+          "9": "tag",
+          "10": "VCC",
+          "11": "clk",
+          "12": "en",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U1"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "VCC",
+          "2": "D2",
+          "3": "clk",
+          "4": "rst_n",
+          "5": "Q1",
+          "6": "NC3",
+          "8": "NC4",
+          "9": "NC5",
+          "10": "VCC",
+          "11": "GND",
+          "12": "GND",
+          "13": "VCC"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U2"
+      },
+      {
+        "id": "G3",
+        "device_class": "logic_gate",
+        "type": "logic_basic.not",
+        "terminals": {
+          "A": "en",
+          "Y": "N1"
+        }
+      },
+      {
+        "id": "G4",
+        "device_class": "logic_gate",
+        "type": "logic_basic.and",
+        "terminals": {
+          "A": "en",
+          "B": "Q1",
+          "Y": "N2"
+        }
+      },
+      {
+        "id": "G5",
+        "device_class": "logic_gate",
+        "type": "logic_basic.and",
+        "terminals": {
+          "A": "N1",
+          "B": "q_0",
+          "Y": "N3"
+        }
+      },
+      {
+        "id": "G6",
+        "device_class": "logic_gate",
+        "type": "logic_basic.or",
+        "terminals": {
+          "A": "N2",
+          "B": "N3",
+          "Y": "D1"
+        }
+      },
+      {
+        "id": "G7",
+        "device_class": "logic_gate",
+        "type": "logic_basic.not",
+        "terminals": {
+          "A": "en",
+          "Y": "N4"
+        }
+      },
+      {
+        "id": "G8",
+        "device_class": "logic_gate",
+        "type": "logic_basic.and",
+        "terminals": {
+          "A": "en",
+          "B": "data_2",
+          "Y": "N5"
+        }
+      },
+      {
+        "id": "G9",
+        "device_class": "logic_gate",
+        "type": "logic_basic.and",
+        "terminals": {
+          "A": "N4",
+          "B": "Q1",
+          "Y": "N6"
+        }
+      },
+      {
+        "id": "G10",
+        "device_class": "logic_gate",
+        "type": "logic_basic.or",
+        "terminals": {
+          "A": "N5",
+          "B": "N6",
+          "Y": "D2"
+        }
+      }
+    ],
+    "nets": {
+      "rst_n": {
+        "origin": "generated"
+      },
+      "D1": {
+        "origin": "generated"
+      },
+      "clk": {
+        "origin": "generated"
+      },
+      "VCC": {
+        "origin": "generated"
+      },
+      "q_0": {
+        "origin": "generated"
+      },
+      "NC1": {
+        "origin": "generated"
+      },
+      "NC2": {
+        "origin": "generated"
+      },
+      "tag": {
+        "origin": "generated"
+      },
+      "en": {
+        "origin": "generated"
+      },
+      "GND": {
+        "origin": "generated",
+        "spice_ground": true
+      },
+      "D2": {
+        "origin": "generated"
+      },
+      "Q1": {
+        "origin": "generated"
+      },
+      "NC3": {
+        "origin": "generated"
+      },
+      "NC4": {
+        "origin": "generated"
+      },
+      "NC5": {
+        "origin": "generated"
+      },
+      "N1": {
+        "origin": "generated"
+      },
+      "N2": {
+        "origin": "generated"
+      },
+      "N3": {
+        "origin": "generated"
+      },
+      "N4": {
+        "origin": "generated"
+      },
+      "data_2": {
+        "origin": "generated"
+      },
+      "N5": {
+        "origin": "generated"
+      },
+      "N6": {
+        "origin": "generated"
+      }
+    },
+    "observations": {
+      "wires": [
+        {
+          "id": "w1",
+          "pins": ["U1.1", "U1.13", "U2.4"],
+          "net_labels": ["rst_n"]
+        },
+        {
+          "id": "w2",
+          "pins": ["U1.2", "G6.Y"],
+          "net_labels": ["D1"]
+        },
+        {
+          "id": "w3",
+          "pins": ["U1.3", "U1.11", "U2.3"],
+          "net_labels": ["clk"]
+        },
+        {
+          "id": "w4",
+          "pins": ["U1.4", "U1.10", "U1.14", "U2.1", "U2.10", "U2.13", "U2.14"],
+          "net_labels": ["VCC"]
+        },
+        {
+          "id": "w5",
+          "pins": ["U1.5", "G5.B"],
+          "net_labels": ["q_0"]
+        },
+        {
+          "id": "w6",
+          "pins": ["U1.6"],
+          "net_labels": ["NC1"]
+        },
+        {
+          "id": "w7",
+          "pins": ["U1.8"],
+          "net_labels": ["NC2"]
+        },
+        {
+          "id": "w8",
+          "pins": ["U1.9"],
+          "net_labels": ["tag"]
+        },
+        {
+          "id": "w9",
+          "pins": ["U1.12", "G3.A", "G4.A", "G7.A", "G8.A"],
+          "net_labels": ["en"]
+        },
+        {
+          "id": "w10",
+          "pins": ["U1.7", "U2.11", "U2.12", "U2.7"],
+          "net_labels": ["GND"]
+        },
+        {
+          "id": "w11",
+          "pins": ["U2.2", "G10.Y"],
+          "net_labels": ["D2"]
+        },
+        {
+          "id": "w12",
+          "pins": ["U2.5", "G4.B", "G9.B"],
+          "net_labels": ["Q1"]
+        },
+        {
+          "id": "w13",
+          "pins": ["U2.6"],
+          "net_labels": ["NC3"]
+        },
+        {
+          "id": "w14",
+          "pins": ["U2.8"],
+          "net_labels": ["NC4"]
+        },
+        {
+          "id": "w15",
+          "pins": ["U2.9"],
+          "net_labels": ["NC5"]
+        },
+        {
+          "id": "w16",
+          "pins": ["G3.Y", "G5.A"],
+          "net_labels": ["N1"]
+        },
+        {
+          "id": "w17",
+          "pins": ["G4.Y", "G6.A"],
+          "net_labels": ["N2"]
+        },
+        {
+          "id": "w18",
+          "pins": ["G5.Y", "G6.B"],
+          "net_labels": ["N3"]
+        },
+        {
+          "id": "w19",
+          "pins": ["G7.Y", "G9.A"],
+          "net_labels": ["N4"]
+        },
+        {
+          "id": "w20",
+          "pins": ["G8.B"],
+          "net_labels": ["data_2"]
+        },
+        {
+          "id": "w21",
+          "pins": ["G8.Y", "G10.A"],
+          "net_labels": ["N5"]
+        },
+        {
+          "id": "w22",
+          "pins": ["G9.Y", "G10.B"],
+          "net_labels": ["N6"]
+        }
+      ],
+      "crossings": []
+    },
+    "uncertainties": [],
+    "render_request": {
+      "preset": "default",
+      "backend": "auto",
+      "crossing_compatibility": "standard"
+    }
+  },
+  "binding": {
+    "document": null,
+    "hashes": {
+      "source.sv": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+      "sequential.json": "d40ef4ef377d312c6d3c590fea789942181aa6896e340cf95331b06017a4029d",
+      "parameters.json": "64429d87a92dacb375c8372b28fe4576b24fa6a8164d1bfcfad6e17f45611ab9",
+      "diagram.json": "fafd3f0e92e6473a5dc5c27a23a2162774c941cef5c7281e9cec90e6f877729d"
+    },
+    "options": "0fc99351bfc9f8d293c0eee80ee69d03b74fb03e68e7f0a50ee7f4a9aa235e93"
+  },
+  "scope": "source-ir-pins",
+  "proofs": [
+    {
+      "suite": "sv-frontend",
+      "goals": [
+        "HDL.accepted",
+        "HDL.complete",
+        "HDL.unique",
+        "HDL.recognizes",
+        "HDL.deterministic",
+        "HDL.total",
+        "HDL.uniqueOutputs",
+        "HDL.sameCorrect",
+        "SV.parses",
+        "SV.projections",
+        "SV.simultaneous",
+        "SV.traces",
+        "SV.verified",
+        "SVProof.evidence",
+        "SVProof.correct",
+        "SVAudit.binding"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "SVEvidence.lean": "e9f0c8993b0c49823bc941ab4ceb19b0817355f76ceba61886bdd96341c4621b",
+        "SVProof.lean": "1e8f184cf10a9592f87b16e87515a31904b3adf1646651f214870274b5661ba3",
+        "SVAudit.lean": "93139528dce2e811f4ccaea53af7fb70b97866452ad6dca43bef803fd1407c65",
+        "WrongBytes.lean": "cf04c28c000603f79bb794473be407bc9480cfa59b09e01931dc7a6ef134f444",
+        "WrongD.lean": "98033626f25639618c97d04bdd4b8ddc3337919a97d8b2a45f82f321fc223f89",
+        "WrongInterface.lean": "c30dace09899f4e06b5360950e455a56b10ee3c976cafc7dfca0bf10966aa956"
+      },
+      "record": {
+        "module": "capture",
+        "vector": true,
+        "overrides": [
+          {
+            "name": "W",
+            "value": 1
+          }
+        ],
+        "parameters": {
+          "W": 1,
+          "HI": 2
+        },
+        "tokens": 116,
+        "registers": 3,
+        "gates": 8,
+        "clock": {
+          "edge": "posedge",
+          "name": "clk"
+        },
+        "reset": {
+          "name": "rst_n",
+          "active": 0,
+          "kind": "async"
+        },
+        "hashes": {
+          "source.sv": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+          "hints.json": "e413b59dcaa8a7e9d2a81b9fc05d618290cef2ae32838e8c1002e8c50411144a",
+          "parameters.json": "64429d87a92dacb375c8372b28fe4576b24fa6a8164d1bfcfad6e17f45611ab9",
+          "sequential.json": "d40ef4ef377d312c6d3c590fea789942181aa6896e340cf95331b06017a4029d"
+        }
+      }
+    },
+    {
+      "suite": "sequential-diagram",
+      "goals": [
+        "Diagram.invert",
+        "Diagram.clear",
+        "Diagram.rising",
+        "Diagram.one",
+        "Diagram.traces",
+        "Diagram.verified",
+        "DiagramProof.controls",
+        "DiagramProof.orderOK",
+        "DiagramProof.coversOK",
+        "DiagramProof.schematic",
+        "DiagramProof.evidence",
+        "DiagramProof.correct",
+        "DiagramAudit.binding"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+        "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+        "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+        "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+        "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+        "DiagramProof.lean": "efc357098aeb139d9a6435c719a124db4cb12b59b879b4d4becd0d6956765c77",
+        "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087"
+      },
+      "record": {
+        "module": "capture",
+        "registers": 3,
+        "components": 10,
+        "hashes": {
+          "sequential.json": "d40ef4ef377d312c6d3c590fea789942181aa6896e340cf95331b06017a4029d",
+          "diagram.json": "fafd3f0e92e6473a5dc5c27a23a2162774c941cef5c7281e9cec90e6f877729d",
+          "hints.json": "0499193ec6f82c77c00c8ae926aca8a6f757f0973dd46c703f61c42070f20f32"
+        }
+      }
+    }
+  ]
+}

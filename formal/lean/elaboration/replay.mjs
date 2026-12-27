@@ -66,12 +66,16 @@ const goals = [
 ];
 const auditLog = goals.map((goal) => "'" + goal + "' does not depend on any axioms").join('\n');
 function run(cmd, args, status = 0) {
-  const child = spawnSync(cmd, cmd === 'lean' ? ['-M', '2048', '-j', '1', ...args] : args, {
-    cwd,
-    env: { ...process.env, LEAN_PATH: cwd },
-    encoding: 'utf8',
-    timeout: 180000,
-  });
+  const child = spawnSync(
+    cmd === 'lean' ? process.env.SCHEMATIC_LEAN || cmd : cmd,
+    cmd === 'lean' ? ['-M', '2048', '-j', '1', ...args] : args,
+    {
+      cwd,
+      env: { ...process.env, LEAN_PATH: cwd },
+      encoding: 'utf8',
+      timeout: 180000,
+    },
+  );
   if (child.error) throw child.error;
   const log = (child.stdout + child.stderr).replaceAll('\r\n', '\n').trim();
   assert.equal(child.status, status, log);

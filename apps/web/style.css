@@ -248,6 +248,7 @@ aside select,
 aside textarea,
 #raw,
 #generate,
+#designOpen,
 #hdlRead,
 #draw,
 #code,
@@ -261,6 +262,7 @@ aside select {
 #reader,
 #reader .row,
 #runs,
+#designOpen,
 #hdlRead,
 #draw {
   margin-top: 10px;
@@ -436,6 +438,33 @@ dialog::backdrop {
 }
 #hdl {
   width: min(980px, 96vw);
+}
+#design {
+  width: min(820px, 96vw);
+}
+#design .row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-block: 12px;
+}
+#design h1 {
+  margin: 0;
+}
+#designClose,
+#designChoose {
+  flex: none;
+}
+#designText {
+  width: 100%;
+}
+#designStatus {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+#design select,
+#design .row input:not([hidden]) {
+  min-width: 100px;
+  flex: 1;
 }
 #hdlInput {
   width: min(650px, 96vw);

@@ -14,6 +14,7 @@ import {
   topologyFingerprint,
   createIRRevision,
   applyCrossingConfirmation,
+  applyReadingConfirmation,
   digestRecord,
   hashIR,
   validateIRRevision,
@@ -24,7 +25,7 @@ import { isSimulationExecutionEligible, prepareSimulation } from '../core/simula
 import { executeSimulation } from '../core/simulation-runner.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { exportSpice } from '../core/spice.js';
-import { checkPackage } from '../logic-devices/index.js';
+import { checkPackage, conceptualGate } from '../logic-devices/index.js';
 import { importVerilog } from '../hdl/import.js';
 import { VerilogError } from '../hdl/read-verilog.js';
 import { emitVerilog } from '../hdl/index.js';
@@ -274,17 +275,19 @@ const hasHumanReview = (ir) =>
   // a bare X into a connected net.
   (isImageDerived(ir) && ir?.interpretation?.convention_verified === true);
 
-// Human review is written only by confirm_crossing, which returns the matching
-// revision state. A bare IR can carry the same field names, so the export
-// actions accept them only together with that state and its hash.
+// Review actions return the matching revision state. A status field or a
+// self-consistent chain from validate does not establish a human review.
 function requireReviewedState(request, issuedReviews) {
   const raw = requireIr(request);
   const { revision_state: state, ...ir } = raw;
-  if (!hasHumanReview(ir)) return;
+  const reviewedReading =
+    Object.hasOwn(ir.provenance ?? {}, 'reader') &&
+    !['draft', 'provisional'].includes(ir.read_status);
+  if (!reviewedReading && !hasHumanReview(ir)) return;
   const unverified = () =>
     new ProtocolError(
       'IR_CONFIRMATION_UNVERIFIED',
-      'human review fields require the revision state returned by confirm_crossing',
+      'human review fields require a session-issued crossing or reading confirmation',
     );
   // confirm_crossing signs individual observations, never a blanket convention.
   // An initial revision from validate is not evidence for this claim.
@@ -297,6 +300,12 @@ function requireReviewedState(request, issuedReviews) {
     throw unverified();
   }
   if (validated.hash !== hashIR(ir)) throw unverified();
+  if (
+    reviewedReading &&
+    (validated.history.at(-1)?.action !== 'reading-confirmation' ||
+      !issuedReviews.has(digestRecord(validated)))
+  )
+    throw unverified();
   // Only records written by confirm_crossing in this process count; a client
   // cannot mint them, and validate cannot launder a forged state into one.
   if (
@@ -485,8 +494,22 @@ function reviewDigest(ir, entry) {
 }
 
 export function createOperations(runtime) {
-  // Digest -> crossing that authored it, so a replaced decision cannot linger.
+  // A new decision replaces the corresponding credential for this document.
   const issuedReviews = new Map();
+  // A structurally valid imported history is not a record of this session.
+  // Start a fresh chain unless we issued the exact Reader revision ourselves.
+  function reviewBase(ir, state) {
+    if (!state) return createIRRevision(ir);
+    const current = { ...state, ir };
+    if (ir.provenance?.reader && !issuedReviews.has(digestRecord(current)))
+      return createIRRevision(ir);
+    return current;
+  }
+  function revoke(documentId, crossingId) {
+    for (const [digest, owner] of issuedReviews)
+      if (owner.documentId === documentId && (!owner.crossingId || owner.crossingId === crossingId))
+        issuedReviews.delete(digest);
+  }
   // Grants this process already dispatched: one-shot even if the runner dies.
   const usedGrants = new Set();
   const { readConfig, renderRunner, simulationRunner, runnerClient } = runtime;
@@ -531,7 +554,7 @@ export function createOperations(runtime) {
         if (previous !== null && typeof previous === 'object') {
           try {
             const candidate = validateIRRevision({ ...previous, ir });
-            if (candidate.hash === fresh.hash) echoed = candidate;
+            if (candidate.hash === fresh.hash) echoed = reviewBase(ir, candidate);
           } catch {
             echoed = fresh;
           }
@@ -847,24 +870,38 @@ export function createOperations(runtime) {
       };
     },
 
+    async confirm_reading(request) {
+      requireReviewedState(request, issuedReviews);
+      const { revision_state: state, ...ir } = requireIr(request);
+      const { readingConfirmation } = actionOptions(request, ['readingConfirmation']);
+      const next = applyReadingConfirmation(reviewBase(ir, state), readingConfirmation);
+      for (const chip of next.ir.components)
+        if (chip.device_class === 'logic_gate') conceptualGate(chip);
+      revoke(ir.document_id);
+      issuedReviews.set(digestRecord(next), { documentId: ir.document_id });
+      return { ...next, revision_state: next };
+    },
+
     async confirm_crossing(request) {
       const { revision_state: state, ...ir } = requireIr(request);
       const options = actionOptions(request, ['crossingConfirmation']);
       const confirmation = options.crossingConfirmation;
       // Apply to the current editable document, not the embedded snapshot of its prior contents.
-      const next = applyCrossingConfirmation(
-        state ? { ...state, ir } : createIRRevision(ir),
-        confirmation,
-      );
-      // Register only what this confirmation wrote, and replace any earlier
-      // decision for the same crossing so a superseded edge cannot be exported.
-      const written = reviewRecords(next.ir).filter(
-        (entry) => entry.originId === confirmation.crossingId,
-      );
-      for (const [digest, originId] of issuedReviews) {
-        if (originId === confirmation.crossingId) issuedReviews.delete(digest);
+      const next = applyCrossingConfirmation(reviewBase(ir, state), confirmation);
+      // Each decision changes the topology fingerprint. Carry forward only
+      // unchanged records already issued for the preceding topology.
+      revoke(ir.document_id, confirmation.crossingId);
+      if (ir.provenance?.reader)
+        issuedReviews.set(digestRecord(next), { documentId: ir.document_id });
+      for (const entry of reviewRecords(next.ir)) {
+        const crossingId = entry.originId;
+        if (
+          crossingId !== confirmation.crossingId &&
+          !issuedReviews.delete(reviewDigest(ir, entry))
+        )
+          continue;
+        issuedReviews.set(reviewDigest(next.ir, entry), { documentId: ir.document_id, crossingId });
       }
-      for (const entry of written) issuedReviews.set(reviewDigest(next.ir, entry), entry.originId);
       return { ...next, revision_state: next };
     },
 

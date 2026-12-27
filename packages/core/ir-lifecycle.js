@@ -187,6 +187,7 @@ export function applyCrossingConfirmation(state, request) {
   const ir = structuredClone(state.ir);
   const crossing = ir.observations.crossings.find((item) => item.id === request.crossingId);
   if (!crossing) fail('IR_PATCH_INVALID', `Unknown crossing: ${request.crossingId}`);
+  if (ir.provenance?.reader) ir.read_status = 'provisional';
   crossing.resolution = request.resolution;
   crossing.user_confirmation = {
     kind: 'user-confirmation',
@@ -223,7 +224,66 @@ export function applyCrossingConfirmation(state, request) {
   });
 }
 
-const HISTORY_ACTIONS = new Set(['crossing-confirmation', 'render-request']);
+// A crossing decision alone cannot promote the entire Reader transcription.
+export function applyReadingConfirmation(state, request) {
+  validateIRRevision(state);
+  if (request?.expectedRevision !== state.revision || request?.expectedHash !== state.hash)
+    fail('IR_REVISION_CONFLICT', 'Revision or hash changed; reload before reviewing');
+  if (typeof request.note !== 'string' || !request.note.trim() || request.note.length > 1000)
+    fail('IR_EVIDENCE_REQUIRED', 'A review note of 1 to 1000 characters is required');
+  const ir = structuredClone(state.ir);
+  if (
+    !isRecord(ir.provenance?.reader) ||
+    !['photo', 'scan', 'screenshot'].includes(ir.source.kind) ||
+    !['provisional', 'draft'].includes(ir.read_status)
+  )
+    fail('IR_PATCH_INVALID', 'Expected a provisional image Reader transcription');
+  const crossings = new Map(ir.observations.crossings.map((c) => [c.id, c]));
+  const owners = crossingTargetOwners(crossings.keys());
+  for (const { target, resolution_status } of ir.uncertainties ?? []) {
+    const c = crossings.get(owners.get(target));
+    if (!c?.user_confirmation || c.resolution !== resolution_status)
+      fail('IR_READING_INCOMPLETE', 'Resolve all open Reader questions first');
+  }
+  ir.read_status = 'author-confirmed';
+  if (!ir.components.length || !validateIRLifecycle(ir).topology.safe_for_full_netlist)
+    fail('IR_READING_INCOMPLETE', 'Review the components and all crossings first');
+  for (const chip of ir.components) {
+    const pins = { ...chip.terminals, ...chip.power_terminals, ...chip.power_unit_connections };
+    if (
+      chip.pins_unobserved?.length ||
+      !Object.keys(pins).length ||
+      Object.entries(pins).some(([pin, net]) => !pin.trim() || !net?.trim()) ||
+      (chip.required_supply_pins !== undefined &&
+        (!Array.isArray(chip.required_supply_pins) ||
+          chip.required_supply_pins.some((pin) => !Object.hasOwn(pins, pin))))
+    )
+      fail('IR_READING_INCOMPLETE', `Check all terminals of ${chip.id} before review`);
+  }
+  const hash = hashIR(ir);
+  const revision = state.revision + 1;
+  return freeze({
+    ir,
+    revision,
+    hash,
+    history: [
+      ...structuredClone(state.history),
+      {
+        revision,
+        action: 'reading-confirmation',
+        previousHash: state.hash,
+        hash,
+        note: request.note.trim(),
+      },
+    ],
+  });
+}
+
+const HISTORY_ACTIONS = new Set([
+  'crossing-confirmation',
+  'reading-confirmation',
+  'render-request',
+]);
 const HEX64 = /^[0-9a-f]{64}$/u;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 

@@ -85,6 +85,7 @@ R1 VIN OUT 1000 Ohm
 C1 OUT GND 0.000001 F</textarea>
           <button id="draw">从文本绘图</button>
           <button id="hdlRead" disabled>导入 Verilog</button>
+          <button id="designOpen" disabled>层次与时序 HDL</button>
         </section>
         <section class="local">
           <h2>图片识别</h2>
@@ -156,6 +157,48 @@ C1 OUT GND 0.000001 F</textarea>
         </section>
       </aside>
     </main>
+    <dialog id="design" aria-labelledby="designTitle">
+      <div class="row">
+        <h1 id="designTitle">层次与时序 HDL</h1>
+        <button id="designClose">关闭</button>
+      </div>
+      <div class="row">
+        <label for="designKind">类型</label>
+        <select id="designKind">
+          <option value="hierarchy">层次组合 Verilog</option>
+          <option value="sequential">单模块时序 SV</option>
+          <option value="composition">多实例时序 SV</option>
+        </select>
+        <label for="designTop">顶层</label>
+        <input id="designTop" spellcheck="false" placeholder="pipeline" maxlength="128" />
+        <label for="designParams">参数覆盖</label>
+        <input id="designParams" spellcheck="false" placeholder="W=2 MODE=1" />
+      </div>
+      <div class="row">
+        <label for="designText">源码</label>
+        <input type="file" hidden id="designFile" accept=".v,.sv" />
+        <button id="designChoose">读取 .v 或 .sv</button>
+      </div>
+      <textarea id="designText" rows="12" spellcheck="false" wrap="off"></textarea>
+      <div class="row">
+        <label for="designMode">映射</label>
+        <select id="designMode">
+          <option value="packages">SN74HC 芯片</option>
+          <option value="gates">裸门与寄存器芯片</option>
+          <option value="ir">仅核验源码与 IR</option>
+        </select>
+        <button id="designApply" class="primary">生成并核验</button>
+        <button id="designVerify">核验当前图稿</button>
+      </div>
+      <p>
+        时序绘图要求上升沿、低有效异步复位。生成图稿后可关闭窗口编辑，保存后重新核验。源码随证明下载，不随工程保存。
+      </p>
+      <div id="designStatus" role="status"></div>
+      <div class="row">
+        <button id="designIR" hidden>下载 IR</button>
+        <button id="designDownload" hidden>下载 Lean 证明</button>
+      </div>
+    </dialog>
     <dialog id="hdlInput" aria-labelledby="hdlInputTitle">
       <div class="row">
         <h1 id="hdlInputTitle">导入 Verilog</h1>

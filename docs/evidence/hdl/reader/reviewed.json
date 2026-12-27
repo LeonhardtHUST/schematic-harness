@@ -1,0 +1,202 @@
+{
+  "ir": {
+    "ir_version": "schematic-ir/1.0",
+    "document_id": "bef3ddf8-9b05-439c-98fa-84e4abb3b794",
+    "read_status": "author-confirmed",
+    "source": {
+      "kind": "screenshot",
+      "image_width": 1100,
+      "image_height": 1070
+    },
+    "interpretation": {
+      "detected_families": ["IEEE"],
+      "crossing_convention": "unknown",
+      "convention_verified": false,
+      "notes": [
+        "Approximate pixel coordinates from top left. Symbol boxes are [left, top, right, bottom].",
+        "A and B denote the upper and lower inputs respectively. Y denotes the right output. The power pins are not depicted.",
+        "The filled circles are aligned with individual gate leads. No junction mark appears at the sole four-way crossing.",
+        "Visible footer: Draft: symbols pending verification"
+      ]
+    },
+    "components": [
+      {
+        "id": "G1",
+        "type": "logic_basic.xor",
+        "terminals": {
+          "A": "A",
+          "B": "B",
+          "Y": "SUM"
+        },
+        "symbol_observation": "s1",
+        "symbol_origin": {
+          "candidate_families": ["IEEE"],
+          "confidence": 0.99
+        },
+        "device_class": "logic_gate"
+      },
+      {
+        "id": "G2",
+        "type": "logic_basic.and",
+        "terminals": {
+          "A": "A",
+          "B": "B",
+          "Y": "COUT"
+        },
+        "symbol_observation": "s2",
+        "symbol_origin": {
+          "candidate_families": ["IEEE"],
+          "confidence": 0.99
+        },
+        "device_class": "logic_gate"
+      }
+    ],
+    "nets": {
+      "A": {
+        "origin": "observed",
+        "confidence": 0.99
+      },
+      "B": {
+        "origin": "observed",
+        "confidence": 0.99
+      },
+      "SUM": {
+        "origin": "observed",
+        "confidence": 0.99
+      },
+      "COUT": {
+        "origin": "observed",
+        "confidence": 0.99
+      }
+    },
+    "observations": {
+      "symbols": [
+        {
+          "id": "s1",
+          "bbox": [460, 173, 848, 353],
+          "glyph": "G1, two inputs on a double curved left edge, pointed right edge, no bubble"
+        },
+        {
+          "id": "s2",
+          "bbox": [460, 724, 848, 902],
+          "glyph": "G2, two inputs on a flat left edge, rounded right edge, no bubble"
+        }
+      ],
+      "wires": [
+        {
+          "id": "w1",
+          "points": [
+            [544, 220],
+            [470, 220],
+            [263, 220],
+            [263, 770],
+            [470, 770],
+            [538, 770]
+          ],
+          "pins": ["G1.A", "G2.A"],
+          "net_labels": ["A"],
+          "label_scope": "sheet2",
+          "confidence": 0.99
+        },
+        {
+          "id": "w2",
+          "points": [
+            [544, 305],
+            [470, 305],
+            [153, 305],
+            [153, 855],
+            [470, 855],
+            [538, 855]
+          ],
+          "pins": ["G1.B", "G2.B"],
+          "net_labels": ["B"],
+          "label_scope": "sheet2",
+          "confidence": 0.99
+        },
+        {
+          "id": "w3",
+          "points": [
+            [770, 263],
+            [837, 263]
+          ],
+          "pins": ["G1.Y"],
+          "net_labels": ["SUM"],
+          "label_scope": "sheet2",
+          "confidence": 0.99
+        },
+        {
+          "id": "w4",
+          "points": [
+            [770, 813],
+            [837, 813]
+          ],
+          "pins": ["G2.Y"],
+          "net_labels": ["COUT"],
+          "label_scope": "sheet2",
+          "confidence": 0.99
+        }
+      ],
+      "crossings": [
+        {
+          "id": "x1",
+          "wire_a": "w1",
+          "wire_b": "w2",
+          "xy": [263, 305],
+          "geometry": "X",
+          "dot": "absent",
+          "bridge": "absent",
+          "endpoint_touches_other_wire": false,
+          "resolution": "disconnected",
+          "reason": "The vertical run from G1.A crosses the horizontal run from G1.B. Both strokes continue through the intersection at uniform width. There is no dot, bridge or documented crossing convention.",
+          "user_confirmation": {
+            "kind": "user-confirmation",
+            "note": "A 和 B 在无圆点处不连接，分别同时接入 G1 异或门和 G2 与门，输出为 SUM 和 COUT。"
+          }
+        }
+      ]
+    },
+    "uncertainties": [
+      {
+        "target": "x1",
+        "question": "Does the plain crossing at (263,305) electrically join A and B under the drawing convention for this sheet?",
+        "alternatives": ["connected", "disconnected"],
+        "resolution_status": "disconnected"
+      }
+    ],
+    "provenance": {
+      "reader": {
+        "model": "isolated-codex-agent",
+        "mode": "isolated-blind",
+        "provisional": true,
+        "completed_at": "2026-12-27T08:09:58.481Z",
+        "imageSha256": "1a40026bccf0b24abfda046f512efa7e75c386786301e005ef6690b7461531c3",
+        "promptSha256": "a92e00b721621fa639225386c9837e3751db8a1dcdf44449ba094709665c4817",
+        "responseSha256": "0c21729a9ea787d6da2567b22bf967225be5a83b921e0fc9154d4f33398c622c"
+      }
+    }
+  },
+  "revision": 2,
+  "hash": "08e7e3682da646c355a7d34aac4ffb082c17a94dba2b5766d9f37648f7a456d6",
+  "history": [
+    {
+      "revision": 1,
+      "action": "crossing-confirmation",
+      "previousHash": "77bd46daa8b525e9183ad17f64ca0022b321827fb334d1ff240a8c8d1526e12e",
+      "hash": "e64ba44de788ab6e85c6e8525cf85ae2034f2a902ab08e9e23e63f786b42073a",
+      "crossingId": "x1",
+      "resolution": "disconnected",
+      "evidence": {
+        "kind": "user-confirmation",
+        "note": "A 和 B 在无圆点处不连接，分别同时接入 G1 异或门和 G2 与门，输出为 SUM 和 COUT。"
+      },
+      "note": "A 和 B 在无圆点处不连接，分别同时接入 G1 异或门和 G2 与门，输出为 SUM 和 COUT。"
+    },
+    {
+      "revision": 2,
+      "action": "reading-confirmation",
+      "previousHash": "e64ba44de788ab6e85c6e8525cf85ae2034f2a902ab08e9e23e63f786b42073a",
+      "hash": "08e7e3682da646c355a7d34aac4ffb082c17a94dba2b5766d9f37648f7a456d6",
+      "note": "A 和 B 在无圆点处不连接，分别同时接入 G1 异或门和 G2 与门，输出为 SUM 和 COUT。"
+    }
+  ]
+}

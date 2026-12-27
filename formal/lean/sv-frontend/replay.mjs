@@ -62,14 +62,18 @@ const fixture = (name) =>
 const expected = (names) =>
   names.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
 function lean(args, code = 0) {
-  const result = spawnSync('lean', ['-j', '1', '-s', '65536', '-M', '2048', ...args], {
-    cwd: dir,
-    timeout: 300000,
-    killSignal: 'SIGKILL',
-    maxBuffer: 256 * 1024,
-    encoding: 'utf8',
-    env: { ...process.env, LEAN_PATH: dir },
-  });
+  const result = spawnSync(
+    process.env.SCHEMATIC_LEAN || 'lean',
+    ['-j', '1', '-s', '65536', '-M', '2048', ...args],
+    {
+      cwd: dir,
+      timeout: 300000,
+      killSignal: 'SIGKILL',
+      maxBuffer: 256 * 1024,
+      encoding: 'utf8',
+      env: { ...process.env, LEAN_PATH: dir },
+    },
+  );
   if (result.error) throw result.error;
   const text = (result.stdout + result.stderr).replaceAll('\r\n', '\n').trim();
   assert.equal(result.status, code, text);

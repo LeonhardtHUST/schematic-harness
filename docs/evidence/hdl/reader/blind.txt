@@ -1,0 +1,255 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "sheet2",
+  "read_status": "provisional",
+  "source": {
+    "kind": "screenshot",
+    "file": "sheet2.png",
+    "image_width": 1100,
+    "image_height": 1070
+  },
+  "interpretation": {
+    "detected_families": [
+      "IEEE"
+    ],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "Approximate pixel coordinates from top left. Symbol boxes are [left, top, right, bottom].",
+      "A and B denote the upper and lower inputs respectively. Y denotes the right output. The power pins are not depicted.",
+      "The filled circles are aligned with individual gate leads. No junction mark appears at the sole four-way crossing.",
+      "Visible footer: Draft: symbols pending verification"
+    ]
+  },
+  "components": [
+    {
+      "id": "G1",
+      "type": "logic.xor",
+      "terminals": {
+        "A": "A",
+        "B": "B",
+        "Y": "SUM"
+      },
+      "pins_unobserved": [
+        "VCC",
+        "GND"
+      ],
+      "symbol_observation": "s1",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEEE"
+        ],
+        "confidence": 0.99
+      }
+    },
+    {
+      "id": "G2",
+      "type": "logic.and",
+      "terminals": {
+        "A": "A",
+        "B": "B",
+        "Y": "COUT"
+      },
+      "pins_unobserved": [
+        "VCC",
+        "GND"
+      ],
+      "symbol_observation": "s2",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEEE"
+        ],
+        "confidence": 0.99
+      }
+    }
+  ],
+  "nets": {
+    "A": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "B": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "SUM": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "COUT": {
+      "origin": "observed",
+      "confidence": 0.99
+    }
+  },
+  "observations": {
+    "symbols": [
+      {
+        "id": "s1",
+        "bbox": [
+          460,
+          173,
+          848,
+          353
+        ],
+        "glyph": "G1, two inputs on a double curved left edge, pointed right edge, no bubble"
+      },
+      {
+        "id": "s2",
+        "bbox": [
+          460,
+          724,
+          848,
+          902
+        ],
+        "glyph": "G2, two inputs on a flat left edge, rounded right edge, no bubble"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "points": [
+          [
+            544,
+            220
+          ],
+          [
+            470,
+            220
+          ],
+          [
+            263,
+            220
+          ],
+          [
+            263,
+            770
+          ],
+          [
+            470,
+            770
+          ],
+          [
+            538,
+            770
+          ]
+        ],
+        "pins": [
+          "G1.A",
+          "G2.A"
+        ],
+        "net_labels": [
+          "A"
+        ],
+        "label_scope": "sheet2",
+        "confidence": 0.99
+      },
+      {
+        "id": "w2",
+        "points": [
+          [
+            544,
+            305
+          ],
+          [
+            470,
+            305
+          ],
+          [
+            153,
+            305
+          ],
+          [
+            153,
+            855
+          ],
+          [
+            470,
+            855
+          ],
+          [
+            538,
+            855
+          ]
+        ],
+        "pins": [
+          "G1.B",
+          "G2.B"
+        ],
+        "net_labels": [
+          "B"
+        ],
+        "label_scope": "sheet2",
+        "confidence": 0.99
+      },
+      {
+        "id": "w3",
+        "points": [
+          [
+            770,
+            263
+          ],
+          [
+            837,
+            263
+          ]
+        ],
+        "pins": [
+          "G1.Y"
+        ],
+        "net_labels": [
+          "SUM"
+        ],
+        "label_scope": "sheet2",
+        "confidence": 0.99
+      },
+      {
+        "id": "w4",
+        "points": [
+          [
+            770,
+            813
+          ],
+          [
+            837,
+            813
+          ]
+        ],
+        "pins": [
+          "G2.Y"
+        ],
+        "net_labels": [
+          "COUT"
+        ],
+        "label_scope": "sheet2",
+        "confidence": 0.99
+      }
+    ],
+    "crossings": [
+      {
+        "id": "x1",
+        "wire_a": "w1",
+        "wire_b": "w2",
+        "xy": [
+          263,
+          305
+        ],
+        "geometry": "X",
+        "dot": "absent",
+        "bridge": "absent",
+        "endpoint_touches_other_wire": false,
+        "resolution": "ambiguous",
+        "reason": "The vertical run from G1.A crosses the horizontal run from G1.B. Both strokes continue through the intersection at uniform width. There is no dot, bridge or documented crossing convention."
+      }
+    ]
+  },
+  "uncertainties": [
+    {
+      "target": "x1",
+      "question": "Does the plain crossing at (263,305) electrically join A and B under the drawing convention for this sheet?",
+      "alternatives": [
+        "connected",
+        "disconnected"
+      ]
+    }
+  ]
+}

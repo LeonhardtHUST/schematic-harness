@@ -41,6 +41,15 @@ export function createClient(base = endpoint, request = fetch) {
     save: (data) => call('documents', data),
     operate: (action, ir, options, signal) => operation('operate', { action, ir, options }, signal),
     prove: (ir, options, signal) => operation('proof', { ir, ...options }, signal),
+    mapDesign: (spec, signal) => operation('design', { spec, map: true }, signal),
+    verifyDesign: (spec, ir, document, signal) =>
+      document
+        ? operation(
+            'documents/' + encodeURIComponent(document.id) + '/design',
+            { spec, revision: document.revision },
+            signal,
+          )
+        : operation('design', { spec, ir, map: false }, signal),
     verifyDocument: (id, data, signal) =>
       operation('documents/' + encodeURIComponent(id) + '/verification', data, signal),
   };

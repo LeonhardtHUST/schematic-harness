@@ -10,6 +10,7 @@ import { createExecutionRuntime } from '../../packages/protocol/execution.js';
 import { protocol } from '../../packages/client/index.js';
 import { parseUniqueJson } from '../../packages/core/json-text.js';
 import { proveExport } from '../../packages/hdl/proof.js';
+import { prepareDesign, proveDesign } from '../../packages/hdl/design.js';
 
 const token = () => randomBytes(24).toString('base64url');
 const files = new Map([
@@ -22,6 +23,7 @@ const files = new Map([
     'workbench/index',
     'workbench/verilog',
     'workbench/verification',
+    'workbench/design',
     'hdl/interface',
     'hdl/pin-table',
     'core/json-text',
@@ -149,7 +151,7 @@ export function createService({
       if (
         session.embedded &&
         (!req.headers['x-session'] ||
-          !['/api/operate', '/api/session', '/api/proof'].includes(route))
+          !['/api/operate', '/api/session', '/api/proof', '/api/design'].includes(route))
       )
         throw problem('EMBED_ONLY', 403);
       if (route === '/api/session')
@@ -198,6 +200,48 @@ export function createService({
               'data: ' + JSON.stringify({ id: saved.id, revision: saved.revision }) + '\n\n',
             );
         return send(saved);
+      }
+      const design = route.match(/^\/api\/documents\/([a-f0-9-]{36})\/design$/);
+      if (
+        post &&
+        ((!document && route === '/api/design') ||
+          (design && (!document || design[1] === document)))
+      ) {
+        const input = await body(req);
+        const allowed = design ? ['spec', 'revision'] : ['spec', 'map', 'ir'];
+        if (
+          !input?.spec ||
+          Object.keys(input).some((key) => !allowed.includes(key)) ||
+          (design && !Number.isSafeInteger(input.revision)) ||
+          (!design && (typeof input.map !== 'boolean' || (input.map && 'ir' in input)))
+        )
+          throw problem('INVALID_REQUEST');
+        const saved = design && store.get(workspace, design[1]);
+        if (saved && saved.revision !== input.revision) throw problem('REVISION_CONFLICT', 409);
+        const bound = saved ? { id: saved.id, revision: saved.revision } : null;
+        const abort = new AbortController();
+        res.on('close', () => abort.abort());
+        let data;
+        try {
+          data = input.map
+            ? prepareDesign(input.spec).preview
+            : await proveDesign(
+                input.spec,
+                saved ? saved.project.ir : input.ir,
+                bound,
+                lean,
+                abort.signal,
+              );
+        } catch (error) {
+          return send({
+            ok: false,
+            error: { code: 'INVALID_DESIGN', message: error.message.slice(0, 500) },
+          });
+        }
+        if (res.destroyed) return;
+        if (saved && saved.revision !== store.get(workspace, saved.id).revision)
+          throw problem('REVISION_CONFLICT', 409);
+        return send({ ok: true, data });
       }
       // A single-document session can only verify the latest stored diagram.
       // The expected revision must match the server's before and after Lean.

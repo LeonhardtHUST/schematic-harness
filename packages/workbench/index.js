@@ -3,6 +3,7 @@ import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
 import { parseUniqueJson } from '../core/json-text.js';
+import { bindDesign } from './design.js';
 import { bindVerilog } from './verilog.js';
 import { checkBinding } from './verification.js';
 const $ = (id) => document.getElementById(id);
@@ -149,6 +150,30 @@ const verilog = bindVerilog({
     return true;
   },
 });
+const design = bindDesign({
+  client,
+  download,
+  loadDiagram({ diagram, contract }, top) {
+    const data = { title: top.slice(0, 120), project: prepare({ ir: diagram }) };
+    const serialized = JSON.stringify({ ...data, revision: 0 });
+    if (new TextEncoder().encode(serialized).length > 8 * 1024 * 1024)
+      throw Error('生成图稿超过保存上限');
+    parseUniqueJson(serialized);
+    if (!discard()) return false;
+    load(data, true, contract && JSON.stringify(contract, null, 2));
+    return true;
+  },
+  context() {
+    const doc =
+      !embedded && record.id && !dirty ? { id: record.id, revision: record.revision } : null;
+    if (doc && stream?.readyState !== EventSource.OPEN) throw Error('修订通知尚未连接，请稍后重试');
+    return { diagram: project.ir, doc };
+  },
+});
+function invalidateProofs() {
+  verilog.invalidate();
+  design.invalidate();
+}
 function button(label, action) {
   const b = document.createElement('button');
   b.textContent = label;
@@ -174,8 +199,45 @@ function state() {
   $('state').textContent =
     (record.revision ? 'r' + record.revision + '  ' : '') + (dirty ? '未保存' : '就绪');
 }
+async function confirmReview(crossingId, resolution) {
+  const version = epoch;
+  const note = prompt(
+    crossingId
+      ? '请填写人工复核依据'
+      : '请核对原图中的器件、引脚及连线并填写依据。\nCheck components, pins and wiring against the image. Enter your review notes.',
+  );
+  if (!note?.trim()) return;
+  const draft = { ...project.ir };
+  if (draft.provenance?.reader && !['provisional', 'draft'].includes(draft.read_status)) {
+    draft.read_status = 'provisional';
+    delete draft.revision_state;
+  }
+  const { revision_state: state } = await op('validate', {}, draft);
+  current(version);
+  if (!state) throw Error('请先解决图稿错误 / Resolve diagram errors first');
+  const review = { expectedRevision: state.revision, expectedHash: state.hash, note };
+  const ir = { ...draft, revision_state: state };
+  const result = crossingId
+    ? await op(
+        'confirm_crossing',
+        {
+          crossingConfirmation: {
+            ...review,
+            crossingId,
+            resolution,
+            evidence: { kind: 'user-confirmation', note },
+          },
+        },
+        ir,
+      )
+    : await op('confirm_reading', { readingConfirmation: review }, ir);
+  current(version);
+  mount({ ...project, ir: { ...result.ir, revision_state: result.revision_state } }, true);
+}
 function update(next, changed, options) {
   verilog.reset(options);
+  design.invalidate();
+  $('designOpen').disabled = false;
   epoch++;
   project = next;
   dirty = changed;
@@ -193,33 +255,17 @@ function update(next, changed, options) {
         ['connected', '连接'],
         ['disconnected', '断开'],
       ])
-        row.append(
-          button(label, async () => {
-            const version = epoch;
-            const note = prompt('请填写人工复核依据');
-            if (!note?.trim()) return;
-            const { revision_state: s } = await op('validate');
-            current(version);
-            const crossingConfirmation = {
-              expectedRevision: s.revision,
-              expectedHash: s.hash,
-              crossingId: c.id,
-              resolution: choice,
-              note,
-              evidence: { kind: 'user-confirmation', note },
-            };
-            const result = await op('confirm_crossing', { crossingConfirmation });
-            current(version);
-            mount(
-              { ...project, ir: { ...result.ir, revision_state: result.revision_state } },
-              true,
-            );
-          }),
-        );
+        row.append(button(label, () => confirmReview(c.id, choice)));
       return row;
     }),
   );
   if (!list.length) $('crossings').textContent = '无交点记录';
+  if (project.ir.provenance?.reader) {
+    const label = ['provisional', 'draft'].includes(project.ir.read_status)
+      ? '确认读图 / Confirm reading'
+      : '重新复核 / Review again';
+    $('crossings').append(button(label, () => confirmReview()));
+  }
 }
 function mount(next, changed = false, restored) {
   const prepared = prepare(next);
@@ -284,7 +330,7 @@ async function preview() {
   return svg;
 }
 async function save(copy = false) {
-  verilog.invalidate();
+  invalidateProofs();
   editor.clearHighlight();
   const version = epoch;
   if (embedded) {
@@ -312,7 +358,7 @@ async function save(copy = false) {
     output('旧版本已保存，当前更改尚未提交。请另存副本。', true);
     return;
   }
-  verilog.invalidate();
+  invalidateProofs();
   record = data;
   dirty = false;
   state();
@@ -343,7 +389,7 @@ function markDirty() {
   state();
 }
 $('title').oninput = () => {
-  verilog.invalidate();
+  invalidateProofs();
   editor.clearHighlight();
   markDirty();
 };
@@ -529,7 +575,7 @@ async function start() {
           );
         })();
       if (event.data?.type === 'schematic:saved') {
-        verilog.invalidate();
+        invalidateProofs();
         editor.clearHighlight();
         if (!event.data.error && epoch === pendingSave) {
           record.asset = assetVersion(event.data);
@@ -552,7 +598,7 @@ async function start() {
   stream?.close();
   stream = new EventSource('/api/events');
   const invalidateRevision = () => {
-    verilog.invalidate();
+    invalidateProofs();
     editor.clearHighlight();
   };
   // The service has no event backlog. Discard results while disconnected and

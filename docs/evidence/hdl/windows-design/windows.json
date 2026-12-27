@@ -1,0 +1,41 @@
+{
+  "platform": "win32",
+  "release": "10.0.26300",
+  "node": "v26.15.1",
+  "electron": "40.0.0",
+  "chrome": "144.0.7559.60",
+  "service": "WSL",
+  "scalar": {
+    "revision": 1,
+    "scope": "diagram-export-reference",
+    "pins": "fd1263fa18e2083dd1ae6446ea5342b3fb635644af9223c96160cde655557542",
+    "targets": 23
+  },
+  "hierarchy": {
+    "draft": "choose · 当前草稿。4 个门，0 个状态位。PROVED · 源码与 IR 等价，图稿另由映射器核对。0fac3c8bdac67020…",
+    "status": "choose · 工程 r1。PROVED · 源码与 IR 等价，图稿另由映射器核对。86807f3ccce4bb0d…",
+    "revision": 1,
+    "scope": "source-ir",
+    "hashes": {
+      "source.v": "d041e8626f80f1180048419f333e6a7e3a14ac70c5002a6cef048952c9b6d96b",
+      "logic.json": "445fffcb883b26a5e047da84dede626c3712a9b3b6226fe88f0a1036006b51f9",
+      "elaboration.json": "aa7081b3b5cbc50d0d78a7f3ee0947980fbae4cc934eb7dc4a91d1ced4ed61a1",
+      "diagram.json": "fcc64a666c6ab3a31279f2b3b23c783238c08d48f892b57eb491b68e44d804ce"
+    },
+    "targets": [22]
+  },
+  "composition": {
+    "draft": "pipeline · 当前草稿。4 个门，4 个状态位。PROVED · 源码、时序 IR 与图稿引脚的轨迹一致。d665c0a764f3b1e9…",
+    "status": "pipeline · 工程 r1。PROVED · 源码、时序 IR 与图稿引脚的轨迹一致。27025ec3e4d4e48d…",
+    "revision": 1,
+    "scope": "source-ir-pins",
+    "hashes": {
+      "source.sv": "3911e1a86db049bb8b865de58233d004f1b5e3fb6603d762b55e80f4cd44db2c",
+      "sequential.json": "683f82b6fb196514d417205ef9b65006e84eb2956e1d239ec6d249f6693dd137",
+      "parameters.json": "d16c12100044dea0ed496a4853273a67345824d853c67f2a02c79720655ed0c3",
+      "instances.json": "2811711174bee269415c58c9b05294ca2a6efb1d5c96e4df102799bd199474a1",
+      "diagram.json": "7253fd1e9f5eb05a4f1357dee991f8a308e5ef6289eff844286788bd3fbd50af"
+    },
+    "targets": [18, 13]
+  }
+}
