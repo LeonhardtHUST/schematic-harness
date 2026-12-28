@@ -621,7 +621,7 @@ async function desktopExercise(frame) {
   );
   assert.deepEqual(
     cert.proofs.map((p) => p.suite),
-    ['nested', 'sequential-diagram', 'temporal-json'],
+    ['nested', 'sequential-diagram', 'temporal-json', 'artifact-json'],
   );
   assert.equal(cert.binding.hashes['diagram.json'], first.ir);
   assert.equal(

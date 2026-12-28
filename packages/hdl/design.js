@@ -14,6 +14,7 @@ import { readHierarchy } from './read-hierarchy.js';
 import { readSequential } from './sequential.js';
 import { readSequentialHierarchy } from './sequential-hierarchy.js';
 import { checkSequentialDiagram, mapSequentialDiagram } from './sequential-diagram.js';
+import { designFormat } from './design-binding.js';
 import { withProofSlot } from './proof.js';
 
 const run = promisify(execFile);
@@ -106,7 +107,8 @@ export function prepareDesign(spec, current) {
   return { preview, files };
 }
 
-async function certify(spec, diagram, document, files, lean, signal, legacy = false) {
+async function certify(spec, diagram, document, files, lean, signal, format = designFormat) {
+  const legacy = format === 'hdl-design/1';
   const dir = await mkdtemp(join(tmpdir(), 'hdl-design-'));
   const env = { SCHEMATIC_LEAN: lean };
   for (const key of [
@@ -188,7 +190,8 @@ async function certify(spec, diagram, document, files, lean, signal, legacy = fa
             : suite === 'temporal-json'
               ? key === ir || key === 'parameters.json'
               : key !== 'diagram.json';
-        if (required && digests[key] !== hashes[key]) throw Error('File binding mismatch');
+        if ((required || suite === 'artifact-json') && digests[key] !== hashes[key])
+          throw Error('File binding mismatch');
       }
       return { suite, goals: report.goals, axioms: report.axioms, modules: report.hashes, record };
     }
@@ -205,8 +208,21 @@ async function certify(spec, diagram, document, files, lean, signal, legacy = fa
           ? await audit('elaboration-json', input)
           : await audit('temporal-json', [ir, 'parameters.json']),
       );
+    if (format === designFormat && !hierarchy && (diagram || kind === 'composition')) {
+      proofs.push(
+        await audit('artifact-json', [
+          'source.sv',
+          top,
+          '--ir',
+          ir,
+          ...(kind === 'composition' ? ['--instances', 'instances.json'] : []),
+          ...(diagram ? ['--diagram', 'diagram.json'] : []),
+          ...params.flatMap((p) => ['--param', p]),
+        ]),
+      );
+    }
     return {
-      format: legacy ? 'hdl-design/1' : 'hdl-design/2',
+      format,
       lean: '4.8.0',
       spec,
       diagram,
@@ -234,15 +250,18 @@ export function isDesignAsset(asset) {
 }
 
 export async function replayDesign(record, lean = 'lean') {
-  if (!['hdl-design/1', 'hdl-design/2'].includes(record?.format) || record.lean !== '4.8.0')
-    throw Error('Expected hdl-design/1 or hdl-design/2');
+  if (
+    !['hdl-design/1', 'hdl-design/2', designFormat].includes(record?.format) ||
+    record.lean !== '4.8.0'
+  )
+    throw Error('Expected hdl-design/1, hdl-design/2 or hdl-design/3');
   const { spec, diagram, binding } = record;
   const { document } = binding;
   if (sha(JSON.stringify({ spec, document })) !== binding.options)
     throw Error('Design options changed');
   if (document !== null) {
     const note =
-      record.format === 'hdl-design/2' &&
+      record.format !== 'hdl-design/1' &&
       isDesignAsset(document?.asset) &&
       Object.keys(document).length === 1;
     const saved =
@@ -258,15 +277,7 @@ export async function replayDesign(record, lean = 'lean') {
   const { files } = prepareDesign(spec, diagram === null ? undefined : diagram);
   for (const [file, text] of Object.entries(files))
     if (binding.hashes[file] !== sha(text)) throw Error('Design binding changed: ' + file);
-  const fresh = await certify(
-    spec,
-    diagram,
-    document,
-    files,
-    lean,
-    undefined,
-    record.format === 'hdl-design/1',
-  );
+  const fresh = await certify(spec, diagram, document, files, lean, undefined, record.format);
   if (!isDeepStrictEqual(fresh, record)) throw Error('Proof record differs from replay');
   return fresh;
 }

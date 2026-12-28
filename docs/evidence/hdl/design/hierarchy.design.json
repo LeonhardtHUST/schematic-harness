@@ -1,5 +1,5 @@
 {
-  "format": "hdl-design/2",
+  "format": "hdl-design/3",
   "lean": "4.8.0",
   "spec": {
     "source": "module choose #(parameter W=2, MODE=0)(\r\n  input [W:1] A, input [0:W-1] B, output [W:1] Y\r\n);\r\n  genvar i;\r\n  generate\r\n    for (i=0; i<W; i=i+1) begin : lanes\r\n      if (MODE == 0) begin : combine\r\n        mix #(.N(i)) u (.a(A[W-i]), .b(B[i]), .z(Y[W-i]));\r\n      end else begin : invert\r\n        wire t;\r\n        assign t = A[W-i] & B[i];\r\n        not n(Y[W-i], t);\r\n      end\r\n    end\r\n  endgenerate\r\nendmodule\r\n\r\nmodule mix #(parameter N=0)(input a,b, output z);\r\n  wire [N:N] t;\r\n  assign t[N] = a | b;\r\n  assign z = ~t[N];\r\nendmodule\r\n",

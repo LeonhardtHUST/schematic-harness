@@ -195,7 +195,7 @@ async function design(app, page, { pipeline, choose, out }, kind) {
   assert.deepEqual(
     record.proofs.map((p) => p.suite),
     composition
-      ? ['composition', 'sequential-diagram', 'temporal-json']
+      ? ['composition', 'sequential-diagram', 'temporal-json', 'artifact-json']
       : ['elaboration', 'elaboration-json'],
   );
   for (const p of record.proofs) assert.deepEqual(p.axioms, []);

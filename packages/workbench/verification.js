@@ -1,12 +1,10 @@
+import { hex } from '../hdl/design-binding.js';
 import { atInterface } from '../hdl/interface.js';
 import { pinTable } from '../hdl/pin-table.js';
 
-const $ = (id) => document.getElementById('hdl' + id);
+export { hex };
 
-export async function hex(text) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
-}
+const $ = (id) => document.getElementById('hdl' + id);
 
 // Verify the bytes going into the download, not the title or file name. The
 // document endpoint supplies its own revision. Draft and note views are local.

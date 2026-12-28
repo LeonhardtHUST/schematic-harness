@@ -124,7 +124,7 @@ for (const spec of cases)
     'browser generates a bound Lean proof for ' + spec.kind,
     {
       skip: process.env.SCHEMATIC_TEST_PROOF !== '1' || !executablePath,
-      timeout: 900000,
+      timeout: 1500000,
     },
     async (t) => {
       const { client, pairing, base } = await launch(t);
@@ -154,7 +154,7 @@ for (const spec of cases)
         return JSON.parse(readFileSync(await file.path()));
       }
       async function complete() {
-        await page.waitForSelector('#designApply:enabled', { timeout: 420000 });
+        await page.waitForSelector('#designApply:enabled', { timeout: 720000 });
         assert.match(await page.textContent('#designStatus'), /PROVED/);
         return download('#designDownload');
       }
@@ -163,15 +163,15 @@ for (const spec of cases)
       const { diagram, instances } = prepareDesign(spec).preview;
       await checkDesignBinding(cert, cert.spec, diagram, null, target, instances);
       assert.deepEqual(cert.spec, spec);
-      assert.equal(cert.format, 'hdl-design/2');
+      assert.equal(cert.format, 'hdl-design/3');
       assert.equal(
         cert.proofs.at(-1).suite,
-        spec.kind === 'hierarchy' ? 'elaboration-json' : 'temporal-json',
+        spec.kind === 'hierarchy' ? 'elaboration-json' : 'artifact-json',
       );
       const missing = structuredClone(cert);
       missing.proofs.pop();
       await assert.rejects(
-        checkDesignBinding(missing, spec, diagram, null, target, instances),
+        checkDesignBinding(missing, cert.spec, diagram, null, target, instances),
         /证明/,
       );
       assert.equal(cert.scope, spec.kind === 'hierarchy' ? 'source-ir' : 'source-ir-pins');
@@ -240,6 +240,28 @@ for (const spec of cases)
     },
   );
 
+test('an instance table without a drawing proves the machine but cannot claim pin coverage', async () => {
+  const cert = JSON.parse(fixture('design/without-diagram.design.json'));
+  const { spec, diagram } = cert;
+  assert.deepEqual(spec, { ...pipeline, mode: 'ir' });
+  const { target, instances } = prepareDesign(spec).preview;
+  const check = () => checkDesignBinding(cert, spec, null, null, target, instances);
+  await check();
+  assert.equal(diagram, null);
+  assert.equal(cert.scope, 'source-ir');
+  assert.deepEqual(
+    cert.proofs.map((p) => p.suite),
+    ['composition', 'temporal-json', 'artifact-json'],
+  );
+  assert.equal(cert.proofs.at(-1).record.components, 0);
+  assert.equal(cert.binding.hashes['diagram.json'], undefined);
+  cert.scope = 'source-ir-pins';
+  await assert.rejects(check(), /不匹配/);
+  cert.scope = 'source-ir';
+  cert.proofs.pop();
+  await assert.rejects(check(), /不匹配/);
+});
+
 test('downloaded proofs must bind a present IR digest and the selected parameters', async () => {
   for (const { kind } of cases) {
     const cert = JSON.parse(fixture('design/' + kind + '.design.json'));
@@ -256,6 +278,44 @@ test('downloaded proofs must bind a present IR digest and the selected parameter
       preview.target,
       preview.instances,
     );
+    assert.equal(cert.format, 'hdl-design/3');
+    const missing = structuredClone(cert);
+    missing.proofs.pop();
+    await assert.rejects(
+      checkDesignBinding(
+        missing,
+        spec,
+        diagram,
+        binding.document,
+        preview.target,
+        preview.instances,
+      ),
+      /不匹配/,
+    );
+    if (spec.kind !== 'hierarchy') {
+      for (const change of [
+        (p) => p.axioms.push('sorryAx'),
+        (p) => p.record.components++,
+        (p) => p.record.paths.push('extra'),
+        (p) => p.goals.splice(p.goals.indexOf('ArtifactProof.correct'), 1),
+        (p) => (p.record.hashes['diagram.json'] = '0'.repeat(64)),
+        (p) => (p.record.hashes['sequential.json'] = '0'.repeat(64)),
+      ]) {
+        const forged = structuredClone(cert);
+        change(forged.proofs.at(-1));
+        await assert.rejects(
+          checkDesignBinding(
+            forged,
+            spec,
+            diagram,
+            binding.document,
+            preview.target,
+            preview.instances,
+          ),
+          /不匹配/,
+        );
+      }
+    }
     const param = spec.params[0].split('=')[0];
     const { parameters } = cert.proofs[0].record;
     parameters[param]++;

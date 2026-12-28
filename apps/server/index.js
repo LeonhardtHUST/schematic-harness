@@ -25,6 +25,7 @@ const files = new Map([
     'workbench/verification',
     'workbench/design',
     'hdl/interface',
+    'hdl/design-binding',
     'hdl/pin-table',
     'core/json-text',
     'editor/model',
