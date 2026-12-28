@@ -32,3 +32,4 @@ node formal/lean/sequential-diagram/replay.mjs --check "$d/c8/sequential.json" "
 - [映射及回读](../../../../packages/hdl/sequential-diagram.js)支持 `sequential-ir/1.0` 和 `sequential-vector/1.0` 的单时钟上升沿、低有效异步复位，复位位值可为 0 或 1。画布最多 100 个器件。参考 IR 提供状态划分、物理网名和端口顺序。回读器从实际器件编号和引脚取数，允许在已有信号中改接 D 或组合门输入。严格检查还要求连接与参考映射一致。
 - [Lean 提取器](../../../../formal/lean/sequential-diagram/Extract.lean)核对 CLK、PRE、CLR、D、Q、反相输出、电源、闲置脚、组合器件和对外端口，再按网线还原表达式。8 个错接或伪造引脚用例绕过 JS 预检，直接改动 Lean 读取的原理图。另 3 项检查过期文件、重名提示及削弱定理。
 - [轨迹证明](../../../../formal/lean/sequential-diagram/Diagram.lean)覆盖任意初始状态和有限事件序列。所有触发器同时采样旧状态，复位优先，再观察更新后的输出。证明依赖 Lean 对 JSON 电气字段的解码和器件语义。它不涵盖引脚表与实物的一致性、传播延迟、图形布局、图像识别或 HDL 解析本身。移动器件后可重新生成与新文件绑定的回执。
+- 向量时序设计可另做[原文联合证明](../artifact-json/README.md)，在同一条定理中核对源码、时序 IR、参数、可选实例表与图稿电气对象。八位样例另有[分段核验记录](../artifact-json/capture8.json)。

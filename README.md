@@ -31,9 +31,9 @@ vp run start
 
 本机有 Lean 4.8.0 时，生成预览会自动核验当前图稿、导出及可选参考。可以下载证书，用 `node scripts/hdl-prove.mjs --check FILE.proof.json` 重新证明。详见[用户电路与证明范围](docs/evidence/hdl/frontend/README.md)及[真实宿主联调](docs/evidence/hdl/hosts.md)。
 
-工作台的**层次与时序 HDL**可按顶层和参数生成可编辑图稿。用[两级流水线](docs/evidence/hdl/composition/pipeline.sv)选择多实例时序 SV，填入顶层 `pipeline` 和 `W=2`，即可检查[四个状态位及图稿引脚](docs/evidence/hdl/design/README.md)。也可载入[多层样例](docs/evidence/hdl/nested/tower.sv)，将顶层改为 `tower`，对照[桌面联调](docs/evidence/hdl/hosts.md)和[时序 JSON 证明](docs/evidence/hdl/temporal-json/README.md)。普通标量预览按规模使用[端子表证明](docs/evidence/hdl/physical/README.md)或[逐输出证明](docs/evidence/hdl/scaled/README.md)。
+工作台的**层次与时序 HDL**可按顶层和参数生成可编辑图稿。用[两级流水线](docs/evidence/hdl/composition/pipeline.sv)选择多实例时序 SV，填入顶层 `pipeline` 和 `W=2`，即可检查[四个状态位及图稿引脚](docs/evidence/hdl/design/README.md)。也可载入[多层样例](docs/evidence/hdl/nested/tower.sv)，将顶层改为 `tower`，对照[桌面联调](docs/evidence/hdl/hosts.md)和[时序 IR、实例表与图稿的联合证明](docs/evidence/hdl/artifact-json/README.md)。普通标量预览按规模使用[端子表证明](docs/evidence/hdl/physical/README.md)或[逐输出证明](docs/evidence/hdl/scaled/README.md)。
 
-[符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 49 种绘制样例，附四向回读、半加器接缝对照及复验命令。
+[符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 53 种绘制样例，附四向回读、半加器接缝对照及复验命令。见[五项修正实图](docs/evidence/symbols/revised.png)和[标准依据](docs/standards-audit/README.md)。
 
 ## 开发和分发
 

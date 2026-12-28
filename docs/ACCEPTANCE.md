@@ -20,7 +20,7 @@
 
 [Windows 原生客户端](evidence/siyuan-windows-3.9.0/README.md)在思源 3.9.0 商店版通过插图、编辑、回退与独立图片阅读。此前 Docker 验收使用白底修改前的版本，两个入口摘要分别见对应报告。
 
-0.2.0 的标注顺序、自动避让与工程回读见 `tests/labels.test.js` 和 `packages/editor/editor.test.js`。浏览器测试覆盖拖动、键盘保存、重新打开、恢复自动标注、窄屏侧栏和思源嵌入。思源插件另测内置字体样式校验。上述两份记录来自旧版插件。[0.2.0 实测](evidence/0.2.0/README.md)补充了思源 Docker 的完整操作、附件回读及 T18 的 RC 对照图。[共用画布的实际输出](evidence/automatic/README.md)检查了五组裸 IR 的 17 条导线路径和 90 个文本元素。RLC 和运放的完整电气回读仍待复验。
+0.2.0 的标注顺序、自动避让与工程回读见 `tests/labels.test.js` 和 `packages/editor/editor.test.js`。浏览器测试覆盖拖动、键盘保存、重新打开、恢复自动标注、窄屏侧栏和思源嵌入。思源插件另测内置字体样式校验。上述两份记录来自旧版插件。[0.2.0 实测](evidence/0.2.0/README.md)补充了思源 Docker 的完整操作、附件回读及 T18 的 RC 对照图。[共用画布的实际输出](evidence/automatic/README.md)检查了五组裸 IR 的 17 条导线路径和 92 个文本元素。RLC 和运放的完整电气回读仍待复验。
 
 ## HDL 组合逻辑
 
@@ -73,18 +73,19 @@ node formal/lean/sv-frontend/replay.mjs --check docs/evidence/hdl/registers/capt
 | [时序原理图](evidence/hdl/sequential-diagram/README.md)                                            | 2 位流水线与 8 位捕获器各审计 13 项，无公理依赖。两种映射拒绝 262 个逐脚错误                         | 信任 JSON 解码与器件模型，未证明延迟                   |
 | [工作台](evidence/hdl/design/README.md)与[Windows Electron](evidence/hdl/windows-design/README.md) | 下载、独立重放、修订冲突、修改参数后撤回旧记录                                                       | Electron 使用专用窗口，未启动 DSH 或思源的桌面发行包   |
 | [人工复核](evidence/hdl/reader/README.md)                                                          | 独立读图后保留无点交叉的疑问。确认交点后仍不能导出，整图复核后四组输入和 23 项证明通过               | 一张图，使用独立读图代理，未访问生产 OIDC 网关         |
-| [符号库](evidence/symbols/README.md)                                                               | 23 个器件、49 种样例，4 个角度共 196 个姿态和 1,296 个可见引脚。两个机械后端都编译并回读实图         | 只核对图形、文字、触点和引脚映射，未授予标准合规标记   |
+| [符号库](evidence/symbols/README.md)                                                               | 23 个器件、53 种样例，4 个角度共 212 个姿态和 1,344 个可见引脚。两个机械后端都编译并回读实图         | 只核对图形、文字、触点和引脚映射，未授予标准合规标记   |
 
 ### 当前阶段验收
 
-| 范围     | 实际材料与结论                                                                                                                                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 解码     | [时序 IR](evidence/hdl/temporal-json/README.md) 14 项，平坦 SV 联合证明 8 项，[展开见证和 Logic IR](evidence/hdl/elaboration-json/README.md) 11 项。重复键、额外字段、错误位宽和过期原文均有负例。要求项目字段顺序                                                                                           |
-| 多层组合 | [tower](evidence/hdl/nested/README.md) 20 项源码和 6 项扁平导出目标均无公理依赖。W 为 1、2、3 时，Icarus 对原始和导出 SV 各采样 672 次。跨层错线在第二拍暴露                                                                                                                                                 |
-| 大图     | [同机对照](evidence/hdl/scaled/performance.md)两次均减少 CPU 用时，总耗时并非每次都下降。47 门的[端子表核验](evidence/hdl/scaled/README.md)实测 24/25 和 25/25。三输出错门例可独立重放 FIRST、THIRD。超时分支使用模拟进程超时测试。另查[两份候选原文](evidence/hdl/scaled-json/README.md)，11 项均无公理依赖 |
-| 工作台   | [新版回执](evidence/hdl/design/README.md)核验层次组合、单模块和多实例时序。复核时须匹配参数、实例表、候选 IR 和图稿。旧版不补发解码结论                                                                                                                                                                      |
-| 桌面     | [思源](evidence/hdl/siyuan-desktop/README.md)和 [DSH](evidence/hdl/dsh-desktop/README.md)使用同一张六片芯片图，绑定各自的附件或修订。DSH 使用临时插件和开发模式，未替换下游插件                                                                                                                              |
-| 符号     | [标准审核](standards-audit/README.md)复核 49 个画布样例、六类标记、24 个编号。五处图形差异。30 份独立 IR、两个严格预设、三个后端均拒绝发布                                                                                                                                                                   |
+| 范围     | 实际材料与结论                                                                                                                                                                                                                                                                                                                                             |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 解码     | [时序 IR](evidence/hdl/temporal-json/README.md) 14 项，平坦 SV 联合证明 8 项，[展开见证和 Logic IR](evidence/hdl/elaboration-json/README.md) 11 项。重复键、额外字段、错误位宽和过期原文均有负例。要求项目字段顺序                                                                                                                                         |
+| 原文联验 | [实例表与图稿](evidence/hdl/artifact-json/README.md)新增 16 项无公理目标和 11 个负例。另验[八位图稿](evidence/hdl/artifact-json/capture8.json)的 17 位状态和 24 片芯片。保留对象成员顺序变化与转义键的正例，拒绝别名重复、交换线网和旧文件复用。                                                                                                           |
+| 多层组合 | [tower](evidence/hdl/nested/README.md) 20 项源码和 6 项扁平导出目标均无公理依赖。W 为 1、2、3 时，Icarus 对原始和导出 SV 各采样 672 次。跨层错线在第二拍暴露                                                                                                                                                                                               |
+| 大图     | [同机对照](evidence/hdl/scaled/performance.md)两次整图峰值内存均下降 11.1%。47 门的[端子表核验](evidence/hdl/scaled/README.md)实测 24/25 和 25/25。三输出错门例可独立重放 FIRST、THIRD。[真实超时](evidence/hdl/scaled/timeout.json)限制首批输出证明为 100 毫秒，超时后分别重试。另查[两份候选原文](evidence/hdl/scaled-json/README.md)，11 项均无公理依赖 |
+| 工作台   | [新版回执](evidence/hdl/design/README.md)核验层次组合、单模块和多实例时序。复核时须匹配参数、实例表、候选 IR 和图稿。旧版不补发解码结论                                                                                                                                                                                                                    |
+| 桌面     | [思源](evidence/hdl/siyuan-desktop/README.md)和 [DSH](evidence/hdl/dsh-desktop/README.md)使用同一张六片芯片图，绑定各自的附件或修订。另用[正式插件](evidence/hdl/dsh-plugin/README.md)在隔离配置验收安装、重启、会话切换和取消。DSH 界面以开发模式运行                                                                                                     |
+| 符号     | [标准审核](standards-audit/README.md)复核 53 个画布样例、六类标记、24 个编号。[默认画法修正五处](evidence/symbols/revised.png)，四个兼容样例匹配旧图形。30 份独立 IR、两个严格预设、三个后端均拒绝发布                                                                                                                                                     |
 
 ### 本轮 Linux 联合复测
 
@@ -102,9 +103,9 @@ vp check
 vp run build
 ```
 
-全量命令列出 1,021 项，1,001 项通过，零失败。20 项需要额外环境。按测试名逐项对照，关闭 Lean 的浏览器组通过 14 项，其中 11 项补齐全量命令的跳过项。开启 Lean 的用户证明、时序、设计面板与读图复核组通过 21 项，覆盖其余 9 项。
+全量命令列出 1,031 项，1,011 项通过，零失败。20 项需要额外环境。按测试名逐项对照，关闭 Lean 的浏览器组通过 14 项，其中 11 项补齐全量命令的跳过项。开启 Lean 的用户证明、时序、设计面板与读图复核组通过 21 项，覆盖其余 9 项。
 
-- [27 组 Lean 重放](evidence/hdl/ci.md)全部通过。前 4 组按各自脚本验收，另 23 组按 JSON 内容与归档逐项比较，其中 SV 联合定理和大图候选原文两组单独启动。合并三份日志后按清单核对，未漏项。
-- [128 输入、254 门的两轮对照](evidence/hdl/scaled/performance.md)中，CPU 用时分别减少 14.1% 和 4.4%。实际等待时间先缩短 16.93 秒，交换测试顺序后增加 13.03 秒。尚不能判断总用时稳定下降。
-- [桌面验收](evidence/hdl/hosts.md)核对两端的五份文件摘要及全部证明目标。分别用 `node scripts/hdl-design.mjs --check` 重放两份桌面下载件，均返回 `PROVED`。两份回执的绑定信息均与各自下载件一致。DSH 与思源使用各自的文档标识，不能将同一份接线证明直接当成另一端的当前修订证明。下游 DSH 文档桥仍使用 `48b92c6`，未改下游快照。
+- [28 组 Lean 重放](evidence/hdl/ci.md)全部通过。前 4 组按各自脚本验收，另 24 组按 JSON 内容与归档逐项比较。大图、候选 JSON 和图稿原文另开一组进程，合并日志后按清单核对，未漏项。
+- [128 输入、254 门的对照](evidence/hdl/scaled/performance.md)按 A、B、B、A 排序，整图峰值内存两次均下降 11.1%。另测固定区段的 Lean 心跳计数，下降 26.8%。宿主有并行任务，未据此推算固定加速比。
+- [桌面验收](evidence/hdl/hosts.md)保留思源和 DSH 测试插件的第二版记录。下游 `39b9eb2` 通过宿主 CLI 安装，重启后拒绝错图、取消核验、下载 `tower` 的四组证明并拒绝过期修订。逐项核对五份输入摘要、63 个具名目标与模块列表。在新目录独立重放实际下载件，返回 `PROVED`，各组均无公理依赖。桌面与浏览器下载件按各自的文档标识和修订验收。
 - 格式、lint、源码包和思源插件构建均通过。用 `dist/SHA256SUMS` 复核两份归档。以上为本地验收，尚无远程 CI 回执。

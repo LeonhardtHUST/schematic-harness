@@ -25,7 +25,7 @@ node formal/lean/composition/replay.mjs --check "$src" pipeline --param W=2 \
 
 [逐文件证明](../../../../formal/lean/composition/VerifyComposition.lean)将上述关系与实际解码的时序 IR 对照。对任意同一初态和任意有限事件序列，满足层次语义的状态与输出轨迹唯一，恰好是这份 IR 的轨迹。[扁平导出证明](../../../../formal/lean/composition/Emission.lean)另外核对导出文件字节，允许内部 D 和临时门改名，逐位比较复位值、下一状态表达式与观测端，证明扁平 SV 具有相同轨迹。
 
-结论限于所选参数和二值事件语义。子模块不能再实例化下一级结构模块。参数和图数据装载仍依赖 [JSON 解码](../../../../formal/lean/composition/ReadComposition.lean)。证明不涉及多时钟、传播延迟或寄存器建立保持时间。寄存器封装和图稿引脚由独立检查器核验。
+结论限于所选参数和二值事件语义。子模块不能再实例化下一级结构模块。参数和图数据装载仍依赖 [JSON 解码](../../../../formal/lean/composition/ReadComposition.lean)。证明不涉及多时钟、传播延迟或寄存器建立保持时间。寄存器封装和图稿引脚由独立检查器核验。需要核对实例表和图稿原文时，可用[联合证明](../artifact-json/README.md)重放同一份流水线。多层实例另见[递归展开](../nested/README.md)。
 
 ## 验收与反例
 

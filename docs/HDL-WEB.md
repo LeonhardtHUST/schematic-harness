@@ -17,9 +17,15 @@
 
 `source-ir` 覆盖源码与 IR。层次组合图的接线另由映射器核对。`source-ir-pins` 还要求另一组 Lean 目标核对同一份时序 IR 与[图稿引脚](evidence/hdl/sequential-diagram/README.md)。布局、物理延迟和芯片实物均不在命题内。
 
-新版 `hdl-design/2` 另含 [时序 IR 和参数原文](evidence/hdl/temporal-json/README.md)或[展开见证与 Logic IR 原文](evidence/hdl/elaboration-json/README.md)的 Lean 核验。文件须按导出器的字段顺序生成。核验只读 IR 时，图稿引脚不在证明范围。重放旧版 `hdl-design/1` 仍按原范围复算，不会替旧文件补发新版结论。
+当前证书为 `hdl-design/3`。它保留第二版的[时序 IR 和参数](evidence/hdl/temporal-json/README.md)或[展开见证与 Logic IR](evidence/hdl/elaboration-json/README.md)原文核验。多实例时序另查实例表，带时序图稿时另查图稿原文。[联合定理](evidence/hdl/artifact-json/README.md)将这几份输入与同一源码的轨迹和引脚对应起来。只核验 IR 时不含引脚结论。CLI 仍按第一版和第二版的原有范围重放旧文件。
+
+时序 IR 仍要求项目导出器的字段顺序。实例表和图稿允许对象成员换序，数组次序有意义。独立重放时核对归档字节，因此同义改写也应重新生成证明。
 
 在思源中，先保存至笔记，再点**核验当前图稿**。已保存附件用 `binding.document.asset` 标记，工作台工程用 `id` 和 `revision` 标记，未保存时按草稿处理。服务只核对收到的附件标识与图稿，离线证书不能证明笔记仍指向同一附件。
+
+在 [DSH 原理图工作台](evidence/hdl/dsh-plugin/README.md)中，先用单图邀请码授权会话并读取图稿。读取会替换面板中的 IR，有未保存的修改时请先取消并另存。展开**层次与时序 HDL**，填入同一份源码、顶层、参数和器件选项，点**核验当前修订**。这个入口核对已保存的图稿。取消会使迟到的结果失效，正在执行的 Lean 检查可能继续到本组结束。
+
+工作台和 DSH 面板检查当前输入、修订与关键证明目标。要复核全部目标、模块摘要和公理依赖，请下载证明后用上面的命令重放。
 
 ## 核验导出和定位反例
 

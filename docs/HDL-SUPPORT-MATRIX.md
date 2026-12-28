@@ -18,6 +18,7 @@
 | 参数化寄存器                  | `--vector --param W=3`。封装限上升沿及低有效异步复位                                                                                        | [管脚与轨迹](evidence/hdl/registers/README.md)                                                                              |
 | 多实例时序                    | [多层结构模块](evidence/hdl/nested/README.md)和有状态叶实例，显式顶层与参数，共用时钟和复位                                                 | [组合证明](evidence/hdl/composition/README.md)、[可编辑图稿](evidence/hdl/sequential-diagram/README.md)                     |
 | 用户文件证明                  | 标量预览自动请求。层次和时序可核验[展开见证](evidence/hdl/elaboration-json/README.md)与[时序 IR 原文](evidence/hdl/temporal-json/README.md) | [端子表](evidence/hdl/physical/README.md)、[逐输出](evidence/hdl/scaled/README.md)、[工作台](evidence/hdl/design/README.md) |
+| 时序实例表与图稿              | 通过 `hdl-design/3` 或独立 CLI 核对原文、实例路径、绑定和引脚。对象字段可换序，IR 仍有固定字段顺序                                          | [实例和图稿的联合证明](evidence/hdl/artifact-json/README.md)                                                                |
 | 四值、多驱动、三态            | 二值入口继续拒绝                                                                                                                            | [独立提案](HDL-FOUR-STATE.md)，尚未实现                                                                                     |
 
 [等价比较](HDL-EQUIVALENCE.md)采用下列状态。超出子集记 UNSUPPORTED。工具异常和超时记 UNKNOWN。有效反例记 FAIL，全部目标完成才记 PASS。
