@@ -54,10 +54,10 @@ const anchors = {
   IN_PLUS: [-60, -14, -38, -14],
   IN_MINUS: [-60, 14, -38, 14],
   OUT: [60, 0, 38, 0],
-  V_PLUS: [0, -60, 0, -18],
-  V_MINUS: [0, 60, 0, 18],
+  V_PLUS: [0, -60, 0, -36],
+  V_MINUS: [0, 60, 0, 36],
 };
-function visiblePins(svg) {
+function visiblePins(svg, classic = false) {
   const body = svg.match(/<g data-component="U1"[^>]*>([\s\S]*?)<\/g>/)[1];
   assert.match(body, />\+<\/text>/);
   assert.match(body, />−<\/text>/);
@@ -68,7 +68,8 @@ function visiblePins(svg) {
     assert.ok(!pins.has(pin));
     const [u, v, a, b] = anchors[pin];
     assert.deepEqual([Number(x), Number(y)], [u, v]);
-    assert.ok(body.includes('d="M' + a + ' ' + b + 'L' + u + ' ' + v + '"'));
+    const edgeY = pin.startsWith('V_') && classic ? b / 2 : b;
+    assert.ok(body.includes('d="M' + a + ' ' + edgeY + 'L' + u + ' ' + v + '"'));
     assert.ok(svg.includes('>' + net + '</text>'));
     pins.set(pin, net);
   }
@@ -231,7 +232,11 @@ for (const [name, expected] of Object.entries(circuits)) {
   test(`T02 ${name} other non-strict presets still disclose generic unverified SVG`, () => {
     for (const preset of ['custom', 'ieee-classic', 'legacy-textbook']) {
       const result = renderSchematic(load(name), { backend: 'svg', preset });
-      assertPin(visiblePins(result.svg), 'IN_PLUS', name === 'inverting' ? 'GND' : 'VIN');
+      assertPin(
+        visiblePins(result.svg, preset === 'ieee-classic'),
+        'IN_PLUS',
+        name === 'inverting' ? 'GND' : 'VIN',
+      );
       assert.equal(result.report.claim_strict_compliance, false);
       assert.equal(result.report.requires_standards_audit, true);
       assert.ok(

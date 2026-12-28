@@ -7,8 +7,9 @@ import { embedFonts } from '../packages/editor/fonts/index.js';
 
 export function symbolCases() {
   const cases = [];
+  const classic = [];
   for (const [prefix, title, template] of devices) {
-    const add = (variant = '', style = {}, overrides = {}) => {
+    const add = (variant = '', style = {}, overrides = {}, list = cases) => {
       const id = prefix + '1';
       const c = { id, ...structuredClone(template), ...overrides };
       const nets = {};
@@ -17,7 +18,7 @@ export function symbolCases() {
         nets['N' + i] = { origin: 'author' };
       }
       const p = prepare({ ir: { components: [c], nets }, layout: { parts: [{ id, x: 0, y: 0 }] } });
-      cases.push({ name: title + variant, p, styles: new Map([[id, { origin: {}, ...style }]]) });
+      list.push({ name: title + variant, p, styles: new Map([[id, { origin: {}, ...style }]]) });
     };
     add();
     if (template.type === 'switch_control.spst') add(' · closed', {}, { state: 'closed' });
@@ -35,11 +36,22 @@ export function symbolCases() {
         supply_pins_rendered: false,
       });
     }
+    if (template.type === 'energy.dc_voltage_source')
+      add(' · classic', { origin: { system: 'IEEE' } }, {}, classic);
+    if (template.type === 'energy.dc_current_source' || template.type === 'analog.opamp') {
+      const origin = { system: null, compliance: 'legacy-ieee' };
+      add(' · classic', { origin }, {}, classic);
+      if (template.type === 'analog.opamp')
+        add(' · classic signals', { origin, supply_pins_rendered: false }, {}, classic);
+    }
   }
-  return cases;
+  return [...cases, ...classic];
 }
 
 const rotations = [0, 90, 180, 270];
+function component({ p, styles }) {
+  return scene(p, undefined, styles).html.match(/<g data-component="[^"]+"[^>]*>.*?<\/g>/)[0];
+}
 
 function touches([x, y], item) {
   if (item.kind === 'circle') return Math.abs(Math.hypot(item.x - x, item.y - y) - item.r) < 0.001;
@@ -68,7 +80,7 @@ export function inspectSymbol({ p, styles, name }, view, interactive) {
   const start = items.indexOf(pads[0]) - 1;
   const body = items.slice(0, start);
   const paths = items.filter((item) => item.kind === 'path');
-  const expected =
+  let expected =
     c.type === 'mixed_signal.adc' ||
     c.package_units ||
     c.type.startsWith('logic') ||
@@ -76,6 +88,7 @@ export function inspectSymbol({ p, styles, name }, view, interactive) {
     (c.type === 'passive.resistor' && style.origin.system !== 'IEEE')
       ? 1
       : 0;
+  if (c.type === 'analog.opamp' && style.origin.compliance !== 'legacy-ieee') expected++;
   assert.equal(paths.filter((path) => path.closed).length, expected, name);
   for (const source of [html, interactive.html]) {
     assert.doesNotMatch(source, /NaN|Infinity|undefined/);
@@ -142,10 +155,7 @@ async function atlas(cases, target) {
     const page = await browser.newPage({
       viewport: { width: 1820, height: Math.ceil(cases.length / 7) * 290 },
     });
-    const tiles = cases.map(({ p, styles, name }, i) => {
-      const group = scene(p, undefined, styles).html.match(
-        /<g data-component="[^"]+"[^>]*>.*?<\/g>/,
-      )[0];
+    const tiles = cases.map((entry, i) => {
       return (
         '<g transform="translate(' +
         (130 + 260 * (i % 7)) +
@@ -154,9 +164,9 @@ async function atlas(cases, target) {
         ')">' +
         '<rect x="-126" y="-156" width="252" height="282" fill="white"/>' +
         '<text x="0" y="-130" fill="#08796b" font-size="14" text-anchor="middle">' +
-        name +
+        entry.name +
         '</text>' +
-        group +
+        component(entry) +
         '</g>'
       );
     });
@@ -171,6 +181,27 @@ async function atlas(cases, target) {
     );
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(target, 'atlas.png') });
+    // Compare the actual rotated components rather than rotating a screenshot.
+    const revised = ['电感', '直流电压源', '直流电流源', '运放', '运放 · signals'];
+    const columns = revised.map((name, x) => {
+      const entry = cases.find((c) => c.name === name);
+      const rows = rotations.map((angle, y) => {
+        entry.p.layout.parts[0].rotation = angle;
+        return `<g transform="translate(0 ${115 + 150 * y})">${component(entry)}</g>`;
+      });
+      entry.p.layout.parts[0].rotation = 0;
+      return `<g transform="translate(${168 + 188 * x} 0)"><text y="24" fill="#08796b">${name}</text>${rows.join('')}</g>`;
+    });
+    const headings = rotations.map((a, i) => `<text x="38" y="${120 + 150 * i}">${a}°</text>`);
+    await page.setViewportSize({ width: 1014, height: 640 });
+    await page.setContent(
+      '<body style="margin:0">' +
+        embedFonts(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" text-anchor="middle" font-family="JetBrains Maple Mono,monospace" fill="#24455a" stroke-width="2">${headings.join('')}${columns.join('')}</svg>`,
+        ),
+    );
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'revised.png') });
     // Repeat the exact fault injected by the regression test, keeping zoom,
     // clipping and stroke width identical for both halves of the comparison.
     const panels = ['XOR', 'AND'].flatMap((name, i) => {

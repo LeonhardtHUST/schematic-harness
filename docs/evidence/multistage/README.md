@@ -48,4 +48,4 @@ vp exec node --test tests/measure.test.mjs tests/multistage.test.js
 python3 docs/evidence/multistage/readback.py
 ```
 
-回读脚本依赖 Poppler。实测对齐 94 条导线路径和 147 个文本元素，PDF 换算回画布后最大偏差 0.0187。复现后端时需要 JetBrains Maple Mono、XeLaTeX 和 Schemdraw 0.23。在各组目录中运行 `xelatex -no-shell-escape diagram.tex` 和 `python3 diagram.py`，后者输出 diagram.svg，归档时改名为 schemdraw.svg。
+回读脚本依赖 Poppler。实测对齐 94 条导线路径和 152 个文本元素，PDF 换算回画布后最大偏差 0.0187。复现后端时需要 JetBrains Maple Mono、XeLaTeX 和 Schemdraw 0.23。在各组目录中运行 `xelatex -no-shell-escape diagram.tex` 和 `python3 diagram.py`，后者输出 diagram.svg，归档时改名为 schemdraw.svg。

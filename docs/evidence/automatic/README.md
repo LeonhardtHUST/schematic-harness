@@ -14,10 +14,10 @@
 | [同相放大器](noninverting/input.ir.json) | [SVG](noninverting/web.svg) | [TeX](noninverting/diagram.tex) [PDF](noninverting/diagram.pdf) | [Python](noninverting/diagram.py) [SVG](noninverting/schemdraw.svg) |
 | [LM393P](pullups/input.ir.json)          | [SVG](pullups/web.svg)      | [TeX](pullups/diagram.tex) [PDF](pullups/diagram.pdf)           | [Python](pullups/diagram.py) [SVG](pullups/schemdraw.svg)           |
 
-运放的反馈支路从输入端分出，回到输出端。LM393P 的两只上拉电阻共用一条水平电源线。SN74HC00N 的三对同网引脚各自相邻，脚号不变。与上一次画布实测相比，芯片外部导线总长从 1250 降到 366 个画布单位，交叉从 1 处降到 0 处。长度按 SVG 导线折线计算，不计器件内部引线。
+运放使用[矩形功能框](../../standards-audit/README.md)，电源脚连到上下边。反馈支路从输入端分出，回到输出端。LM393P 的两只上拉电阻共用一条水平电源线。SN74HC00N 的三对同网引脚各自相邻，脚号不变。与上一次画布实测相比，芯片外部导线总长从 1250 降到 366 个画布单位，交叉从 1 处降到 0 处。长度按 SVG 导线折线计算，不计器件内部引线。
 
 ## 复验
 
 在仓库根目录执行 `vp exec node --test tests/auto-layout.test.js tests/canvas.test.js`，检查布局、连接和三个后端的输出文件。实图使用 JetBrains Maple Mono、XeLaTeX 和 Schemdraw 0.23。在各示例目录中可用 `xelatex -no-shell-escape diagram.tex` 和 `python3 diagram.py` 复现。
 
-安装 Poppler 后，在仓库根目录执行 `python3 docs/evidence/automatic/readback.py`。脚本检查 17 条导线路径和 90 个文本元素。Schemdraw SVG 与画布的文字坐标相同，PDF 回读的最大偏差为 0.0087 个画布单位。该检查只验证绘图几何，不涵盖电气仿真或符号合规性。
+安装 Poppler 后，在仓库根目录执行 `python3 docs/evidence/automatic/readback.py`。脚本检查 17 条导线路径和 92 个文本元素。Schemdraw SVG 与画布的文字坐标相同，PDF 回读的最大偏差为 0.0087 个画布单位。该检查只验证绘图几何，不涵盖电气仿真或符号合规性。

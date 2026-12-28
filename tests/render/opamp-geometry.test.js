@@ -7,19 +7,40 @@ const fixture = () =>
   JSON.parse(readFileSync(new URL('../fixtures/opamp-inverting.ir.json', import.meta.url), 'utf8'));
 
 // Work in the symbol's local coordinates so a routing change can move U1.
-function outline(svg) {
+function outline(svg, classic = false) {
   const body = /<g\b[^>]*data-component="U1"[^>]*>([\s\S]*?)<\/g>/u.exec(svg)?.[1];
   assert.ok(body);
   const paths = [...body.matchAll(/<path d="M([^"]+)"/gu)].map(([, d], i) => {
-    assert.equal(d.endsWith('Z'), i === 0);
+    assert.equal(d.endsWith('Z'), i === 0 || (!classic && i === 1));
     return d
       .replace(/Z$/, '')
       .split('L')
       .map((pair) => pair.split(' ').map(Number));
   });
-  const [triangle, ...leads] = paths;
-  const [top, tip, bottom] = triangle;
-  assert.equal(triangle.length, 3);
+  const [frame, ...leads] = paths;
+  const top = frame[0],
+    bottom = frame.at(-1),
+    tip = [frame[1][0], 0];
+  if (classic) {
+    assert.equal(frame.length, 3);
+    assert.deepEqual(frame[1], tip);
+    assert.doesNotMatch(body, /∞/u);
+  } else {
+    assert.deepEqual(frame, [
+      [-38, -36],
+      [38, -36],
+      [38, 36],
+      [-38, 36],
+    ]);
+    const triangle = leads.shift();
+    assert.equal(triangle.length, 3);
+    for (const [i, [x, y]] of triangle.entries()) {
+      const [u, v] = triangle[(i + 1) % 3];
+      assert.ok(Math.abs(Math.hypot(x - u, y - v) - 16) < 0.001);
+      assert.ok(x > top[0] && x < tip[0] && y > top[1] && y < bottom[1]);
+    }
+    assert.match(body, />∞<\/text>/u);
+  }
   assert.equal(top[0], bottom[0]);
   assert.ok(tip[0] > top[0] && bottom[1] > top[1]);
   assert.equal(tip[1], (top[1] + bottom[1]) / 2);
@@ -37,21 +58,25 @@ function outline(svg) {
 
 test('bare IR draws both supply stubs exactly to the op-amp outline', () => {
   const ir = fixture();
-  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    const { svg } = renderSchematic(ir, { backend });
-    const { top, tip, bottom, supplies } = outline(svg);
-    assert.equal(supplies.length, 2);
-    for (const base of [top, bottom]) {
-      const [[x, y], pin] = supplies.find(
-        ([, point]) =>
-          (point[1] < top[1] && base === top) || (point[1] > bottom[1] && base === bottom),
-      );
-      assert.ok(x > base[0] && x < tip[0]);
-      const edge = base[1] + ((tip[1] - base[1]) * (x - base[0])) / (tip[0] - base[0]);
-      assert.ok(Math.abs(y - edge) < 0.02);
-      assert.ok(Math.abs(pin[1] - tip[1]) > Math.abs(y - tip[1]));
+  for (const preset of ['default', 'ieee-classic'])
+    for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+      const { svg } = renderSchematic(ir, { backend, preset });
+      const classic = preset === 'ieee-classic';
+      const { top, tip, bottom, supplies } = outline(svg, classic);
+      assert.equal(supplies.length, 2);
+      for (const base of [top, bottom]) {
+        const [[x, y], pin] = supplies.find(
+          ([, point]) =>
+            (point[1] < top[1] && base === top) || (point[1] > bottom[1] && base === bottom),
+        );
+        assert.ok(x > base[0] && x < tip[0]);
+        const edge = classic
+          ? base[1] + ((tip[1] - base[1]) * (x - base[0])) / (tip[0] - base[0])
+          : base[1];
+        assert.ok(Math.abs(y - edge) < 0.02);
+        assert.ok(Math.abs(pin[1] - tip[1]) > Math.abs(y - tip[1]));
+      }
     }
-  }
 });
 test('explicit supply hiding leaves signal leads and IR intact', () => {
   const ir = fixture();

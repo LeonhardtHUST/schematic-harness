@@ -168,6 +168,7 @@ export function inspectFeatures(name, items) {
   }
   assert.ok(Object.hasOwn(other, name), 'Missing review for ' + name);
   const [ref, result] = other[name];
+  const classic = option?.startsWith('classic');
   switch (key) {
     case '电阻':
       if (option)
@@ -193,13 +194,30 @@ export function inspectFeatures(name, items) {
       );
       break;
     case '电感':
-      assert.deepEqual(
-        outline.filter((_, i) => i % 7 === 0).map(([x, y]) => [Math.round(x), Math.abs(y)]),
-        Array.from({ length: 9 }, (_, i) => [7 * i - 28, i % 2 ? 9 : 0]),
-      );
+      assert.equal(outline.length, 97);
+      for (let i = 0; i < 4; i++) {
+        const cx = 14 * i - 21;
+        const arc = outline.slice(i * 24, i * 24 + 25);
+        assert.deepEqual(
+          [arc[0], arc[12], arc[24]].map(([x, y]) => [x, Math.abs(y)]),
+          [
+            [cx - 7, 0],
+            [cx, 7],
+            [cx + 7, 0],
+          ],
+        );
+        for (const [j, [x, y]] of arc.entries()) {
+          assert.ok(y <= 0 && Math.abs(Math.hypot(x - cx, y) - 7) < 0.001);
+          if (j > 0) {
+            const [u, v] = arc[j - 1];
+            assert.ok(u < x && Math.hypot((u + x) / 2 - cx, (v + y) / 2) > 6.984);
+          }
+        }
+      }
       break;
     case '直流电压源':
-    case '直流电流源':
+    case '直流电流源': {
+      const voltage = key === '直流电压源';
       assert.deepEqual(circles(body), [[0, 0, 20]]);
       assert.deepEqual(
         pins.map((p) => [p.pin, p.x]),
@@ -208,36 +226,52 @@ export function inspectFeatures(name, items) {
           ['2', 60],
         ],
       );
+      if (!classic)
+        assert.deepEqual(
+          body[3].points,
+          voltage
+            ? [
+                [-20, 0],
+                [20, 0],
+              ]
+            : [
+                [0, -20],
+                [0, 20],
+              ],
+        );
+      const x = classic ? 9 : 32;
+      const y = classic ? 0 : voltage ? -11 : -29;
       assert.deepEqual(
-        body.slice(3).map((i) => i.points),
-        key === '直流电压源'
+        body.slice(classic ? 3 : 4).map((i) => i.points),
+        voltage
           ? [
               [
-                [-14, 0],
-                [-4, 0],
+                [-x - 5, y],
+                [-x + 5, y],
               ],
               [
-                [-9, -5],
-                [-9, 5],
+                [-x, y - 5],
+                [-x, y + 5],
               ],
               [
-                [4, 0],
-                [14, 0],
+                [x - 5, y],
+                [x + 5, y],
               ],
             ]
           : [
               [
-                [-12, 0],
-                [12, 0],
+                [-12, y],
+                [12, y],
               ],
               [
-                [5, -5],
-                [12, 0],
-                [5, 5],
+                [5, y - 5],
+                [12, y],
+                [5, y + 5],
               ],
             ],
       );
       break;
+    }
     case '开关':
       assert.deepEqual(circles(body), [
         [-18, 0, 3],
@@ -246,18 +280,44 @@ export function inspectFeatures(name, items) {
       assert.deepEqual(outline.at(-1), option ? [28, 0] : [16, -14]);
       break;
     case '运放':
-      assert.deepEqual(outline, [
-        [-38, -36],
-        [38, 0],
-        [-38, 36],
-        [-38, -36],
-      ]);
-      assert.deepEqual(text.slice(0, 2), ['+', '−']);
+      if (classic)
+        assert.deepEqual(outline, [
+          [-38, -36],
+          [38, 0],
+          [-38, 36],
+          [-38, -36],
+        ]);
+      else {
+        assert.deepEqual(outline, rectangle(38, 36));
+        const triangle = body[3];
+        assert.ok(triangle.closed);
+        assert.deepEqual(triangle.points, [
+          [-12, -24],
+          [1.856, -16],
+          [-12, -8],
+          [-12, -24],
+        ]);
+        assert.deepEqual([body[4].text, body[4].x, body[4].y], ['∞', 16, -16]);
+      }
       assert.deepEqual(
-        pins.slice(0, 2).map((p) => [p.pin, p.y]),
+        body.slice(1, 3).map((i) => [i.text, i.x, i.y]),
+        [
+          ['+', -27, -14],
+          ['−', -27, 14],
+        ],
+      );
+      assert.deepEqual(
+        pins.map((p) => [p.pin, p.y]),
         [
           ['IN_PLUS', -14],
           ['IN_MINUS', 14],
+          ['OUT', 0],
+          ...(option?.includes('signals')
+            ? []
+            : [
+                ['V_PLUS', -60],
+                ['V_MINUS', 60],
+              ]),
         ],
       );
       break;
@@ -281,7 +341,7 @@ export function auditLibrary() {
   );
   const cases = entries.map(({ name, p, styles }) => {
     const [refs, status] = inspectFeatures(name, scene(p, undefined, styles).items);
-    for (const id of refs) if (!id.startsWith('IEEE')) used.add(id);
+    for (const id of refs) if (status !== 'compatibility' && !id.startsWith('IEEE')) used.add(id);
     const images = rotations.map((angle) => {
       p.layout.parts[0].rotation = angle;
       const { html, items } = scene(p, undefined, styles);

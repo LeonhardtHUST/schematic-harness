@@ -38,6 +38,9 @@ export function canvasTex({ width, height, items }) {
     '\\DeclareUnicodeCharacter{03A9}{\\ensuremath{\\Omega}}',
     '\\DeclareUnicodeCharacter{03BC}{\\textmu}',
     '\\DeclareUnicodeCharacter{2212}{\\ensuremath{-}}',
+    ...(items.some((item) => item.kind === 'text' && item.text.includes('∞'))
+      ? ['\\DeclareUnicodeCharacter{221E}{\\ensuremath{\\infty}}']
+      : []),
     ...(items.some((item) => item.kind === 'text' && item.text.includes('≥'))
       ? ['\\DeclareUnicodeCharacter{2265}{\\ensuremath{\\geq}}']
       : []),

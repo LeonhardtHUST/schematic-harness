@@ -66,13 +66,41 @@ const source = [
     [28, 0],
   ]),
 ];
+const direction = (y) => [
+  line([
+    [-12, y],
+    [12, y],
+  ]),
+  line([
+    [5, y - 5],
+    [12, y],
+    [5, y + 5],
+  ]),
+];
+const inputs = [label(-27, -14, '+', 16), label(-27, 14, '−', 16)];
+// Preserve the older voltage, current and amplifier drawings in IEEE Classic.
+const classic = new Map([
+  ['energy.dc_voltage_source', source],
+  ['energy.dc_current_source', [...source, ...direction(0)]],
+  [
+    'analog.opamp',
+    [
+      outline([
+        [-38, -36],
+        [38, 0],
+        [-38, 36],
+      ]),
+      ...inputs,
+    ],
+  ],
+]);
 const glyphs = new Map(
   Object.entries({
     'passive.resistor': [rect(28, 10)],
     'passive.inductor': [
       line(
         [0, 1, 2, 3].flatMap((i) =>
-          arc(i * 14 - 21, 0, 7, 9, Math.PI, 2 * Math.PI, 14).slice(i ? 1 : 0),
+          arc(i * 14 - 21, 0, 7, 7, Math.PI, 2 * Math.PI).slice(i ? 1 : 0),
         ),
       ),
     ],
@@ -97,25 +125,17 @@ const glyphs = new Map(
     'energy.dc_voltage_source': [
       ...source,
       line([
-        [-14, 0],
-        [-4, 0],
-      ]),
-      line([
-        [-9, -5],
-        [-9, 5],
+        [-20, 0],
+        [20, 0],
       ]),
     ],
     'energy.dc_current_source': [
       ...source,
       line([
-        [-12, 0],
-        [12, 0],
+        [0, -20],
+        [0, 20],
       ]),
-      line([
-        [5, -5],
-        [12, 0],
-        [5, 5],
-      ]),
+      ...direction(-29),
     ],
     'connector.terminal': [
       circle(0, 0, 5),
@@ -136,13 +156,14 @@ const glyphs = new Map(
       ]),
     ],
     'analog.opamp': [
+      rect(38, 36),
+      ...inputs,
       outline([
-        [-38, -36],
-        [38, 0],
-        [-38, 36],
+        [-12, -24],
+        [-12 + 8 * Math.sqrt(3), -16],
+        [-12, -8],
       ]),
-      label(-27, -14, '+', 16),
-      label(-27, 14, '−', 16),
+      label(16, -16, '∞', 22),
     ],
     'logic_basic.and': [
       outline([[-38, -28], ...arc(8, 0, 30, 28, -Math.PI / 2, Math.PI / 2), [-38, 28]]),
@@ -182,8 +203,10 @@ const functions = new Map([
 const round = (n) => Math.round(n * 1000) / 1000;
 function svgItem(item, attrs = '') {
   const { kind, x, y, r, fill, stroke, points, text, size } = item;
-  if (kind === 'text')
-    return `<text ${attrs} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${fill}" stroke="none">${escape(text)}</text>`;
+  if (kind === 'text') {
+    const turn = item.angle ? ` transform="rotate(${item.angle} ${x} ${y})"` : '';
+    return `<text ${attrs} x="${x}" y="${y}"${turn} font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${fill}" stroke="none">${escape(text)}</text>`;
+  }
   if (kind === 'circle')
     return `<circle ${attrs} cx="${x}" cy="${y}" r="${r}" stroke="${stroke}" fill="${fill}"/>`;
   const vertices = item.closed ? points.slice(0, -1) : points;
@@ -202,8 +225,8 @@ function transform(item, part) {
 const dimensions = new Map(
   Object.entries({
     'passive.capacitor': [28, 15],
-    'energy.dc_voltage_source': [20, 20],
-    'energy.dc_current_source': [20, 20],
+    'energy.dc_voltage_source': [38, 20],
+    'energy.dc_current_source': [20, 34],
     'connector.terminal': [5, 5],
     'switch_control.spst': [28, 15],
     'analog.opamp': [38, 36],
@@ -254,13 +277,20 @@ export function scene(p, ui, styles = new Map()) {
       const part = p.layout.parts[i],
         type = c.type.replace(/^logic\./, 'logic_basic.');
       const style = styles.get(c.id);
+      // Generic previews have no registered family, only the requested preset.
+      const ieee =
+        style?.origin?.system === 'IEEE' ||
+        (style?.origin?.system === null && style.origin.compliance === 'legacy-ieee');
+      const alternate = ieee && classic.get(type);
       const ps = pins(c),
-        glyph = Object.keys(c.package_units ?? {}).length ? undefined : glyphs.get(type),
+        glyph = Object.keys(c.package_units ?? {}).length
+          ? undefined
+          : alternate || glyphs.get(type),
         ic = !glyph,
         gate = type.startsWith('logic_basic.');
       const h = ic ? Math.max(40, Math.ceil(ps.length / 2) * 13 + 10) : 40;
       const rectangular = style?.logic_shape === 'rectangular';
-      const zigzag = type === 'passive.resistor' && style?.origin.system === 'IEEE';
+      const zigzag = type === 'passive.resistor' && ieee;
       const body = ic
         ? [rect(78, h)]
         : rectangular
@@ -296,21 +326,37 @@ export function scene(p, ui, styles = new Map()) {
       }
       const selected = ui?.selected.has(c.id);
       const vertical = part.rotation % 180 !== 0;
-      if (type === 'energy.dc_voltage_source')
+      if (type === 'energy.dc_voltage_source') {
+        // Keep polarity clear of the axial diameter, with an upright minus.
+        const x = alternate ? 9 : 32;
+        const y = alternate ? 0 : -11;
         body.push(
+          line([
+            [-x - 5, y],
+            [-x + 5, y],
+          ]),
+          line([
+            [-x, y - 5],
+            [-x, y + 5],
+          ]),
           line(
             vertical
               ? [
-                  [9, -5],
-                  [9, 5],
+                  [x, y - 5],
+                  [x, y + 5],
                 ]
               : [
-                  [4, 0],
-                  [14, 0],
+                  [x - 5, y],
+                  [x + 5, y],
                 ],
           ),
         );
-      const [width, height] = ic ? [78, h] : (dimensions.get(type) ?? [28, 10]);
+      }
+      const [width, height] = ic
+        ? [78, h]
+        : alternate && type.startsWith('energy.')
+          ? [20, 20]
+          : (dimensions.get(type) ?? [28, 10]);
       const w = vertical ? height : width,
         halfHeight = vertical ? width : height;
       blocked.push(box(part.x, part.y, 2 * w, 2 * halfHeight));
@@ -350,7 +396,7 @@ export function scene(p, ui, styles = new Map()) {
             if (['V_PLUS', 'V_MINUS'].includes(name)) {
               x = dx = 0;
               y = name === 'V_PLUS' ? -60 : 60;
-              dy = y * 0.3;
+              dy = y * (alternate ? 0.3 : 0.6);
             } else {
               const out = ['OUT', 'Y'].includes(name);
               x = out ? 60 : -60;
@@ -407,7 +453,12 @@ export function scene(p, ui, styles = new Map()) {
         })
         .filter(Boolean);
       const html = body
-        .map((item) => {
+        .map((shape) => {
+          // Keep ∞ distinct from 8 and the minus sign horizontal on a rotated amplifier.
+          const item =
+            type === 'analog.opamp' && !alternate && shape.kind === 'text' && part.rotation
+              ? { ...shape, angle: -part.rotation }
+              : shape;
           if (!ui) symbols.push(transform(item, part));
           const pin = ui ? pads.indexOf(item) : -1;
           return svgItem(

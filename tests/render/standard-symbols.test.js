@@ -51,8 +51,23 @@ test('detect wrong functions, polarity, direction, bubbles, contacts and clock p
     ['AND · rectangular', (a) => (a[1].text = '≥1')],
     ['XOR', (a) => (a[1].closed = true)],
     ['NOT', (a) => a[1].x++],
-    ['直流电流源', (a) => (a[4].points[1][0] *= -1)],
+    ['电感', (a) => (a[0].points[12][1] = -9)],
+    ['电感', (a) => (a[0].points[4][0] += 0.2)],
+    ['直流电压源', (a) => (a[3].points[1][0] = 18)],
+    ['直流电压源', (a) => (a[5].points[1][0] *= -1)],
+    [
+      '直流电流源',
+      (a) =>
+        (a[3].points = [
+          [-20, 0],
+          [20, 0],
+        ]),
+    ],
+    ['直流电流源', (a) => (a[5].points[1][0] *= -1)],
     ['运放', (a) => (a[1].text = '−')],
+    ['运放', (a) => (a[3].closed = false)],
+    ['运放 · signals', (a) => (a[4].text = '1')],
+    ['运放 · signals', (a) => (a[0].points[1][1] = 0)],
     ['开关', (a) => (a[0].points.at(-1)[1] = 0)],
     ['端子', (a) => (a[0].fill = '#000000')],
     ['SN74HC74N', (a) => (a.find((i) => i.text === '2CLK').text = '1CLK')],
@@ -63,5 +78,77 @@ test('detect wrong functions, polarity, direction, bubbles, contacts and clock p
     const { items } = scene(p, undefined, styles);
     mutate(items);
     assert.throws(() => inspectFeatures(name, items), { code: 'ERR_ASSERTION' }, name);
+  }
+});
+
+test('the default and classic source marks stay aligned with their terminals at all rotations', () => {
+  const url = new URL('../fixtures/current-source-preview.ir.json', import.meta.url);
+  for (const voltage of [true, false]) {
+    const ir = JSON.parse(readFileSync(url));
+    const [part] = ir.components;
+    if (voltage) {
+      part.type = 'energy.dc_voltage_source';
+      part.id = 'V1';
+      part.spice_value = 'DC 5';
+    }
+    const before = structuredClone(ir);
+    for (const preset of ['default', 'ieee-classic']) {
+      const classic = preset === 'ieee-classic';
+      for (const rotation of [0, 90, 180, 270]) {
+        const layout = { parts: [{ id: part.id, x: 0, y: 0, rotation }] };
+        const { svg, report } = renderSchematic(ir, { backend: 'svg', preset, layout });
+        assert.ok(svg.includes('rotate(' + rotation + ')'));
+        assert.deepEqual(report.components[0].terminals, { 1: 'VIN', 2: 'GND' });
+        assert.equal(svg.includes('d="M-20 0L20 0"'), !classic && voltage);
+        assert.equal(svg.includes('d="M0 -20L0 20"'), !classic && !voltage);
+        if (voltage) {
+          const plus = classic ? 'M-9 -5L-9 5' : 'M-32 -16L-32 -6';
+          const minus =
+            rotation % 180
+              ? classic
+                ? 'M9 -5L9 5'
+                : 'M32 -16L32 -6'
+              : classic
+                ? 'M4 0L14 0'
+                : 'M27 -11L37 -11';
+          assert.ok(svg.includes(plus) && svg.includes(minus));
+        } else {
+          assert.ok(svg.includes(classic ? 'M5 -5L12 0L5 5' : 'M5 -34L12 -29L5 -24'));
+        }
+      }
+    }
+    assert.deepEqual(ir, before);
+  }
+});
+
+test('the gain and input signs stay upright in the editor and both mechanical exports', () => {
+  for (const { name, p, styles } of symbolCases().filter((row) =>
+    ['运放', '运放 · signals'].includes(row.name),
+  )) {
+    for (const angle of [90, 180, 270]) {
+      p.layout.parts[0].rotation = angle;
+      const view = scene(p, undefined, styles);
+      const editor = scene(p, { selected: new Set() }, styles);
+      const labels = view.items.filter((item) => ['+', '−', '∞'].includes(item.text));
+      assert.deepEqual(
+        labels.map((i) => [i.text, i.angle]),
+        [
+          ['+', 0],
+          ['−', 0],
+          ['∞', 0],
+        ],
+        name,
+      );
+      for (const source of [view.html, editor.html]) {
+        const signs = Array.from(
+          source.matchAll(/<text [^>]+transform="rotate\((-?\d+) [^)]+\)"[^>]*>([+−∞])<\/text>/gu),
+        );
+        assert.deepEqual(
+          signs.map((m) => [m[2], Number(m[1])]),
+          labels.map((i) => [i.text, -angle]),
+          name,
+        );
+      }
+    }
   }
 });

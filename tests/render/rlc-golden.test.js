@@ -251,12 +251,12 @@ test('built-in SVG is self-contained and carries the golden terminals and labels
   assert.match(groups.get('V1').content, /<circle\b[^>]*r="20"/);
   const [coil, ...leads] = paths(groups.get('L1'));
   assert.deepEqual(
-    coil.filter(([, y]) => y === -9),
+    coil.filter(([, y]) => y === -7),
     [
-      [-21, -9],
-      [-7, -9],
-      [7, -9],
-      [21, -9],
+      [-21, -7],
+      [-7, -7],
+      [7, -7],
+      [21, -7],
     ],
   );
   assert.deepEqual(leads, [
@@ -344,23 +344,27 @@ test('voltage polarity stays with terminal 1 after reordering the input', () => 
       });
       const source = componentGroups(result.svg).get('V1');
       const marks = paths(source);
-      assert.deepEqual(marks.slice(2, 5), [
+      assert.deepEqual(marks.slice(2, 6), [
         [
-          [-14, 0],
-          [-4, 0],
+          [-20, 0],
+          [20, 0],
         ],
         [
-          [-9, -5],
-          [-9, 5],
+          [-37, -11],
+          [-27, -11],
+        ],
+        [
+          [-32, -16],
+          [-32, -6],
         ],
         source.angle % 180 === 0
           ? [
-              [4, 0],
-              [14, 0],
+              [27, -11],
+              [37, -11],
             ]
           : [
-              [9, -5],
-              [9, 5],
+              [32, -16],
+              [32, -6],
             ],
       ]);
       checkPinGroups(result.svg);

@@ -1,15 +1,15 @@
 # Schemdraw 与 CircuiTikZ 实图回读
 
-[49 个样例](report.json)覆盖编辑器的 23 种器件、开关状态、门形和别名、封装电源脚及参考脚的显示选项。每个样例都按四个方向绘制。图册第 48、49 格是 SN74HC74N，分别显示全部引脚和信号脚。第 7、8 格是断开和闭合的开关。
+[53 个样例](report.json)覆盖编辑器的 23 种器件、开关状态、门形和别名、封装电源脚及参考脚的显示选项。每个样例都按四个方向绘制。图册第 48、49 格是 SN74HC74N，分别显示全部引脚和信号脚。第 7、8 格是断开和闭合的开关。第 4、5、6、10、11 格是本轮修正的五个候选。第 50 至 53 格保留两种直流源和两种运放的兼容画法。
 
 | 角度 | Schemdraw              | CircuiTikZ             | PDF 最大坐标偏差（画布单位） |
 | ---- | ---------------------- | ---------------------- | ---------------------------: |
-| 0°   | [SVG](0/diagram.svg)   | [PDF](0/diagram.pdf)   |                      0.03210 |
-| 90°  | [SVG](90/diagram.svg)  | [PDF](90/diagram.pdf)  |                      0.03345 |
-| 180° | [SVG](180/diagram.svg) | [PDF](180/diagram.pdf) |                      0.03210 |
-| 270° | [SVG](270/diagram.svg) | [PDF](270/diagram.pdf) |                      0.03353 |
+| 0°   | [SVG](0/diagram.svg)   | [PDF](0/diagram.pdf)   |                      0.03743 |
+| 90°  | [SVG](90/diagram.svg)  | [PDF](90/diagram.pdf)  |                      0.03874 |
+| 180° | [SVG](180/diagram.svg) | [PDF](180/diagram.pdf) |                      0.03743 |
+| 270° | [SVG](270/diagram.svg) | [PDF](270/diagram.pdf) |                      0.03874 |
 
-每页有 41 条闭合轮廓、345 条开放折线、340 个圆和 728 个文本元素。Schemdraw 对轮廓使用 `polygon`，对开放线条使用 `polyline`。CircuiTikZ 仅对指定轮廓使用 `-- cycle`。两个后端都去掉了闭合轮廓末尾重复的起点。
+每页有 45 条闭合轮廓、368 条开放折线、354 个圆和 756 个文本元素。Schemdraw 对轮廓使用 `polygon`，对开放线条使用 `polyline`。CircuiTikZ 仅对指定轮廓使用 `-- cycle`。两个后端都去掉了闭合轮廓末尾重复的起点。
 
 [回读脚本](readback.py)从实际 SVG 读取元素类型、顶点、圆心、半径、文字和样式。PDF 检查包括路径指令中的显式闭合、线段端点、圆的边界、描边、填充及逐字坐标和方向。允许的坐标误差分别小于 0.001 和 0.1 个画布单位。图册直接调用画布后端，因此也能覆盖仅在编辑器中预览的端子。检查不改变工程导出限制，也不判定电气正确性或标准合规性。
 
@@ -21,7 +21,7 @@
 d=$(mktemp -d)
 python3 -m venv "$d/env"
 "$d/env/bin/python" -m pip install schemdraw==0.23 pymupdf==2.3
-SCHEMATIC_PYTHON="$d/env/bin/python" node scripts/check-mechanical-symbols.mjs "$d/atlas"
+SCHEMATIC_PYTHON="$d/env/bin/python" vp exec node scripts/check-mechanical-symbols.mjs "$d/atlas"
 vp exec node --test tests/render/mechanical-symbols.test.js
 ```
 

@@ -48,7 +48,11 @@
     "SN74HC86N",
     "SN74HC86N · signals",
     "SN74HC74N",
-    "SN74HC74N · signals"
+    "SN74HC74N · signals",
+    "直流电压源 · classic",
+    "直流电流源 · classic",
+    "运放 · classic",
+    "运放 · classic signals"
   ],
   "pages": [
     {
@@ -57,18 +61,18 @@
       "schemdraw": "0.23",
       "pymupdf": "2.3",
       "counts": {
-        "closed": 41,
-        "path": 345,
-        "circle": 340,
-        "text": 728
+        "closed": 45,
+        "path": 368,
+        "circle": 354,
+        "text": 756
       },
-      "maxPdfDelta": 0.0321,
+      "maxPdfDelta": 0.03743,
       "hashes": {
-        "sheet.json": "41c9b22bcc0a487a6aec4bf9b1f404b2e6b18c18ad47eba4b9fc113d33be7e06",
-        "diagram.tex": "9bc9f55fa775069937d6a561b3a082cbcd263c892917760fb95dd58ca2df9dbf",
-        "diagram.py": "09516ee8f42498e09f06e50f9fbb8a6bdb2d6425dad46bfb2368f3032afce13d",
-        "diagram.pdf": "42fe113f872bdfdc4cc2f99a416ab6ba2a445d3657f3afe2dbc0a5c975b8c092",
-        "diagram.svg": "18cf97c246c5147a9ca11e2ac42b16eca03e602af0b6fce1df902d8de21009aa"
+        "sheet.json": "e10d5b329a5b91b1a660d26d48dec2184673e80c23a46d87687a0aa19bbd3f00",
+        "diagram.tex": "fba067f2bf20b591bbf4341b06f6666e91386fed8e38c709744ef67bd443ed2f",
+        "diagram.py": "c6951fe859c9bc85ad472780544c5e42de85f1560eaea8077b2dcff3c62b9fe8",
+        "diagram.pdf": "0debc3fb767dfc5a687465bec7ae3cd3b41220b0c3dff369233268d1c57d466e",
+        "diagram.svg": "081128e827b79eb296e95779ce86d52ff9fe9702d3ef54013c650d790e6f42ab"
       }
     },
     {
@@ -77,18 +81,18 @@
       "schemdraw": "0.23",
       "pymupdf": "2.3",
       "counts": {
-        "closed": 41,
-        "path": 345,
-        "circle": 340,
-        "text": 728
+        "closed": 45,
+        "path": 368,
+        "circle": 354,
+        "text": 756
       },
-      "maxPdfDelta": 0.03345,
+      "maxPdfDelta": 0.03874,
       "hashes": {
-        "sheet.json": "bace9a1bff9dcec8ee828cb3dc4c77aeca21406298745e15d230cf1fc3e01ae1",
-        "diagram.tex": "0d31a1b08b44a7daec830e461deab10018edfa2aae04aba5e7bf076858c46999",
-        "diagram.py": "24a6cba5362aa2f8c1ec49d28d64bc57805fe0b799106ede9d1bdee90052a645",
-        "diagram.pdf": "f3517544f0280e309522e79fd9b5a815272b7d1f59d34227b1f7d244db5412e3",
-        "diagram.svg": "c6592a8523fceac6b5af67dfa3f45b0fa7c7ded0063efc39be7dc8c7cdb313ac"
+        "sheet.json": "4a6f1f752400593bcc598f1bfb42ee7aff64fdbc3d928ce6a77804bfe03c3d61",
+        "diagram.tex": "9997638b7bcb5729f9f18abcdf7572fe64246284ed6da945da4ceafaec7e2006",
+        "diagram.py": "122f79af3b8e1bff97e7a3bdd67725114a4b465b45af0a821a0f44a9233cbaad",
+        "diagram.pdf": "c8f2ddd9ed325e86749ccefc69d61e49c74f4455ee5a79f06505762d5cfe3327",
+        "diagram.svg": "94735ba9ba6c792e549c60ead59edf584e61689f9a29e8d0a4ba99137fc19409"
       }
     },
     {
@@ -97,18 +101,18 @@
       "schemdraw": "0.23",
       "pymupdf": "2.3",
       "counts": {
-        "closed": 41,
-        "path": 345,
-        "circle": 340,
-        "text": 728
+        "closed": 45,
+        "path": 368,
+        "circle": 354,
+        "text": 756
       },
-      "maxPdfDelta": 0.0321,
+      "maxPdfDelta": 0.03743,
       "hashes": {
-        "sheet.json": "228ca5f2c0767961bbba628489ed6a6e1104724694d7d5dea743ebd09b85ea91",
-        "diagram.tex": "717f667aad0cc3d0928d44f774b30ffc7701186116dd2a7b5839a337654e2f02",
-        "diagram.py": "c8e5589534abe8b634419af1f31852edefb6b721997d5838929ff81d5a6cf038",
-        "diagram.pdf": "78af742b2e65648ca010bb7b38fd491a25794438282a147320765990ccaa4a80",
-        "diagram.svg": "54572c5903d54f2c73da95722aea72221ad37797f25d356f8e5bb9626383eb78"
+        "sheet.json": "0f5baeaba39c825855563851af1588a364d6d04e670d5206015326ec51d99eeb",
+        "diagram.tex": "da631301d20be9312223589dfe4d916dcac9bb3b0965c9f41749fbbef912ad80",
+        "diagram.py": "126ad3c640cfd0c6ea4a20885e9d451af950535dd9b76d8da2353dbaa8fb5a61",
+        "diagram.pdf": "4676413a7fae8a6a4fa7a92c28d4e4e241fc7654f3cad9efc8ccbb5d756f03e3",
+        "diagram.svg": "9d2a6a13e02192a0d0181026c50bb2e5525b4827fdbba19b7b80b96121aefba5"
       }
     },
     {
@@ -117,18 +121,18 @@
       "schemdraw": "0.23",
       "pymupdf": "2.3",
       "counts": {
-        "closed": 41,
-        "path": 345,
-        "circle": 340,
-        "text": 728
+        "closed": 45,
+        "path": 368,
+        "circle": 354,
+        "text": 756
       },
-      "maxPdfDelta": 0.03353,
+      "maxPdfDelta": 0.03874,
       "hashes": {
-        "sheet.json": "054c6e457432845842b308a9167f9bc6fa21897edc5fba5fed8da139b9b2192b",
-        "diagram.tex": "cf5a28d2f114feda58849610ccb7e96350cd77dc6540fe6f460082b8bdc990fb",
-        "diagram.py": "2fadcfc3553454fd6a3b3549584df87806dcca0dc7461e865629c02f3958c044",
-        "diagram.pdf": "ca6ebd2be9209fe1791d812016dcef1ee0e34e9995505dc83a73c37e6f493655",
-        "diagram.svg": "03516d97ae6e532b0d4bc7d7731d3a5959007d33c14876648d06e65e41b1e97c"
+        "sheet.json": "ceec3d2c1ddf48f6a43e0830fba66a1d411cfb04fa214ca3dbb3d97e7dbc3925",
+        "diagram.tex": "efcbc5fe66865ee8d18219f356b84c4aaa735768835948595f737a1fc4df54fe",
+        "diagram.py": "b80f5eb0a6b161f9ad248a1abdaf69d90b9a1b9bc0ea517f63cd0c6c8313180e",
+        "diagram.pdf": "8953bca9bda0d247f2be643dd807049a688ac237f9603aa41fd10cb82dc3bed9",
+        "diagram.svg": "4daebd2b18ac66b16724c4fc53411325350e4f188ff73e196dec8ff81a0e2ac3"
       }
     }
   ]

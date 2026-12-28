@@ -1,10 +1,10 @@
 {
   "sources": "5776ebcd79761efa8800460c6cd27ef735c4200ccbd462c538a44b2724168be8",
-  "rules": "d17cecaf56009274c42b3f17d9d3ae4e20cb0727bd56802fc429c84c7dac9af0",
-  "mechanical": "ba35d77874084b4ced93f137efe6a1263ee9f246e09399e954dd8a1e85c5f1af",
+  "rules": "3a32ae71c17211cac9ebba0ebf3cac0f0a0ca324d511ee372dae295c98ce8459",
+  "mechanical": "d196d159aa950f4c2e24808c1bfec148b64d9d7b08cb2b383dbf8e55720360ee",
   "devices": 23,
-  "poses": 196,
-  "pins": 1296,
+  "poses": 212,
+  "pins": 1344,
   "rotations": [
     0,
     90,
@@ -41,24 +41,24 @@
       "refs": [
         "S00583"
       ],
-      "status": "different",
-      "geometry": "f19a9e414c4bae5b135b77ea74cff7092f8e04b8896be6629d6fd6a7a7ce15e0"
+      "status": "partial",
+      "geometry": "d7b2dd85a5dc54a746ef4a1c06613c880c36b2d9e7324875075a3d269f06c7f9"
     },
     {
       "name": "直流电压源",
       "refs": [
         "S00206"
       ],
-      "status": "different",
-      "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2"
+      "status": "partial",
+      "geometry": "867ede6c397c26c5cb9f07446e819143827c55abdd84b9dbd3e7b30df54e3bad"
     },
     {
       "name": "直流电流源",
       "refs": [
         "S00205"
       ],
-      "status": "different",
-      "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030"
+      "status": "partial",
+      "geometry": "ed9e6c2504e2798c5f80b1a360e92043317dbe61e5c7726e47d62388c2d8aaf6"
     },
     {
       "name": "开关",
@@ -89,16 +89,16 @@
       "refs": [
         "S01782"
       ],
-      "status": "different",
-      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab"
+      "status": "partial",
+      "geometry": "a569d6ee10f384000bf301b0fbeef08545033ae527e832e871f1155cb78c58ba"
     },
     {
       "name": "运放 · signals",
       "refs": [
         "S01782"
       ],
-      "status": "different",
-      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237"
+      "status": "partial",
+      "geometry": "a749e5115fe702c002b967c02a791437df480a84ce35a46954b8470e82c9ce7e"
     },
     {
       "name": "AND",
@@ -430,6 +430,38 @@
       ],
       "status": "package",
       "geometry": "7caf471457517e121ed16c65471438073cd08547037a6d803704fffbfe90dae4"
+    },
+    {
+      "name": "直流电压源 · classic",
+      "refs": [
+        "classic"
+      ],
+      "status": "compatibility",
+      "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2"
+    },
+    {
+      "name": "直流电流源 · classic",
+      "refs": [
+        "classic"
+      ],
+      "status": "compatibility",
+      "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030"
+    },
+    {
+      "name": "运放 · classic",
+      "refs": [
+        "classic"
+      ],
+      "status": "compatibility",
+      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab"
+    },
+    {
+      "name": "运放 · classic signals",
+      "refs": [
+        "classic"
+      ],
+      "status": "compatibility",
+      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237"
     }
   ]
 }
