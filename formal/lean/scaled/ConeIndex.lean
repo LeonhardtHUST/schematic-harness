@@ -85,6 +85,15 @@ theorem dedup (xs : Names) : (index code xs).2 = distinct xs := by
   | nil => rfl
   | cons x xs ih => change (!present x _ _ && _) = _; rw [distinct,indexed code xs x,ih]
 
+theorem mkSubset [DecidableEq α] (xs ys : List α)
+    (h : ∀ i, i ∈ xs → i ∈ ys) : subset xs ys = true := by
+  induction xs with
+  | nil => rfl
+  | cons i xs ih =>
+    change (has i ys && subset xs ys) = true
+    rw [listed _ _ (h i (.head _)), ih (fun j m => h j (.tail _ m))]
+    rfl
+
 def included [DecidableEq α] (key : α → Nat) (xs ys : List α) :=
   all (fun x => present x (key x) (index key ys).1) xs
 

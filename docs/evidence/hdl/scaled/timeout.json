@@ -1,0 +1,235 @@
+{
+  "initialMs": 100,
+  "attempts": [
+    {
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "code": 0,
+      "signal": null
+    },
+    {
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "certificate": {
+    "format": "hdl-cones/1",
+    "lean": "4.8.0",
+    "goals": [
+      "HDL.accepted",
+      "HDL.parseScalar",
+      "HDL.total",
+      "HDL.uniqueOutputs",
+      "Scaled.expandEq",
+      "Scaled.scheduling",
+      "Scaled.readyEq",
+      "Scaled.localCorrect",
+      "Scaled.observations",
+      "Scaled.verified",
+      "Scaled.full",
+      "ConeInputs.base",
+      "ConeCircuit.evidence",
+      "ConeCircuit.correct",
+      "ConeAudit.binding"
+    ],
+    "axioms": [],
+    "hashes": {
+      "actual.v": "f0db0df373cec98ff4eab2d6e0d63d111e832042657a489a0bf637693bf352ce",
+      "reference.v": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "candidate.json": "551fb657898ea2fc8294397c4af8ef2add5b02865ca3e6fdd97637768c5c52ff",
+      "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+      "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+      "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+      "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+      "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+      "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+      "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+      "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+      "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+      "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+      "ConeInputs.lean": "239d486fcd24abb221886b0b32ac2f536c1986cf5d587495f5ee8d875c208c7c",
+      "ConeCircuit.lean": "1bc7a7f6d3ec1771f6ba352839c390fc2cc701023230ef77358d2e938b241418",
+      "ConeAudit.lean": "237e635cc4d292b389950594206bdbe1475defd2463eab9f1a6d41d3e2845cbd",
+      "ConeFull.lean": "0b919c2b8f7a9f2b7b96e9841871fc1efae3ebb14f299afcaa53344fcfca217b",
+      "cones.json": "c2b3bb01f9e6baffefd9f8717705c888819e63dab7233d9c52e9d4307bd33baf",
+      "skipped.json": "a35713da6540c4d052164910f98b75265c3d7bb321442d1fb52a23bff33b5a04"
+    },
+    "candidate": {
+      "diagram": {
+        "ir_version": "logic-ir/1.0",
+        "module": "mixed",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "FIRST",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr0"
+          },
+          {
+            "name": "MIDDLE",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr1"
+          },
+          {
+            "name": "THIRD",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr2"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "$expr0",
+            "op": "and",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr1",
+            "op": "xor",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "$expr2",
+            "op": "or",
+            "args": ["A", "B"]
+          }
+        ]
+      },
+      "actual": {
+        "tokens": [
+          "module",
+          "mixed",
+          "(",
+          "input",
+          "A",
+          ",",
+          "B",
+          ",",
+          "output",
+          "FIRST",
+          ",",
+          "MIDDLE",
+          ",",
+          "THIRD",
+          ")",
+          ";",
+          "assign",
+          "FIRST",
+          "=",
+          "A",
+          "&",
+          "B",
+          ";",
+          "assign",
+          "MIDDLE",
+          "=",
+          "A",
+          "^",
+          "B",
+          ";",
+          "assign",
+          "THIRD",
+          "=",
+          "A",
+          "|",
+          "B",
+          ";",
+          "endmodule"
+        ],
+        "logic": {
+          "ir_version": "logic-ir/1.0",
+          "module": "mixed",
+          "ports": [
+            {
+              "name": "A",
+              "direction": "input",
+              "width": 1
+            },
+            {
+              "name": "B",
+              "direction": "input",
+              "width": 1
+            },
+            {
+              "name": "FIRST",
+              "direction": "output",
+              "width": 1,
+              "source": "$expr0"
+            },
+            {
+              "name": "MIDDLE",
+              "direction": "output",
+              "width": 1,
+              "source": "$expr1"
+            },
+            {
+              "name": "THIRD",
+              "direction": "output",
+              "width": 1,
+              "source": "$expr2"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "$expr0",
+              "op": "and",
+              "args": ["A", "B"]
+            },
+            {
+              "id": "$expr1",
+              "op": "xor",
+              "args": ["A", "B"]
+            },
+            {
+              "id": "$expr2",
+              "op": "or",
+              "args": ["A", "B"]
+            }
+          ]
+        }
+      },
+      "reference": null
+    },
+    "source": "module mixed(input A, B, output FIRST, MIDDLE, THIRD);\n  assign FIRST = A & B;\n  assign MIDDLE = A ^ B;\n  assign THIRD = A | B;\nendmodule\n",
+    "reference": null,
+    "outputs": [
+      {
+        "name": "FIRST",
+        "support": ["A", "B"],
+        "status": "PROVED"
+      },
+      {
+        "name": "MIDDLE",
+        "support": ["A", "B"],
+        "status": "PROVED"
+      },
+      {
+        "name": "THIRD",
+        "support": ["A", "B"],
+        "reason": "LIMIT",
+        "status": "UNKNOWN"
+      }
+    ],
+    "complete": false
+  },
+  "retry": [
+    {
+      "name": "THIRD",
+      "support": ["A", "B"],
+      "status": "PROVED"
+    }
+  ]
+}

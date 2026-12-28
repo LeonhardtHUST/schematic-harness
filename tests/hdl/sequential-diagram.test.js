@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runERC } from '../../packages/core/erc.js';
@@ -59,6 +59,39 @@ test('frozen Lean receipts bind to the compact W2 drawing and the W8 saved proje
     const encode = (o) => (compact ? JSON.stringify(o) : JSON.stringify(o, null, 2) + '\n');
     assert.equal(receipt.goals.length, 13);
     assert.deepEqual(receipt.axioms, []);
+    const modules = [
+      'Lowering',
+      'sequential/Sequential',
+      ...[
+        'Lexer',
+        'Grammar',
+        'Scalar',
+        'Equations',
+        'Equivalence',
+        'Validation',
+        'ReadArtifact',
+      ].map((file) => 'frontend/' + file),
+      ...['SVBits', 'SVGrammar', 'SVTrace', 'ReadSV'].map((file) => 'sv-frontend/' + file),
+      'physical/Encoded',
+      'physical/PinLogic',
+      'sequential-diagram/Diagram',
+      'sequential-diagram/Extract',
+      'sequential-diagram/ReadDiagram',
+      ...(compact
+        ? ['sequential-diagram/DiagramProof']
+        : ['scaled/ConeIndex', 'sequential-diagram/WideProof']),
+      'sequential-diagram/DiagramAudit',
+    ];
+    const files = ['lean-toolchain', ...modules.map((file) => file + '.lean')];
+    assert.deepEqual(
+      receipt.hashes,
+      Object.fromEntries(
+        files.map((file) => [
+          basename(file),
+          hash(readFileSync(new URL('../../formal/lean/' + file, import.meta.url))),
+        ]),
+      ),
+    );
     assert.deepEqual(receipt.receipts[0].hashes, {
       'sequential.json': hash(encode(ir)),
       'diagram.json': hash(encode(compact ? sheet : project)),

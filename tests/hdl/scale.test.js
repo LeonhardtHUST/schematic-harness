@@ -123,6 +123,7 @@ test('the scaled report binds the saved sources, scopes and trusted Lean modules
     'missing input in support',
     'incomplete coverage',
     'wrong gate with colliding names',
+    'duplicate input after port permutation',
     'stale pin table',
     'incorrect input pin',
   ]);
@@ -174,6 +175,90 @@ test('a timed-out batch keeps a single audited subset and isolates failed output
   assert.deepEqual(accepted, [{ name: 'A' }, { name: 'D' }]);
   assert.equal(plan[1].reason, 'LIMIT');
   assert.equal(plan[2].reason, 'SUPPORT_LIMIT');
+});
+
+test('the timed Lean run binds its partial proof and separate retry to the three-output input', () => {
+  const { initialMs, attempts, certificate, retry } = JSON.parse(text('timeout.json'));
+  const hash = (s) => createHash('sha256').update(s).digest('hex');
+  assert.equal(initialMs, 100);
+  assert.deepEqual(attempts, [
+    { code: null, signal: 'SIGKILL' },
+    { code: 0, signal: null },
+    { code: 0, signal: null },
+  ]);
+  const files = candidate(text('mixed.v'));
+  const [first, middle, third] = planCones(files);
+  const { modules, goals } = JSON.parse(text('report.json'));
+  const skipped = { ...third, reason: 'LIMIT' };
+  assert.deepEqual(certificate.hashes, {
+    ...modules,
+    ...Object.fromEntries(Object.entries(files).map(([key, value]) => [key, hash(value)])),
+    'cones.json': hash(JSON.stringify([first, middle])),
+    'skipped.json': hash(JSON.stringify([skipped])),
+  });
+  assert.equal(certificate.source, files['actual.v']);
+  assert.equal(certificate.reference, null);
+  assert.deepEqual(certificate.candidate, JSON.parse(files['candidate.json']));
+  assert.equal(certificate.complete, false);
+  assert.deepEqual(certificate.goals, goals.slice(0, -1));
+  assert.deepEqual(certificate.axioms, []);
+  assert.deepEqual(certificate.outputs, [
+    { ...first, status: 'PROVED' },
+    { ...middle, status: 'PROVED' },
+    { ...skipped, status: 'UNKNOWN' },
+  ]);
+  assert.deepEqual(retry, [{ ...third, status: 'PROVED' }]);
+});
+
+test('batch accounting checks completion time and the last millisecond of the retry budget', async (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  for (const invalid of [0, -1, 1.5, 120001, NaN, Infinity, '1', null]) {
+    await assert.rejects(checkBatches([], assert.fail, undefined, invalid), /Initial batch/);
+    await assert.rejects(
+      proveCones(candidate(scalar), { lean: 'must-not-run', initialMs: invalid }),
+      /Initial batch/,
+    );
+  }
+  const first = [{ name: 'Y' }];
+  const accepted = await checkBatches(
+    first,
+    async (_, deadline) => {
+      assert.equal(deadline, 120000);
+      now = deadline - 1;
+    },
+    undefined,
+    120000,
+  );
+  assert.deepEqual(accepted, first);
+  const late = [{ name: 'Y' }];
+  const none = await checkBatches(
+    late,
+    async (_, deadline) => {
+      assert.equal(deadline, 120000);
+      now = deadline;
+    },
+    undefined,
+    1,
+  );
+  assert.deepEqual(none, []);
+  assert.equal(late[0].reason, 'LIMIT');
+
+  const rows = Array.from({ length: 32 }, (_, i) => ({ name: 'Z' + i }));
+  const limits = [];
+  const retried = await checkBatches(rows, async (_, until) => {
+    if (until === undefined) throw Error('first attempt failed');
+    limits.push(until - now);
+    if (limits.length === 1) {
+      now = until - 1;
+      throw Error('retry failed');
+    }
+    now = until;
+  });
+  assert.deepEqual(limits, [30000, 30000, 30000, 30000, 1]);
+  assert.deepEqual(retried, []);
+  assert.equal(rows[0].reason, 'LIMIT');
+  assert.ok(rows.slice(1).every((p) => p.reason === 'RETRY_LIMIT'));
 });
 
 test('retry count and cancellation bound unsuccessful batches', async () => {

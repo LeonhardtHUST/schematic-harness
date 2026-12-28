@@ -48,7 +48,7 @@
     "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
     "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
     "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
-    "ConeIndex.lean": "2e44a81f456f4a0c9bd7e7879db477f8070e5d1de0d3e592a4359bd51d41cbd2",
+    "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
     "WideProof.lean": "915c81c7f07d74541b28c52cb5d8c2c451c7e0d970d9160e26a194c549726f57",
     "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087"
   }

@@ -4,15 +4,6 @@ namespace Scaled
 -- If the original equation order already matches a wire-then-port
 -- schedule, verify it once. The general permutation checker handles
 -- reordered statements.
-private theorem mkSubset [DecidableEq α] (xs ys : List α)
-    (h : ∀ i, i ∈ xs → i ∈ ys) : subset xs ys = true := by
-  induction xs with
-  | nil => rfl
-  | cons i xs ih =>
-    change (has i ys && subset xs ys) = true
-    rw [listed _ _ (h i (.head _)), ih (fun j m => h j (.tail _ m))]
-    rfl
-
 private theorem holds {i : String} (ns : Names) (p : Program)
     (h : i ∈ ns ∨ i ∈ p.map Prod.fst) : i ∈ after ns p := by
   induction p generalizing ns with
@@ -78,6 +69,62 @@ private theorem unique (ns : Names) (p : Program) (h : good ns p = true) :
     rw [distinct,fresh _ _ rest d (.head _),ih _ rest]
     rfl
 
+-- For a direct schedule, good already checks every write against the
+-- preceding writes and all inputs. Only the inputs need a separate index.
+private theorem absent (b : Bool) (no : b = true → False) : b = false := by
+  cases b with
+  | false => rfl
+  | true => exact False.elim (no rfl)
+
+private theorem assoc (xs ys zs : Names) : xs ++ ys ++ zs = xs ++ (ys ++ zs) := by
+  induction xs with
+  | nil => rfl
+  | cons x _ ih => exact congrArg (List.cons x) ih
+
+private theorem parts (xs ys : Names) : distinct (xs ++ ys) = true ↔
+    distinct xs = true ∧ distinct ys = true ∧ ∀ i, i ∈ xs → i ∉ ys := by
+  induction xs with
+  | nil => exact ⟨fun h => ⟨rfl,h,fun _ e => nomatch e⟩, fun h => h.2.1⟩
+  | cons x xs ih =>
+    change distinct (x :: (xs ++ ys)) = true ↔ _
+    constructor
+    · intro h
+      obtain ⟨a,b,c⟩ := ih.mp (both h).2
+      have no (m : x ∈ xs ++ ys) : False := by
+        have z := (both h).1
+        rw [listed _ _ m] at z; contradiction
+      have z : has x xs = false := absent _ fun e => no (addLeft ys (found _ _ e))
+      refine ⟨by rw [distinct,z,a]; rfl,b,?_⟩
+      intro i m
+      cases m with
+      | head => exact fun e => no (addRight xs e)
+      | tail _ e => exact c i e
+    · rintro ⟨a,b,c⟩
+      have rest := ih.mpr ⟨(both a).2,b,fun i e => c i (.tail _ e)⟩
+      have missing : has x (xs ++ ys) = false := by
+        apply absent
+        intro z
+        cases mem xs ys (found _ _ z) with
+        | inl e =>
+          have t := (both a).1
+          rw [listed _ _ e] at t; contradiction
+        | inr e => exact c x (.head _) e
+      rw [distinct,missing,rest]; rfl
+
+private theorem declarations (ins ws outs : Names) (p : Program)
+    (inputsOK : distinct ins = true) (order : good ins p = true)
+    (drives : p.map Prod.fst = ws ++ outs) :
+    distinct (ins ++ outs ++ ws) = true := by
+  have writes := unique _ _ order
+  rw [drives] at writes
+  obtain ⟨w,o,disjoint⟩ := (parts ws outs).mp writes
+  rw [assoc]
+  refine (parts _ _).mpr ⟨inputsOK,(parts _ _).mpr ⟨o,w,fun i e m => disjoint i m e⟩,?_⟩
+  intro i hi m
+  have h := fresh ins p order i hi
+  rw [drives,listed _ _ (found _ _ (each (rotate outs ws) i m))] at h
+  contradiction
+
 set_option synthInstance.maxSize 10000
 def direct (m : Module) (p : Program) :=
   decide (p = equations m) &&
@@ -85,7 +132,7 @@ def direct (m : Module) (p : Program) :=
 
 def ready (m : Module) (p : Program) :=
   if direct m p then
-    (index code (inputs m ++ outputs m ++ m.2.2.1)).2 &&
+    (index code (inputs m)).2 &&
     ordered (index code (inputs m)).1 p
   else scheduled m p
 
@@ -107,7 +154,7 @@ theorem readyEq (m : Module) (p : Program) (h : ready m p = true) :
       rw [eq,equalSet,mkSubset _ _ (fun _ z => z)]
       rfl
     have uniq : distinct ((equations m).map Prod.fst) = true := eq ▸ unique _ _ (both h).2
-    rw [certified, (both h).1, uniq, (both h).2,
+    rw [certified, declarations _ _ _ _ (both h).1 (both h).2 ids, uniq, (both h).2,
       ids, equalSet, rotate, rotate,sameP,obs]
     rfl
   · rw [if_neg same] at h; exact h

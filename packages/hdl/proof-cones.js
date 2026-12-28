@@ -54,6 +54,12 @@ const pinGoals = ['ConeBoard.checkEq', 'ConePins.correct', 'ConePins.binding'];
 const retryReasons = new Set(['LIMIT', 'CHECK_FAILED', 'RETRY_LIMIT']);
 const inputLimit = 16;
 const workLimit = 1_000_000;
+const timeoutMs = 120_000;
+
+function checkInitialLimit(ms) {
+  if (ms !== undefined && (!Number.isSafeInteger(ms) || ms < 1 || ms > timeoutMs))
+    throw Error('Initial batch limit must be an integer from 1 to 120000 ms');
+}
 
 function index(graph, gates) {
   const refs = new Map();
@@ -128,7 +134,8 @@ function failed(error) {
 
 // An unsuccessful batch grants no credit. On each retry also prove every
 // earlier success, keeping one audited Lean theorem for the final subset.
-export async function checkBatches(plan, check, signal) {
+export async function checkBatches(plan, check, signal, initialMs) {
+  checkInitialLimit(initialMs);
   let accepted = [];
   let attempts = 0;
   let deadline;
@@ -144,14 +151,22 @@ export async function checkBatches(plan, check, signal) {
       const selected = [...accepted, ...batch];
       try {
         attempts++;
-        await check(selected, deadline && Math.min(deadline, performance.now() + 30000));
+        const until =
+          deadline !== undefined
+            ? Math.min(deadline, performance.now() + 30_000)
+            : initialMs === undefined
+              ? undefined
+              : performance.now() + initialMs;
+        await check(selected, until);
         signal?.throwIfAborted();
+        if (until !== undefined && performance.now() >= until)
+          throw Object.assign(Error('Batch time exhausted'), { timedOut: true });
         accepted = selected;
         return;
       } catch (error) {
         if (signal?.aborted || error.code === 'ENOENT') throw error;
         reason = failed(error);
-        deadline ??= performance.now() + 120000;
+        deadline ??= performance.now() + timeoutMs;
       }
     }
     if (batch.length === 1) {
@@ -183,8 +198,8 @@ async function stage(dir, files, lean, signal, physical) {
   ])
     if (process.env[k]) env[k] = process.env[k];
   async function exec(args, deadline) {
-    const timeout = deadline === undefined ? 120000 : Math.ceil(deadline - performance.now());
-    if (timeout <= 0) throw Object.assign(Error('Retry time exhausted'), { timedOut: true });
+    const timeout = deadline === undefined ? timeoutMs : Math.ceil(deadline - performance.now());
+    if (timeout <= 0) throw Object.assign(Error('Batch time exhausted'), { timedOut: true });
     const { stdout, stderr } = await run(lean, args, {
       cwd: dir,
       env,
@@ -281,9 +296,10 @@ function resultFor(record) {
 
 export async function proveCones(
   files,
-  { lean = 'lean', signal, outputs, physical } = {},
+  { lean = 'lean', signal, outputs, physical, initialMs } = {},
   afterAudit,
 ) {
+  checkInitialLimit(initialMs);
   const input = parseUniqueJson(files['candidate.json'], 1_000_000);
   if (
     !isDeepStrictEqual(
@@ -308,6 +324,7 @@ export async function proveCones(
         if (selected.length === count) await compile('ConeFull', [completeGoal], deadline);
       },
       signal,
+      initialMs,
     );
     if (afterAudit && chosen.length) await afterAudit(dir, compile, targets);
     return resultFor(certificate(files, input, plan, hashes, physical));

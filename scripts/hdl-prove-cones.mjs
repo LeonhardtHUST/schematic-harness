@@ -12,6 +12,7 @@ const { values, positionals } = parseArgs({
     physical: { type: 'string' },
     reference: { type: 'string' },
     output: { type: 'string', multiple: true },
+    'initial-ms': { type: 'string' },
   },
 });
 const [input, out] = positionals;
@@ -23,6 +24,7 @@ function text(path) {
 }
 const read = (path) => parseUniqueJson(text(path), 1_000_000);
 const options = { lean: process.env.SCHEMATIC_LEAN || 'lean', outputs: values.output };
+if (values['initial-ms'] !== undefined) options.initialMs = Number(values['initial-ms']);
 try {
   let result;
   if (
@@ -46,7 +48,7 @@ try {
       writeFileSync(out, JSON.stringify(result.certificate) + '\n', { flag: 'wx' });
   } else
     throw Error(
-      'Usage: hdl-prove-cones.mjs FILE.v NEW.json [--diagram LOGIC.json] [--physical PINS.json] [--reference REF.v] [--output NAME] | --check FILE.json [--output NAME]',
+      'Usage: hdl-prove-cones.mjs FILE.v NEW.json [--diagram LOGIC.json] [--physical PINS.json] [--reference REF.v] [--output NAME] [--initial-ms N] | --check FILE.json [--output NAME] [--initial-ms N]',
     );
   const { status, reason, certificate } = result;
   console.log(

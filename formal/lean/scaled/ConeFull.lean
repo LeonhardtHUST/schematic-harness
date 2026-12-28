@@ -5,7 +5,7 @@ namespace ConeCircuit
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
-theorem complete : Verified frozen := full _ _ correct (by kernelBool)
+theorem complete : Verified frozen := full _ _ correct (by kernelEq)
 def expectedFull := Verified frozen
 run_cmd do
   let .thmInfo th ← getConstInfo ``ConeCircuit.complete | throwError "expected theorem"

@@ -45,6 +45,16 @@ async function controls(cwd, compile, targets) {
   save('cones.json', JSON.stringify(planCones(bad)));
   await compile('ConeInputs');
   await refuses('ConeCircuit', /kernel.*declaration type mismatch/);
+  // A port permutation must use the set comparison. Duplicate an input
+  // directly in the file to check that Lean still enforces uniqueness.
+  const original = JSON.parse(candidate(tiny)['candidate.json']);
+  const ports = original.diagram.ports;
+  [ports[0], ports[1]] = [ports[1], ports[0]];
+  save('candidate.json', JSON.stringify(original));
+  await compile('ConeInputs');
+  ports.unshift(ports[0]);
+  save('candidate.json', JSON.stringify(original));
+  await refuses('ConeInputs', /application type mismatch[\s\S]*readyEq/);
 }
 
 const wide = await proveCones(candidate(read('cascade.v')), options);
@@ -162,6 +172,7 @@ console.log(
         'missing input in support',
         'incomplete coverage',
         'wrong gate with colliding names',
+        'duplicate input after port permutation',
         'stale pin table',
         'incorrect input pin',
       ],

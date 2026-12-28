@@ -5,6 +5,6 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
 def cones : Cones := readCones
-theorem evidence : matchesOn frozen cones = true := by kernelBool
+theorem evidence : matchesOn frozen cones = true := by kernelEq
 theorem correct : VerifiedOn frozen cones := Scaled.verified _ _ ConeInputs.base evidence
 end ConeCircuit

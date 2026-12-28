@@ -102,7 +102,21 @@ theorem localCorrect (p q : Program) (c : String × Names)
       (ok.trans (readsEq _ _ _ eq _ (both (both rest).2).1).symm)
 
 def interfaceEq (a b : Module) :=
-  fastSet code (inputs a) (inputs b) && fastSet code (outputs a) (outputs b)
+  if a.2.1 = b.2.1 then true else
+    fastSet code (inputs a) (inputs b) && fastSet code (outputs a) (outputs b)
+
+private theorem reflSet (xs : Names) : equalSet xs xs = true := by
+  rw [equalSet,mkSubset xs xs (fun _ m => m)]; rfl
+
+private theorem portsEq (a b : Module) : interfaceEq a b =
+    (equalSet (inputs a) (inputs b) && equalSet (outputs a) (outputs b)) := by
+  unfold interfaceEq
+  by_cases h : a.2.1 = b.2.1
+  · rw [if_pos h]
+    have i : inputs a = inputs b := by unfold inputs; rw [h]
+    have o : outputs a = outputs b := by unfold outputs; rw [h]
+    rw [i,o,reflSet,reflSet]; rfl
+  · rw [if_neg h,sets,sets]
 
 def checkPair (cs : Cones) (a : Module) (p q : Program) :=
   included code (selected cs) (outputs a) && all (compareOne p q) cs
@@ -129,7 +143,7 @@ theorem observations (cs : Cones) (a b : Module) (p q : Program)
     (ports : interfaceEq a b = true) (h : checkPair cs a p q = true) :
     SameOn cs a b := by
   rw [scheduling] at ha hb
-  rw [interfaceEq,sets,sets] at ports
+  rw [portsEq] at ports
   rw [checkPair,inclusion] at h
   refine ⟨(both ports).1,(both ports).2,(both h).1,fun s => ⟨_,total _ _ ha s⟩,
     fun s => ⟨_,total _ _ hb s⟩,?_⟩

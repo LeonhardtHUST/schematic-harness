@@ -35,20 +35,34 @@ node scripts/hdl-prove-cones.mjs --check "$d/mixed.proof.json" --output THIRD
 
 `cones.json` 的摘要绑定已证输出及其输入集合，`skipped.json` 的摘要单独绑定运行中未通过的输出及原因。默认重放重新证明全部正面结论，保留原有未完成记录。如果一个输出单独可证，但与先前的结果合在一起超过预算，本轮仍记为 `UNKNOWN`。可指定 `--output` 单独重试其中一项。本机超时由运行环境决定，重放不要求再次触发同一超时。
 
+### 首批超时与单项重试
+
+生成和重放均可用 `--initial-ms N` 将第一次输出证明的整批时间限制在 1 至 120000 毫秒内。计时从写入输出清单开始，包含本批定理和审计。未指定时沿用每个 Lean 子进程 120 秒的限制。公共输入检查和后续拆批各自计时。到达截止时间才返回的结果不计为成功。
+
+在 Linux 上用未改动的 [mixed.v](mixed.v) 运行[超时测试](../../../../formal/lean/scaled/timeout.mjs)。脚本通过 Node 的 `child_process` 诊断通道观察实际进程退出情况。[回执](timeout.json)显示，首批设为 100 毫秒，第一次编译 `ConeCircuit` 时收到 `SIGKILL`，两次拆批正常退出。最终定理覆盖 FIRST 和 MIDDLE。THIRD 与前两项合在一起正好是超时的原批次，保留 `UNKNOWN / LIMIT`。默认重放核对这两项已证结果和原记录。单独重试 THIRD 也通过，所得定理只覆盖 THIRD。
+
+```sh
+vp exec node formal/lean/scaled/timeout.mjs
+d=docs/evidence/hdl/scaled
+# 本机的首批超时返回 2，仍会保存部分证明。
+vp exec node scripts/hdl-prove-cones.mjs "$d/mixed.v" ./timeout.proof.json --initial-ms 100
+vp exec node scripts/hdl-prove-cones.mjs --check ./timeout.proof.json --output THIRD
+```
+
 ## Lean 检查和性能
 
 - [ConeIndex.lean](../../../../formal/lean/scaled/ConeIndex.lean)把声明、网名和方程按八位标记分桶。桶内仍比较完整对象，包括方程右侧。`Scaled.scheduling` 证明索引检查与原先的 `HDL.certified` 对所有模块及调度给出相同布尔值。
-- [ConeSchedule.lean](../../../../formal/lean/scaled/ConeSchedule.lean)先检查调度是否逐条等于原方程，驱动顺序是否为内部节点后接输出。若满足这两个条件，直接检查声明和每步读写，省去重复的集合比较。`Scaled.readyEq` 证明通过后仍满足完整调度检查。其他情况使用原有算法。
-- [ConeInputs.lean](../../../../formal/lean/scaled/ConeInputs.lean)分开核对词法、语法、各图的调度和接口。若图稿的门图和顺序与回读结果完全相同，复用已证明的调度结论。`kernelBool` 提交 `Eq.refl true`，内核必须把实际检查式归约为真才接受。全程不使用 `native_decide`。
+- [ConeSchedule.lean](../../../../formal/lean/scaled/ConeSchedule.lean)先检查调度是否逐条等于原方程，驱动顺序是否为内部节点后接输出。若满足这两个条件，只对输入单独查重。每步写入时都须证明新名字未出现在输入和此前写入中，据此推出整个声明表无重复。`Scaled.readyEq` 证明通过后仍满足完整调度检查。其他情况使用原有算法。
+- [ConeInputs.lean](../../../../formal/lean/scaled/ConeInputs.lean)分开核对词法、语法、各图的调度和接口。主文件的词法和语法先用 `kernelEq` 交给内核逐项归约，再由等式导出原检查结论，省去对长列表的第二次比较。仅当图稿的门图和调度都与回读结果相同时才复用调度证明。端口表完全相同可直接推出接口相同，顺序不同时仍核对两个方向的集合。全程不使用 `native_decide`。
 - [ConeTheory.lean](../../../../formal/lean/scaled/ConeTheory.lean)按调度顺序把展开后的表达式存入分桶索引，桶内比较完整名字。`Scaled.expandEq` 证明对任意输入赋值和任意网名，查表结果与顺序执行相同。结构相同的表达式无需枚举。结构不同时，Lean 会检查给出的输入集合是否包含两边表达式读到的全部变量，随后验证所有局部取值。若指定参考文件，还要分别检查参考原文与其回读图、参考原文与导出原文。
 - [ConeAudit.lean](../../../../formal/lean/scaled/ConeAudit.lean)重读实际文件和输出选择并核对定理类型。[ConeFull.lean](../../../../formal/lean/scaled/ConeFull.lean)只在所选输出覆盖全部观察端口时生成 `ConeCircuit.complete`，结论与标量前端的 `HDL.Verified` 相同。仅有逻辑图时完整证明审计 16 项，部分证明审计 15 项。提供端子表时再审计 3 项，各项均无公理依赖。
 - [服务端](../../../../packages/hdl/proof-cones.js)沿用标量证明的原文、词元与候选大小限制。单个 Lean 进程限 120 秒、1536 MiB。每次规划最多访问 100 万个输入或节点引用，各输出输入列表的 JSON 文本合计最多 100 万字符，超出后相应输出标记 `PLAN_LIMIT`。缺少同名端口会标记 `PORT_MISMATCH`，整图的接口核对也会失败。
 
-[回执](report.json)由 [重放脚本](../../../../formal/lean/scaled/replay.mjs)在临时空目录重建。额外测试向原文末尾加空格、从 Y0 的输入集合中删除一项、只证明 Y0 后请求完整证明，三项均被拒绝。另选取落入同一桶的两个输入名 `Aa` 和 `BB`，只把图中的异或门换成与门。声明和调度检查通过，等价证明被内核拒绝。端子表的两项负例分别更改已证的端子表、把 FIRST 与门的 A 引脚改接 B。前者重读时失败，后者重新提取门图时失败。
+[回执](report.json)由 [重放脚本](../../../../formal/lean/scaled/replay.mjs)在临时空目录重建。额外测试向原文末尾加空格、从 Y0 的输入集合中删除一项、只证明 Y0 后请求完整证明，三项均被拒绝。另选取落入同一桶的两个输入名 `Aa` 和 `BB`，只把图中的异或门换成与门。声明和调度检查通过，等价证明被内核拒绝。交换两个输入端口的位置仍通过，直接在文件中重复一个输入则被拒绝。端子表的两项负例分别更改已证的端子表、把 FIRST 与门的 A 引脚改接 B。前者重读时失败，后者重新提取门图时失败。
 
 ### 本地运行记录
 
-[本轮复测](performance.md)固定 128 个输入、254 个门、三个输出和同一份源码，比较分桶存储和调度优化前后的耗时、内存和证明范围。
+[本轮复测](performance.md)分别检查 128 输入、254 门的完整证明，三个输出中的错线隔离，以及从部分证明重放单个输出。三组均对照耗时、内存和证明范围。
 
 下表为此前逐输出证明与标量入口的对照，保留当时的数值供查阅。测试机为 Linux x86_64，Node 26.15.1，Lean 4.8.0。每次从空目录编译，用 GNU time 记录命令耗时和进程峰值常驻内存。
 

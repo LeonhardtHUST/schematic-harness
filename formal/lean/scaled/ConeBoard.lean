@@ -94,7 +94,7 @@ theorem checkEq (rows : Rows) (g : HDL.Module) : fastChecked rows g = Pins.check
   | none => rfl
   | some m => exact show fastGraph m g = matchesGraph m g by rw [fastGraph,sets,matchesGraph]
 
-theorem textual : spells (table board.2) board.1.data = true := by kernelBool
+theorem textual : spells (table board.2) board.1.data = true := by kernelEq
 theorem wiring : Pins.checked board.2 frozen.2.1.1 = true :=
-  (checkEq _ _).symm.trans (by kernelBool)
+  (checkEq _ _).symm.trans (by kernelEq)
 end ConeBoard
