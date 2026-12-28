@@ -62,7 +62,7 @@ vp exec node scripts/hdl-prove-cones.mjs --check ./timeout.proof.json --output T
 
 ### 本地运行记录
 
-[带端子表的复测](performance-pins.md)比较 47 门和 64 门两张图。[此前三组复测](performance.md)分别检查 128 输入、254 门的完整证明，三个输出中的错线隔离，以及从部分证明重放单个输出。
+[72 门和 96 门复测](performance-bytes.md)记录长文件的递归错误、分步端子检查和完整证明。[上一轮](performance-pins.md)比较 47 门和 64 门两张图。[此前三组复测](performance.md)分别检查 128 输入、254 门的完整证明，三个输出中的错线隔离，以及从部分证明重放单个输出。
 
 下表为此前逐输出证明与标量入口的对照，保留当时的数值供查阅。测试机为 Linux x86_64，Node 26.15.1，Lean 4.8.0。每次从空目录编译，用 GNU time 记录命令耗时和进程峰值常驻内存。
 
@@ -87,6 +87,8 @@ vp exec node formal/lean/scaled/pins.mjs
 ```
 
 旧版带端子表的回执只在重放时使用[归档检查器](../../../../formal/lean/scaled/legacy/ConeBoard.lean)。启动 Lean 前先核对整套模块名及源码摘要。删除新版回执中的索引模块、混入旧版检查器或更改证明目标均会被拒绝。两版都审计相同的三个端子表目标。新生成的回执始终使用索引模块。
+
+当导出文件或参考文件超过 6 KiB 时，检查器分块表示原始字节，分步核对元件、接线和方程。[72 门回执](pinch72.proof.json)和 [96 门回执](pinch96.proof.json)均证明了全部输出。见[运行记录和负例](performance-bytes.md)。
 
 [工作台回归脚本](../../../../formal/lean/scaled/workbench.mjs)将 neighbors 导入裸门图，再按真实导出接口生成结构级 Verilog。24 位输入超出了工作台直接枚举的范围，图稿回读和参考比较均显示 `UNKNOWN`。[实际回执](workbench.json)中，指定 swapped 后 Lean 证明了全部 25 个输出，改用 reverse 后只证明 24 个。两例均核对 47 个门的端子表。修改端子或在证书中交换两个输出的名字，工作台都拒绝下载。这项测试直接调用工作台的操作层和证明服务，不经过浏览器。
 

@@ -186,14 +186,16 @@ export async function checkBatches(plan, check, signal, initialMs) {
 
 // The first wired receipts predate ConeLookup. Only a replay can select
 // their frozen checker. File paths always come from this local list.
-async function modules(wired, legacy = false) {
+async function modules(wired, legacy, chunked) {
   const sources = {};
+  const board = legacy ? 'scaled/legacy' : chunked ? 'scaled/wide' : 'scaled';
   for (const [folder, list] of [
     ['frontend', frontend],
     ['scaled', scaled],
+    ['scaled', chunked ? ['ConeBytes'] : []],
     ['physical', wired ? ['Encoded', 'PinLogic'] : []],
     ['scaled', wired && !legacy ? ['ConeLookup'] : []],
-    [legacy ? 'scaled/legacy' : 'scaled', wired ? ['ConeBoard'] : []],
+    [board, wired ? ['ConeBoard'] : []],
     ['scaled', wired ? ['ConePins'] : []],
   ])
     for (const name of list) {
@@ -202,6 +204,13 @@ async function modules(wired, legacy = false) {
         new URL('../../formal/lean/' + folder + '/' + file, import.meta.url),
       );
     }
+  // Install the bounded byte quotation only in this build. The certificate
+  // hashes the actual compiled reader, including the fixed import.
+  if (chunked)
+    sources['ReadArtifact.lean'] = Buffer.concat([
+      Buffer.from('import ConeBytes\n'),
+      sources['ReadArtifact.lean'],
+    ]);
   return sources;
 }
 
@@ -255,7 +264,10 @@ async function stage(dir, files, lean, signal, physical, sources) {
     );
     if (log !== expected(goals)) throw Error('Unexpected Lean output in ' + name);
   }
-  for (const name of [...frontend, 'ConeIndex', 'ConeSchedule', 'ConeTheory']) await compile(name);
+  for (const name of [...frontend, 'ConeIndex', 'ConeSchedule', 'ConeTheory']) {
+    if (name === 'ReadArtifact' && sources['ConeBytes.lean']) await compile('ConeBytes');
+    await compile(name);
+  }
   if (wired) {
     // Wait for both independent builds to exit before workspace cleanup,
     // including when one branch fails or the caller cancels the request.
@@ -333,7 +345,13 @@ async function verify(
   const plan = planCones(files, outputs);
   const wired = physical !== undefined;
   const legacy = wired && replayHashes && !Object.hasOwn(replayHashes, 'ConeLookup.lean');
-  const sources = await modules(wired, legacy);
+  // Use bounded literals before the flat cons chain approaches the kernel
+  // recursion limit. A replay must reproduce the recorded reader exactly.
+  const chunked = replayHashes
+    ? Object.hasOwn(replayHashes, 'ConeBytes.lean')
+    : [files['actual.v'], files['reference.v']].some((s) => Buffer.byteLength(s) > 6 * 1024);
+  if (legacy && chunked) throw Error('Cone module binding changed');
+  const sources = await modules(wired, legacy, chunked);
   if (replayHashes) {
     const local = Object.fromEntries(
       Object.entries(sources).map(([file, bytes]) => [file, sha(bytes)]),
