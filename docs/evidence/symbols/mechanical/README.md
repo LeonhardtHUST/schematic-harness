@@ -25,4 +25,6 @@ SCHEMATIC_PYTHON="$d/env/bin/python" vp exec node scripts/check-mechanical-symbo
 vp exec node --test tests/render/mechanical-symbols.test.js
 ```
 
+[六门混合图](../README.md#混合门形和分叉)另在 `mixed/` 目录核对 [SVG](mixed/diagram.svg)、[PDF](mixed/diagram.pdf) 和[回执](mixed/report.json)。PDF 中 T 形分叉的接点只填充，不描边。回读时单独核对填充操作及圆心、直径、颜色。
+
 [生成脚本](../../../../scripts/check-mechanical-symbols.mjs)只编译内置样例。各角度目录保留生成的源文件、画布数据和编译结果。回执包含源文件和产物的 SHA-256。PDF 含构建元数据，复验时以实际回读结果为准。仓库测试核对生成源和归档产物的摘要，不调用编译器。

@@ -257,6 +257,58 @@ function displayValue(c) {
   const prefix = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'][power + 4];
   return digits.slice(0, point) + (tail ? '.' + tail : '') + ' ' + prefix + unit;
 }
+// Two auto-routed wires may overlap from the same pin up to their first
+// bend, then turn in opposite directions. Mark the visible T, never an X
+// inferred from pixel contact. Leave a conflicting third route unmarked.
+function sharedBends(wires, routes, dot, points) {
+  const first = new Map(),
+    candidates = new Map();
+  function visit(pin, elbow, next) {
+    if (!next || dot.get(pin) !== 2) return;
+    const prior = first.get(pin);
+    if (!prior) {
+      first.set(pin, { elbow, next });
+      return;
+    }
+    const { x, y } = elbow;
+    if (prior.elbow.x !== x || prior.elbow.y !== y) return;
+    const [u, v] = points.get(pin);
+    if (
+      (u === x && (next.x - x) * (prior.next.x - x) < 0) ||
+      (v === y && (next.y - y) * (prior.next.y - y) < 0)
+    )
+      candidates.set(pin, elbow);
+  }
+  for (const [i, route] of routes.entries()) {
+    visit(wires[i].a, route[1], route[2]);
+    visit(wires[i].b, route.at(-2), route.at(-3));
+  }
+  if (!candidates.size) return candidates;
+  const rows = new Map(),
+    columns = new Map();
+  for (const [pin, { x, y }] of candidates) {
+    if (!rows.has(y)) rows.set(y, []);
+    if (!columns.has(x)) columns.set(x, []);
+    rows.get(y).push([pin, x]);
+    columns.get(x).push([pin, y]);
+  }
+  for (const [i, route] of routes.entries()) {
+    const { a, b } = wires[i];
+    for (let j = 1; j < route.length; j++) {
+      const { x, y } = route[j],
+        prev = route[j - 1];
+      const horizontal = y === prev.y;
+      const line = horizontal ? rows.get(y) : columns.get(x);
+      if (!line) continue;
+      const start = horizontal ? prev.x : prev.y,
+        end = horizontal ? x : y;
+      for (const [pin, pos] of line)
+        if (pin !== a && pin !== b && (pos - start) * (pos - end) <= 0) candidates.delete(pin);
+    }
+  }
+  return candidates;
+}
+
 export function scene(p, ui, styles = new Map()) {
   const symbols = [],
     traces = [],
@@ -596,10 +648,12 @@ export function scene(p, ui, styles = new Map()) {
       );
     })
     .join('');
+  const branches = sharedBends(p.layout.wires, routes, dot, points);
   const dots = [...dot]
     .filter(([, count]) => count > 1)
     .map(([key]) => {
-      const [x, y] = points.get(key);
+      const [u, v] = points.get(key);
+      const { x, y } = branches.get(key) ?? { x: u, y: v };
       if (!ui) annotations.push(circle(x, y, 3, 'none', '#072e34'));
       return '<circle pointer-events="none" cx="' + x + '" cy="' + y + '" r="3" fill="#072e34"/>';
     })

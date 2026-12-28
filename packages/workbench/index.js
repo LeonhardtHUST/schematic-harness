@@ -3,6 +3,7 @@ import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
 import { parseUniqueJson } from '../core/json-text.js';
+import { gateStyles, reviewGates } from './symbols.js';
 import { bindDesign } from './design.js';
 import { bindVerilog } from './verilog.js';
 import { checkBinding } from './verification.js';
@@ -16,10 +17,23 @@ let project,
   record = {},
   dirty = false,
   epoch = 0,
+  styleEpoch = 0,
   stream,
   reader,
   hostOrigin,
   pendingSave;
+const symbols = gateStyles($('gateStyles'), $('preset'), (styles) => editor?.setStyles(styles));
+$('preset').onchange = () => {
+  styleEpoch++;
+  if (project) symbols.refresh(project.ir);
+};
+$('backend').onchange = () => {
+  styleEpoch++;
+};
+$('gateStyles').onchange = () => {
+  styleEpoch++;
+  symbols.apply();
+};
 const panels = ['library', 'inspector'];
 const compact = matchMedia('(max-width: 1010px)');
 const narrow = matchMedia('(max-width: 1270px)');
@@ -188,7 +202,8 @@ function line(value) {
   p.textContent = value;
   return p;
 }
-function current(version) {
+function current(version, style = styleEpoch) {
+  if (style !== styleEpoch) throw Error('输出设置已更改，请重新生成');
   if (epoch !== version) throw Error('图稿已更改，请重新操作');
 }
 function discard() {
@@ -204,6 +219,12 @@ function state() {
 }
 async function confirmReview(crossingId, resolution) {
   const version = epoch;
+  const abstractGates = [...$('crossings').querySelectorAll('input[data-gate]:checked')].map(
+    (input) => input.dataset.gate,
+  );
+  const keepFamilies = [...$('crossings').querySelectorAll('input[data-family]:checked')].map(
+    (input) => input.dataset.family,
+  );
   const note = prompt(
     crossingId
       ? '请填写人工复核依据'
@@ -219,6 +240,8 @@ async function confirmReview(crossingId, resolution) {
   current(version);
   if (!state) throw Error('请先解决图稿错误 / Resolve diagram errors first');
   const review = { expectedRevision: state.revision, expectedHash: state.hash, note };
+  if (!crossingId && abstractGates.length) review.abstractGates = abstractGates;
+  if (!crossingId && keepFamilies.length) review.keepFamilies = keepFamilies;
   const ir = { ...draft, revision_state: state };
   const result = crossingId
     ? await op(
@@ -242,6 +265,10 @@ function update(next, changed, options) {
   design.invalidate();
   $('designOpen').disabled = false;
   epoch++;
+  symbols.refresh(
+    next.ir,
+    !options?.resetStyles && project?.ir.document_id === next.ir.document_id,
+  );
   project = next;
   dirty = changed;
   state();
@@ -267,10 +294,11 @@ function update(next, changed, options) {
     const label = ['provisional', 'draft'].includes(project.ir.read_status)
       ? '确认读图 / Confirm reading'
       : '重新复核 / Review again';
+    reviewGates($('crossings'), project.ir);
     $('crossings').append(button(label, () => confirmReview()));
   }
 }
-function mount(next, changed = false, restored) {
+function mount(next, changed = false, restored, resetStyles = false) {
   const prepared = prepare(next);
   editor = mountEditor($('canvas'), {
     project: prepared,
@@ -279,11 +307,11 @@ function mount(next, changed = false, restored) {
         keepInterface: embedded && JSON.stringify(p.ir) === JSON.stringify(project.ir),
       }),
   });
-  update(prepared, changed, { restored });
+  update(prepared, changed, { restored, resetStyles });
   output('已载入图稿，共 ' + prepared.ir.components.length + ' 个器件');
 }
 function load(data, changed = false, restored) {
-  mount(data.project, changed, restored);
+  mount(data.project, changed, restored, true);
   record = data;
   $('title').value = data.title;
   state();
@@ -323,13 +351,16 @@ async function list() {
   return items;
 }
 async function preview() {
-  const version = epoch;
-  const preset = $('preset').value;
-  const rendered = await op('render', { backend: 'svg', preset, layout: project.layout });
-  if (preset !== $('preset').value) throw Error('预设已更改，请重新导出');
-  current(version);
+  const version = epoch,
+    style = styleEpoch;
+  const rendered = await op('render', {
+    ...symbols.options(),
+    backend: 'svg',
+    layout: project.layout,
+  });
+  current(version, style);
   const svg = await prepareFonts(rendered.svg);
-  current(version);
+  current(version, style);
   return svg;
 }
 async function save(copy = false) {
@@ -467,16 +498,17 @@ for (const b of document.querySelectorAll('[data-action]'))
     output(data.csv ?? data.netlist ?? data, false, true);
   });
 function renderOptions() {
-  return { layout: project.layout, backend: $('backend').value, preset: $('preset').value };
+  return { layout: project.layout, backend: $('backend').value, ...symbols.options() };
 }
 on('generate', async () => {
   const version = epoch,
+    style = styleEpoch,
     data = await op('render', renderOptions());
-  current(version);
+  current(version, style);
   output(data.source ?? data.report, false, true);
   if (data.svg) {
     const svg = await prepareFonts(data.svg);
-    current(version);
+    current(version, style);
     const img = new Image();
     img.alt = '原理图预览';
     img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -487,12 +519,13 @@ on('generate', async () => {
 });
 async function execute(mode) {
   const options = mode === 'render' ? renderOptions() : {};
-  const version = epoch;
+  const version = epoch,
+    style = mode === 'render' ? styleEpoch : undefined;
   const { grant, ...facts } = await op('confirm_execution', { ...options, mode });
-  current(version);
+  current(version, style);
   if (!confirm('仅执行本次任务？\n' + JSON.stringify(facts, null, 2))) return;
   const data = await op(mode + '_execute', { ...options, grant });
-  current(version);
+  current(version, style);
   output(data);
 }
 on('run', () => execute('render'));

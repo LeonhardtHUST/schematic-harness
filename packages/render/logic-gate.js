@@ -1,5 +1,5 @@
 import { has, requireRecord } from '../core/data.js';
-import { standaloneGate, LOGIC_STYLES } from '../core/logic-styles.js';
+import { standaloneGate, LOGIC_STYLES, unobservedSupplies } from '../core/logic-styles.js';
 import { resolvePower } from '../core/policies.js';
 import { text } from './escape.js';
 
@@ -48,11 +48,8 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
   // The render entry point forbids all source exports in that state.
   const missing = component.pins_unobserved;
   if (
-    missing !== undefined &&
-    (!Array.isArray(missing) ||
-      (missing.length &&
-        (!['draft', 'provisional'].includes(ir.read_status) ||
-          !missing.every((pin) => pin === 'VCC' || pin === 'GND'))))
+    !unobservedSupplies(missing) ||
+    (missing?.length && !['draft', 'provisional'].includes(ir.read_status))
   )
     reject();
   const pins = component.type === 'logic_basic.not' ? ['A', 'Y'] : ['A', 'B', 'Y'];

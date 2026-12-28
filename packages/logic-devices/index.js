@@ -1,3 +1,4 @@
+import { canonicalLogicType, signalGatePins } from '../core/logic-styles.js';
 import { hasOpenQuestions } from '../core/crossing-targets.js';
 import { requireRecord } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
@@ -75,23 +76,10 @@ function validateSource(ir, contract) {
 export function conceptualGate(chip) {
   const { id, type, terminals } = chip;
   const op = type.split('.')[1];
-  if (
-    !/^logic_basic\.(and|nand|or|nor|xor|not)$/.test(type) ||
-    [
-      'value',
-      'model',
-      'spice_value',
-      'device_kind',
-      'package_id',
-      'package_units',
-      'power_terminals',
-      'power_unit_connections',
-      'required_supply_pins',
-    ].some((key) => Object.hasOwn(chip, key))
-  )
+  const names = signalGatePins(chip);
+  if (!names || canonicalLogicType(type) !== type)
     throw new Error(`${id}: unsupported conceptual gate`);
-  const inputs = op === 'not' ? ['A'] : ['A', 'B'];
-  const names = [...inputs, 'Y'];
+  const inputs = names.slice(0, -1);
   if (
     Object.keys(terminals).length !== names.length ||
     names.some((key) => !terminals[key]?.trim())

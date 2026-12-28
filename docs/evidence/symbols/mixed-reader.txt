@@ -1,0 +1,670 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "drawing",
+  "read_status": "provisional",
+  "source": {
+    "kind": "screenshot",
+    "file": "drawing.png",
+    "image_width": 1656,
+    "image_height": 1142
+  },
+  "interpretation": {
+    "detected_families": [
+      "IEEE",
+      "IEC",
+      "GB/T"
+    ],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "One diagram. Pixel coordinates start at the upper left. Bounding boxes use left, top, right, bottom and include output bubbles.",
+      "The footer reads “Draft: symbols pending verification”. No package pin numbers or supply connections are shown.",
+      "Small teal disks mark gate lead endpoints. A dark filled dot marks the T on N3. The rectangular marks on G2, G3 and G5 do not distinguish IEC from GB/T.",
+      "A and N3 identify the two continuous paths at X1. The electrical relationship between those paths remains open."
+    ]
+  },
+  "components": [
+    {
+      "id": "G1",
+      "type": "logic_basic.nand",
+      "terminals": {
+        "A": "A",
+        "B": "B",
+        "Y": "N1"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S1",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEEE"
+        ],
+        "confidence": 0.98
+      }
+    },
+    {
+      "id": "G2",
+      "type": "logic_basic.nor",
+      "terminals": {
+        "A": "B",
+        "B": "C",
+        "Y": "N2"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S2",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEC",
+          "GB/T"
+        ],
+        "reference": "S01580",
+        "confidence": 0.99
+      }
+    },
+    {
+      "id": "G3",
+      "type": "logic_basic.xor",
+      "terminals": {
+        "A": "N1",
+        "B": "N2",
+        "Y": "N3"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S3",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEC",
+          "GB/T"
+        ],
+        "reference": "S01574",
+        "confidence": 0.99
+      }
+    },
+    {
+      "id": "G4",
+      "type": "logic_basic.not",
+      "terminals": {
+        "A": "C",
+        "Y": "N4"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S4",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEEE"
+        ],
+        "confidence": 0.98
+      }
+    },
+    {
+      "id": "G5",
+      "type": "logic_basic.and",
+      "terminals": {
+        "A": "N3",
+        "B": "N4",
+        "Y": "Y"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S5",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEC",
+          "GB/T"
+        ],
+        "reference": "S01567",
+        "confidence": 0.99
+      }
+    },
+    {
+      "id": "G6",
+      "type": "logic_basic.or",
+      "terminals": {
+        "A": "N3",
+        "B": "A",
+        "Y": "Z"
+      },
+      "pins_unobserved": [
+        "power",
+        "return"
+      ],
+      "symbol_observation": "S6",
+      "symbol_origin": {
+        "candidate_families": [
+          "IEEE"
+        ],
+        "confidence": 0.98
+      }
+    }
+  ],
+  "nets": {
+    "A": {
+      "origin": "observed",
+      "confidence": 0.96
+    },
+    "B": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "C": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "N1": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "N2": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "N3": {
+      "origin": "observed",
+      "confidence": 0.96
+    },
+    "N4": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "Y": {
+      "origin": "observed",
+      "confidence": 0.99
+    },
+    "Z": {
+      "origin": "observed",
+      "confidence": 0.99
+    }
+  },
+  "observations": {
+    "symbols": [
+      {
+        "id": "S1",
+        "bbox": [
+          264,
+          276,
+          444,
+          392
+        ],
+        "glyph": "G1: flat-backed AND outline with rounded right side, no interior mark, 2 left inputs, hollow output bubble on right."
+      },
+      {
+        "id": "S2",
+        "bbox": [
+          264,
+          636,
+          444,
+          752
+        ],
+        "glyph": "G2: rectangle marked ≥1, 2 left inputs, hollow output bubble on right."
+      },
+      {
+        "id": "S3",
+        "bbox": [
+          824,
+          456,
+          980,
+          572
+        ],
+        "glyph": "G3: rectangle marked =1, 2 left inputs, no output bubble."
+      },
+      {
+        "id": "S4",
+        "bbox": [
+          824,
+          915,
+          1004,
+          1033
+        ],
+        "glyph": "G4: right-pointing triangle, no interior mark, 1 left input, hollow output bubble on right."
+      },
+      {
+        "id": "S5",
+        "bbox": [
+          1384,
+          796,
+          1540,
+          912
+        ],
+        "glyph": "G5: rectangle marked &, 2 left inputs, no output bubble."
+      },
+      {
+        "id": "S6",
+        "bbox": [
+          1382,
+          275,
+          1540,
+          393
+        ],
+        "glyph": "G6: curved OR outline with one concave input arc and pointed output, no interior mark, 2 left inputs, no output bubble."
+      }
+    ],
+    "wires": [
+      {
+        "id": "WA",
+        "points": [
+          [
+            266,
+            306
+          ],
+          [
+            222,
+            306
+          ],
+          [
+            162,
+            306
+          ],
+          [
+            162,
+            66
+          ],
+          [
+            1282,
+            66
+          ],
+          [
+            1282,
+            362
+          ],
+          [
+            1342,
+            362
+          ],
+          [
+            1406,
+            362
+          ]
+        ],
+        "pins": [
+          "G1.A",
+          "G6.B"
+        ],
+        "net_labels": [
+          "A"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WB",
+        "points": [
+          [
+            266,
+            362
+          ],
+          [
+            222,
+            362
+          ],
+          [
+            66,
+            362
+          ],
+          [
+            66,
+            666
+          ],
+          [
+            222,
+            666
+          ],
+          [
+            266,
+            666
+          ]
+        ],
+        "pins": [
+          "G1.B",
+          "G2.A"
+        ],
+        "net_labels": [
+          "B"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WC",
+        "points": [
+          [
+            266,
+            722
+          ],
+          [
+            222,
+            722
+          ],
+          [
+            182,
+            722
+          ],
+          [
+            182,
+            848
+          ],
+          [
+            742,
+            848
+          ],
+          [
+            742,
+            974
+          ],
+          [
+            782,
+            974
+          ],
+          [
+            826,
+            974
+          ]
+        ],
+        "pins": [
+          "G2.B",
+          "G4.A"
+        ],
+        "net_labels": [
+          "C"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WN1",
+        "points": [
+          [
+            442,
+            334
+          ],
+          [
+            462,
+            334
+          ],
+          [
+            622,
+            334
+          ],
+          [
+            622,
+            486
+          ],
+          [
+            782,
+            486
+          ],
+          [
+            826,
+            486
+          ]
+        ],
+        "pins": [
+          "G1.Y",
+          "G3.A"
+        ],
+        "net_labels": [
+          "N1"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WN2",
+        "points": [
+          [
+            442,
+            694
+          ],
+          [
+            462,
+            694
+          ],
+          [
+            622,
+            694
+          ],
+          [
+            622,
+            542
+          ],
+          [
+            782,
+            542
+          ],
+          [
+            826,
+            542
+          ]
+        ],
+        "pins": [
+          "G2.Y",
+          "G3.B"
+        ],
+        "net_labels": [
+          "N2"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WN3",
+        "points": [
+          [
+            978,
+            514
+          ],
+          [
+            1022,
+            514
+          ],
+          [
+            1182,
+            514
+          ]
+        ],
+        "pins": [
+          "G3.Y"
+        ],
+        "net_labels": [
+          "N3"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "Wbranch",
+        "points": [
+          [
+            1406,
+            306
+          ],
+          [
+            1342,
+            306
+          ],
+          [
+            1182,
+            306
+          ],
+          [
+            1182,
+            826
+          ],
+          [
+            1342,
+            826
+          ],
+          [
+            1386,
+            826
+          ]
+        ],
+        "pins": [
+          "G6.A",
+          "G5.A"
+        ],
+        "net_labels": [],
+        "confidence": 0.99
+      },
+      {
+        "id": "WN4",
+        "points": [
+          [
+            1002,
+            974
+          ],
+          [
+            1022,
+            974
+          ],
+          [
+            1182,
+            974
+          ],
+          [
+            1182,
+            882
+          ],
+          [
+            1342,
+            882
+          ],
+          [
+            1386,
+            882
+          ]
+        ],
+        "pins": [
+          "G4.Y",
+          "G5.B"
+        ],
+        "net_labels": [
+          "N4"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WY",
+        "points": [
+          [
+            1538,
+            854
+          ],
+          [
+            1582,
+            854
+          ]
+        ],
+        "pins": [
+          "G5.Y"
+        ],
+        "net_labels": [
+          "Y"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      },
+      {
+        "id": "WZ",
+        "points": [
+          [
+            1538,
+            334
+          ],
+          [
+            1582,
+            334
+          ]
+        ],
+        "pins": [
+          "G6.Y"
+        ],
+        "net_labels": [
+          "Z"
+        ],
+        "label_scope": "drawing",
+        "confidence": 0.99
+      }
+    ],
+    "crossings": [
+      {
+        "id": "T1",
+        "wire_a": "WN3",
+        "wire_b": "Wbranch",
+        "xy": [
+          1182,
+          514
+        ],
+        "geometry": "T",
+        "dot": "present",
+        "bridge": "absent",
+        "endpoint_touches_other_wire": true,
+        "resolution": "connected",
+        "reason": "The horizontal lead from G3 ends in a dark filled dot centered on the continuous vertical stroke between the G6 and G5 upper leads.",
+        "confidence": 0.99
+      },
+      {
+        "id": "X1",
+        "wire_a": "WA",
+        "wire_b": "Wbranch",
+        "xy": [
+          1282,
+          306
+        ],
+        "geometry": "X",
+        "dot": "absent",
+        "bridge": "absent",
+        "endpoint_touches_other_wire": false,
+        "resolution": "ambiguous",
+        "reason": "The vertical stroke to the lower G6 input and horizontal stroke to the upper G6 input continue through a plain cross. The dotted T elsewhere does not establish a rule for plain four-way crosses."
+      }
+    ]
+  },
+  "uncertainties": [
+    {
+      "target": "X1",
+      "question": "Does the unmarked crossing at (1282, 306) join A and N3? A drawing convention or a marked view of the G6 input crossing would resolve it.",
+      "alternatives": [
+        "disconnected",
+        "connected"
+      ]
+    },
+    {
+      "target": "S2",
+      "question": "Which standard was used for this shared rectangular glyph?",
+      "alternatives": [
+        "IEC",
+        "GB/T"
+      ]
+    },
+    {
+      "target": "S3",
+      "question": "Which standard was used for this shared rectangular glyph?",
+      "alternatives": [
+        "IEC",
+        "GB/T"
+      ]
+    },
+    {
+      "target": "S5",
+      "question": "Which standard was used for this shared rectangular glyph?",
+      "alternatives": [
+        "IEC",
+        "GB/T"
+      ]
+    }
+  ]
+}

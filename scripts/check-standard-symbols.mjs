@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
 import { symbolReference } from '../packages/render/symbol-reference.js';
-import { scene } from '../packages/editor/draw.js';
+import { drawing, scene, snapshot } from '../packages/editor/draw.js';
+import { canvasPython } from '../packages/render/canvas-python.js';
+import { canvasTex } from '../packages/render/canvas-tex.js';
 import { symbolCases, inspectLibrary } from './check-symbols.mjs';
 
 const read = (name) =>
@@ -58,6 +60,51 @@ const rectangle = (x, y) => [
   [-x, -y],
 ];
 const circles = (body) => body.filter((i) => i.kind === 'circle').map(({ x, y, r }) => [x, y, r]);
+
+// Local drawing dimensions, not tolerances specified by a standard.
+function checkGateCurves(key, outline, auxiliary) {
+  assert.deepEqual(outline[0], [-38, -28]);
+  assert.deepEqual(outline.at(-1), outline[0]);
+  if (key === 'AND' || key === 'NAND') {
+    assert.equal(outline.length, 28);
+    assert.deepEqual(outline.at(-2), [-38, 28]);
+    const arc = outline.slice(1, -2);
+    assert.deepEqual(
+      [arc[0], arc[12], arc[24]],
+      [
+        [8, -28],
+        [38, 0],
+        [8, 28],
+      ],
+    );
+    for (const [i, [x, y]] of arc.entries()) {
+      assert.ok(x >= 8 && Math.abs(Math.hypot((x - 8) / 30, y / 28) - 1) < 0.00003);
+      if (i > 0) {
+        const [u, v] = arc[i - 1];
+        assert.ok(y > v && Math.hypot((x - u) / 30, (y - v) / 28) < 0.131);
+      }
+    }
+    return;
+  }
+  // The two halves meet at the tip. Check symmetry and the quadratic profile.
+  assert.equal(outline.length, 61);
+  if (key === 'XOR') assert.equal(auxiliary?.length, 21);
+  assert.deepEqual(outline[20], [38, 0]);
+  for (let i = 0; i <= 20; i++) {
+    const [x, y] = outline[i];
+    const t = i / 20;
+    assert.ok(Math.abs(x - (-38 + 106 * t - 30 * t * t)) < 0.001);
+    assert.ok(Math.abs(y - (-28 - 8 * t + 36 * t * t)) < 0.001);
+    assert.deepEqual(outline[40 - i], [x, Math.abs(y)]);
+    const [u, v] = outline[40 + i];
+    assert.ok(Math.abs(v - (28 - 56 * t)) < 0.001);
+    assert.ok(Math.abs(u + 25 + 13 * (v / 28) ** 2) < 0.001);
+    if (key === 'XOR') {
+      const [ax, ay] = auxiliary[20 - i];
+      assert.ok(ay === v && Math.abs(u - ax - 8) < 0.001);
+    }
+  }
+}
 
 export function inspectFeatures(name, items) {
   const pins = items.filter((i) => i.pin);
@@ -125,6 +172,28 @@ export function inspectFeatures(name, items) {
       name,
     );
     assert.deepEqual(circles(body), bubble ? [[44, 0, 6]] : [], name);
+    const curved = option !== 'rectangular' && ['OR', 'NOR', 'XOR'].includes(key);
+    assert.equal(body[0].closed, true, name);
+    assert.equal(
+      body.length,
+      1 + Number(!!bubble) + Number(option === 'rectangular' || key === 'XOR'),
+      name,
+    );
+    if (bubble) assert.equal(body.at(-1).fill, '#ffffff', name);
+    for (const pad of pins) {
+      const out = pad.pin === 'Y';
+      const y = out || key === 'NOT' ? 0 : pad.pin === 'A' ? -14 : 14;
+      const x = out ? (bubble ? 50 : 38) : curved ? -28.25 : -38;
+      assert.deepEqual([pad.x, pad.y], [out ? 60 : -60, y], name);
+      assert.deepEqual(
+        items[items.indexOf(pad) - 1].points,
+        [
+          [x, y],
+          [pad.x, y],
+        ],
+        name,
+      );
+    }
     if (option === 'rectangular') {
       assert.deepEqual(outline, rectangle(38, 28), name);
       assert.deepEqual([body[1].text, body[1].x, body[1].y], [mark, 0, -14], name);
@@ -147,22 +216,7 @@ export function inspectFeatures(name, items) {
         ],
         name,
       );
-    else {
-      // D-shaped gates close with a straight vertical back. OR-family backs arc inward.
-      const straight = key === 'AND' || key === 'NAND';
-      assert.deepEqual(
-        outline.filter(([, y]) => y === 0),
-        straight
-          ? [[38, 0]]
-          : [
-              [38, 0],
-              [-25, 0],
-            ],
-        name,
-      );
-      assert.deepEqual(outline[0], [-38, -28], name);
-      if (straight) assert.deepEqual(outline.at(-2), [-38, 28], name);
-    }
+    else checkGateCurves(key, outline, body[1]?.points);
     const clause = {
       AND: '5.1-3',
       OR: '5.1-1',
@@ -346,7 +400,19 @@ export function auditLibrary() {
       .flat()
       .filter((k) => /^S\d+$/.test(k)),
   );
-  const cases = entries.map(({ name, p, styles }) => {
+  const mechanical = readFileSync(
+    new URL('../docs/evidence/symbols/mechanical/report.json', import.meta.url),
+  );
+  const sheet = JSON.parse(mechanical);
+  assert.deepEqual(
+    sheet.cases,
+    entries.map((c) => c.name),
+  );
+  assert.deepEqual(
+    sheet.pages.map((p) => p.angle),
+    rotations,
+  );
+  const cases = entries.map(({ name, p, styles }, index) => {
     const [refs, status] = inspectFeatures(name, scene(p, undefined, styles).items);
     const [component] = p.ir.components;
     assert.deepEqual(
@@ -358,12 +424,30 @@ export function auditLibrary() {
       if (id.startsWith('IEEE')) assert.ok(Object.hasOwn(rules.ieee, id), name);
       else used.add(id);
     }
-    const images = rotations.map((angle) => {
+    const poses = rotations.map((angle) => {
       p.layout.parts[0].rotation = angle;
-      const { html, items } = scene(p, undefined, styles);
-      return [html, items];
+      const view = scene(p, undefined, styles);
+      const data = drawing(p, view);
+      return {
+        geometry: [view.html, view.items],
+        svg: snapshot(p, view),
+        circuitikz: canvasTex(data),
+        schemdraw: canvasPython(data),
+      };
     });
-    return { name, refs, status, geometry: hash(JSON.stringify(images)) };
+    const digest = (key) => hash(JSON.stringify(poses.map((pose) => pose[key])));
+    return {
+      name,
+      refs,
+      status,
+      cell: index + 1,
+      geometry: digest('geometry'),
+      outputs: {
+        svg: digest('svg'),
+        circuitikz: digest('circuitikz'),
+        schemdraw: digest('schemdraw'),
+      },
+    };
   });
   assert.deepEqual([...used].sort(), Object.keys(rules.references).sort());
   assert.equal(new Set(cases.map((c) => c.name)).size, cases.length);
@@ -376,9 +460,7 @@ export function auditLibrary() {
       ]),
     ),
     rules: hash(read('current.yaml')),
-    mechanical: hash(
-      readFileSync(new URL('../docs/evidence/symbols/mechanical/report.json', import.meta.url)),
-    ),
+    mechanical: hash(mechanical),
     devices,
     poses,
     pins,

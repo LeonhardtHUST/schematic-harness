@@ -17,6 +17,7 @@ export function mountEditor(element, { project, onChange }) {
   let p = prepare(project),
     box = bounds(p),
     coords,
+    styles,
     routes,
     drag;
   const undo = [],
@@ -40,7 +41,7 @@ export function mountEditor(element, { project, onChange }) {
   const tip = '点引脚连线，拖动位号或数值调整位置。滚轮缩放，拖动空白处平移。图元待核验。';
   function draw() {
     canvas.setAttribute('viewBox', box.join(' '));
-    const view = scene(p, ui);
+    const view = scene(p, ui, styles);
     coords = view.coords;
     routes = view.routes;
     canvas.innerHTML = view.html;
@@ -476,8 +477,13 @@ export function mountEditor(element, { project, onChange }) {
     destroy() {
       root.remove();
     },
+    setStyles(next) {
+      if (styles === next) return;
+      styles = next;
+      draw();
+    },
     svg() {
-      return snapshot(p);
+      return snapshot(p, scene(p, undefined, styles));
     },
   };
 }

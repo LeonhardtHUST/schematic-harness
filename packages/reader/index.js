@@ -14,6 +14,8 @@ const FALLBACK_SYSTEM = [
 
 // The requested drawing preset must not bias identification of the source.
 const SYMBOL_GUIDANCE = [
+  'Read each gate separately, even when one drawing mixes symbols. Link symbol_observation to observations.symbols[].id. Record its box, outline, literal mark, input count and output bubble in glyph. Rectangular marks shared by IEC and GB/T cannot identify the edition. Keep both candidate families when the drawing gives no other evidence.',
+  'For individual gates use A for the upper or sole input, B for the lower input and Y for the output. Keep printed net labels as terminal values. Do not assign package numbers to an abstract gate.',
   'For clear rectangular gates with two inputs (one for NOT), match the function mark and the output together. ' +
     Object.entries(GATE_REFERENCES)
       .map(

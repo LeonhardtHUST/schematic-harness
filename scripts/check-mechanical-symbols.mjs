@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { drawing, scene } from '../packages/editor/draw.js';
 import { canvasTex } from '../packages/render/canvas-tex.js';
 import { canvasPython } from '../packages/render/canvas-python.js';
-import { symbolCases } from './check-symbols.mjs';
+import { prepare } from '../packages/editor/model.js';
+import { renderSchematic } from '../packages/render/index.js';
+import { mixedGates, symbolCases } from './check-symbols.mjs';
 
 export function mechanicalSheet(angle) {
   // Place each case in its own cell, preserving the editor's local transforms,
@@ -56,10 +58,26 @@ export function mechanicalSheet(angle) {
 }
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-function compile(folder, angle) {
+export function mixedSheet() {
+  const { ir, options } = mixedGates();
+  const p = prepare({ ir, layout: options.layout });
+  const styles = new Map(
+    Object.entries(options.symbol_instance_overrides).map(([id, origin]) => [
+      id,
+      { origin, logic_shape: origin.style },
+    ]),
+  );
+  const sheet = drawing(p, scene(p, undefined, styles));
+  assert.equal(
+    renderSchematic(ir, { ...options, backend: 'schemdraw' }).source,
+    canvasPython(sheet),
+  );
+  assert.equal(renderSchematic(ir, { ...options, backend: 'circuitikz' }).source, canvasTex(sheet));
+  return sheet;
+}
+function compile(folder, angle, sheet = mechanicalSheet(angle)) {
   const cwd = join(folder, String(angle));
   mkdirSync(cwd);
-  const sheet = mechanicalSheet(angle);
   const tex = canvasTex(sheet);
   const python = canvasPython(sheet);
   writeFileSync(join(cwd, 'sheet.json'), JSON.stringify(sheet));
@@ -98,5 +116,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     pages: [0, 90, 180, 270].map((angle) => compile(folder, angle)),
   };
   writeFileSync(join(folder, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  const { angle: _, ...mixed } = compile(folder, 'mixed', mixedSheet());
+  writeFileSync(join(folder, 'mixed', 'report.json'), JSON.stringify(mixed, null, 2) + '\n');
   console.log(JSON.stringify(report));
 }

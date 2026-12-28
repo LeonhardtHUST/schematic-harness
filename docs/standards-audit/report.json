@@ -206,7 +206,13 @@
         "S00555"
       ],
       "status": "partial",
-      "geometry": "1da00d0d3aaeb1378cefabba5637bd8d868a48feb882c568a19dfcdc07e2cd28"
+      "cell": 1,
+      "geometry": "1da00d0d3aaeb1378cefabba5637bd8d868a48feb882c568a19dfcdc07e2cd28",
+      "outputs": {
+        "svg": "150ec7613a91f1a6b01a810da934e82e027b3ddb813928c5e99445d91ca3b45b",
+        "circuitikz": "de0c69751ab82d8875ddc23c7feb20f459b6de9693e24a30d1e4eaf01183cbf9",
+        "schemdraw": "deae9406e918e7ef11e2c0eb560440b6d8b6327ddef2ef1543364906671af824"
+      }
     },
     {
       "name": "电阻 · zigzag",
@@ -214,7 +220,13 @@
         "IEEE315:2.1.1"
       ],
       "status": "partial",
-      "geometry": "51353ccf7efb47e8846b8e538bb9606c0aa77ee2d007afffa0be0577fe465e6e"
+      "cell": 2,
+      "geometry": "51353ccf7efb47e8846b8e538bb9606c0aa77ee2d007afffa0be0577fe465e6e",
+      "outputs": {
+        "svg": "5fc10aa884f058d5d1abf94b6445bb14ad16641fa0ee67be0fd5d1f90a9f1204",
+        "circuitikz": "ea1b72733b08ced051bf7f6b6332fafaf553bcd866acfb481fe0c839eeb649e1",
+        "schemdraw": "723de0be863e1b307ca250510ae80b7fe5ce9398a1ed83e072001ad31346272c"
+      }
     },
     {
       "name": "电容",
@@ -222,7 +234,13 @@
         "S00567"
       ],
       "status": "partial",
-      "geometry": "8b873868f2aaa407f6f128e6a2a9f004a4ca2d2712bb6713ae6069bc1e396b9c"
+      "cell": 3,
+      "geometry": "8b873868f2aaa407f6f128e6a2a9f004a4ca2d2712bb6713ae6069bc1e396b9c",
+      "outputs": {
+        "svg": "6144d146622000696817f33ea6fd62c147af382832e526429e10f7c7d9d123d0",
+        "circuitikz": "231e0cd6d1398572497d83409b8093e986c626061b4ec377d641786ab3e8e972",
+        "schemdraw": "026884e1d91092ef5ed0dd9693d610a1dde526f45977eac75a4ccbcda0a54a27"
+      }
     },
     {
       "name": "电感",
@@ -230,7 +248,13 @@
         "S00583"
       ],
       "status": "partial",
-      "geometry": "d7b2dd85a5dc54a746ef4a1c06613c880c36b2d9e7324875075a3d269f06c7f9"
+      "cell": 4,
+      "geometry": "d7b2dd85a5dc54a746ef4a1c06613c880c36b2d9e7324875075a3d269f06c7f9",
+      "outputs": {
+        "svg": "9ac423e699ecce310fe04ed5f1f3091ea814143bf41fe7c60473846c50cf1d5e",
+        "circuitikz": "7101614d469ada54c8033cd2fbd15448d55600b7a9cf8be45cdd59e4f337376b",
+        "schemdraw": "2ea57304bda15ad774e1c9735f602b533a689e42f567f6ec961d0b317b8181be"
+      }
     },
     {
       "name": "直流电压源",
@@ -238,7 +262,13 @@
         "S00206"
       ],
       "status": "partial",
-      "geometry": "867ede6c397c26c5cb9f07446e819143827c55abdd84b9dbd3e7b30df54e3bad"
+      "cell": 5,
+      "geometry": "867ede6c397c26c5cb9f07446e819143827c55abdd84b9dbd3e7b30df54e3bad",
+      "outputs": {
+        "svg": "488667a44676f967510768442b67256fda9ade4750a929c0364d5f1043e5da7a",
+        "circuitikz": "6e009d186a1c0184784331f4701113f6f8e646919b20fd8d0d74382b3fe9c6f3",
+        "schemdraw": "20fa88a15ac1b19916c82796add0860b2d178b5042e2bba3a9032207a0ef8077"
+      }
     },
     {
       "name": "直流电流源",
@@ -246,7 +276,13 @@
         "S00205"
       ],
       "status": "partial",
-      "geometry": "ed9e6c2504e2798c5f80b1a360e92043317dbe61e5c7726e47d62388c2d8aaf6"
+      "cell": 6,
+      "geometry": "ed9e6c2504e2798c5f80b1a360e92043317dbe61e5c7726e47d62388c2d8aaf6",
+      "outputs": {
+        "svg": "be6375d24f6221049b86fbdb36db2b4bf61d30ee24db4c68556a43a0c19ba841",
+        "circuitikz": "9c0d3cdd54eb02bd9a3325a6468028fdeabefa242ba9081db2a76d2c06d2fb35",
+        "schemdraw": "e3c4dac31a3da95c299f10e61beeaca0d6ea52bdebe900e6f1f42d62fe82b752"
+      }
     },
     {
       "name": "开关",
@@ -254,7 +290,13 @@
         "IEEE315:4.3.2"
       ],
       "status": "partial",
-      "geometry": "b3cd7b30d1ac3522ded7fbaeef9a32ec118aafd0bbbe30bb91a59985aa5e0351"
+      "cell": 7,
+      "geometry": "b3cd7b30d1ac3522ded7fbaeef9a32ec118aafd0bbbe30bb91a59985aa5e0351",
+      "outputs": {
+        "svg": "f6158e003032d750e95f3dbdda1f7ae0a88e266b20b30494578e456a466f8d5a",
+        "circuitikz": "ddd922360b3dd71878bae94d9b74c38baa31775e966a7cc0aabdc36c054c1062",
+        "schemdraw": "c35eadb258bd07027d92b429df55bfd27f2410a415a4be4ffecd4d95d7f957be"
+      }
     },
     {
       "name": "开关 · closed",
@@ -262,7 +304,13 @@
         "S00227"
       ],
       "status": "state",
-      "geometry": "46f8c9476001a81558656dfebb285e05af8a42b117a33c509304ca48c7011376"
+      "cell": 8,
+      "geometry": "46f8c9476001a81558656dfebb285e05af8a42b117a33c509304ca48c7011376",
+      "outputs": {
+        "svg": "e9b2af9410043ef7b42b40a3d7fb6132deb3cb11e9cded8d90ced1f6a0df5454",
+        "circuitikz": "ca614131074e8be92fbbc0732538fdff6d02968171b8c981af05428f857134c2",
+        "schemdraw": "219eed9620e632a23953166f27a1505f8294893c2e413051abf4575baf85e1d4"
+      }
     },
     {
       "name": "端子",
@@ -270,7 +318,13 @@
         "S00017"
       ],
       "status": "partial",
-      "geometry": "85c7eb41aedc87af172c4dadb54bd1719fe8249326fb7e7f977bfa7ddc62ee5d"
+      "cell": 9,
+      "geometry": "85c7eb41aedc87af172c4dadb54bd1719fe8249326fb7e7f977bfa7ddc62ee5d",
+      "outputs": {
+        "svg": "8859b07476dedca307f844f4f30d0d7bbc5a5d465ea7ed1a080008f280308b73",
+        "circuitikz": "a5b28a8d4094cee39b1084602dccccc37698d39ce04a392dcd0185c627b828fd",
+        "schemdraw": "ebd7b84fe474fa3df9c3ad119bbe6a2b52aae7b729ac897c96cbfd73b891ac54"
+      }
     },
     {
       "name": "运放",
@@ -278,7 +332,13 @@
         "S01782"
       ],
       "status": "partial",
-      "geometry": "a569d6ee10f384000bf301b0fbeef08545033ae527e832e871f1155cb78c58ba"
+      "cell": 10,
+      "geometry": "a569d6ee10f384000bf301b0fbeef08545033ae527e832e871f1155cb78c58ba",
+      "outputs": {
+        "svg": "f8bb6e729f4f121f543fad30342e00c65a34fea3166059188c23174d01488641",
+        "circuitikz": "206b980b21569d23b340998c4b7aa5f581b1a18c89cb0ffc71be682246ca9b40",
+        "schemdraw": "e1a8ce510e190a045cebaa6550ebbebd3e8e85afa3d10276957880a864622456"
+      }
     },
     {
       "name": "运放 · signals",
@@ -286,7 +346,13 @@
         "S01782"
       ],
       "status": "partial",
-      "geometry": "a749e5115fe702c002b967c02a791437df480a84ce35a46954b8470e82c9ce7e"
+      "cell": 11,
+      "geometry": "a749e5115fe702c002b967c02a791437df480a84ce35a46954b8470e82c9ce7e",
+      "outputs": {
+        "svg": "a736c86d7864ec64ec551744727518fc7b478a0d4915fcfa55cfb9c3792841ed",
+        "circuitikz": "af2d386ce6e4d13b26b47d642218767962e66e40061136b3282232534b00ea1a",
+        "schemdraw": "061fcd545fa295a0dcb1ce608d6b01215756a42293cff8367a88db9eab323e2f"
+      }
     },
     {
       "name": "AND",
@@ -295,7 +361,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
+      "cell": 12,
+      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95",
+      "outputs": {
+        "svg": "e5fd7d9c4ea5d7c42a4245cc8a3fd44d41943813e6417a59c356f68f23e895b0",
+        "circuitikz": "b548e37be1b3e23f1e516a3a15e8bca6bbad3bf32135d0c3a4c3799ef3d911d1",
+        "schemdraw": "e8cda30e6ebda24c2774cc6a804caab784090a262ee9f2b2bf1594bc48c3be86"
+      }
     },
     {
       "name": "AND · rectangular",
@@ -303,7 +375,13 @@
         "S01567"
       ],
       "status": "partial",
-      "geometry": "047bb0f7de7bd72dccd597db3d99f6344ee57908fba0040ed056c75f17eca801"
+      "cell": 13,
+      "geometry": "047bb0f7de7bd72dccd597db3d99f6344ee57908fba0040ed056c75f17eca801",
+      "outputs": {
+        "svg": "5ae497151868f0f345f8776fca6bca78ab601ce3c7d76fdfbddf2ce1a17cd339",
+        "circuitikz": "401ed2e1c5476061e7b2295fbd36b60d2d3583fb53eba04d79dd1edbca4d3d65",
+        "schemdraw": "0ca50afd327d4a28e2c203580ed52ed7af5da520f2e16c2ad099e871232c1c31"
+      }
     },
     {
       "name": "AND · alias",
@@ -312,7 +390,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
+      "cell": 14,
+      "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95",
+      "outputs": {
+        "svg": "e5fd7d9c4ea5d7c42a4245cc8a3fd44d41943813e6417a59c356f68f23e895b0",
+        "circuitikz": "b548e37be1b3e23f1e516a3a15e8bca6bbad3bf32135d0c3a4c3799ef3d911d1",
+        "schemdraw": "e8cda30e6ebda24c2774cc6a804caab784090a262ee9f2b2bf1594bc48c3be86"
+      }
     },
     {
       "name": "OR",
@@ -321,7 +405,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
+      "cell": 15,
+      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962",
+      "outputs": {
+        "svg": "c09b78f44879e902d31ae24fa59698ad143234a9538e6868d84eefa5a0471c1c",
+        "circuitikz": "2b355a66c83b5516edc380a84322e106e3bab2b0e43fe42e56e397185d7c19da",
+        "schemdraw": "92360e79e79f320473b3037605d98c4ab34dfb45ab4213ce1bcf8ec6b624606e"
+      }
     },
     {
       "name": "OR · rectangular",
@@ -329,7 +419,13 @@
         "S01566"
       ],
       "status": "partial",
-      "geometry": "06b232433c7ad6bcf07b9b62f2c24ee8e6d445f21535260a922ed76cb0a01269"
+      "cell": 16,
+      "geometry": "06b232433c7ad6bcf07b9b62f2c24ee8e6d445f21535260a922ed76cb0a01269",
+      "outputs": {
+        "svg": "b7e60a87405eadbe50b1b5b2f34497924580b3aab2395b5ee6808ee9785c76ce",
+        "circuitikz": "42b61470f503a4b722c5f6faee69a42b09a392de3ee468cc274aacf6e93a7572",
+        "schemdraw": "00cc0ce3849441f2a34b3257bb010846c3c0576f34b90bf61babe289b704f2d6"
+      }
     },
     {
       "name": "OR · alias",
@@ -338,7 +434,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
+      "cell": 17,
+      "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962",
+      "outputs": {
+        "svg": "c09b78f44879e902d31ae24fa59698ad143234a9538e6868d84eefa5a0471c1c",
+        "circuitikz": "2b355a66c83b5516edc380a84322e106e3bab2b0e43fe42e56e397185d7c19da",
+        "schemdraw": "92360e79e79f320473b3037605d98c4ab34dfb45ab4213ce1bcf8ec6b624606e"
+      }
     },
     {
       "name": "SN74HC00N",
@@ -346,7 +448,13 @@
         "S01579"
       ],
       "status": "package",
-      "geometry": "855ff1850ec0a9a327391dd33d9deb1ce8a94abe298737d952c712b5ba6cc8ea"
+      "cell": 18,
+      "geometry": "855ff1850ec0a9a327391dd33d9deb1ce8a94abe298737d952c712b5ba6cc8ea",
+      "outputs": {
+        "svg": "52b8a8355f4b9886a0f2666aa8d3eca7d51b0d4ffbca8f5091fb13744846b9b6",
+        "circuitikz": "865bb116ef4c845234d39a7cdd03043d60689a6ed0addbdd74a8802a31f64b47",
+        "schemdraw": "fe0041f453b31473c52d9595703918806999266b2e0515a8b198ac9c744c5ad5"
+      }
     },
     {
       "name": "SN74HC00N · signals",
@@ -354,7 +462,13 @@
         "S01579"
       ],
       "status": "package",
-      "geometry": "fdccc7a783052624c7847dc3622294864eaed39b1706c4dafc22210aa8543902"
+      "cell": 19,
+      "geometry": "fdccc7a783052624c7847dc3622294864eaed39b1706c4dafc22210aa8543902",
+      "outputs": {
+        "svg": "0633e3e7128428c0904914601f51a3209580f85566cd95d639b37230ab11b53c",
+        "circuitikz": "84944f8fa6ee079a447484c23b03e2930d6bdc417934f3bc0d824a113e2d01a6",
+        "schemdraw": "4567c18e578d686c0e6d4cb5c56e69c274a0a3155d6b0e509aaa35b4365937d0"
+      }
     },
     {
       "name": "LM393P",
@@ -362,7 +476,13 @@
         "S01801"
       ],
       "status": "package",
-      "geometry": "bd193c556ac406175259f418eea959c23f24610a1d0c356fec89388f83ad637d"
+      "cell": 20,
+      "geometry": "bd193c556ac406175259f418eea959c23f24610a1d0c356fec89388f83ad637d",
+      "outputs": {
+        "svg": "2b6876e0d8fa5d03f6a797e7c297d3dabef95e14dec8fd175cbb90aaab30c7fb",
+        "circuitikz": "420d57d132944fc248a562f2493feb67c9834e2d0cb2bd273f21d6a981594a9d",
+        "schemdraw": "cc8a2212b63655c3575c2bb4f68be398c69d12b65c4d76081c0ded976dba057f"
+      }
     },
     {
       "name": "LM393P · signals",
@@ -370,7 +490,13 @@
         "S01801"
       ],
       "status": "package",
-      "geometry": "6cfc237264616bd5a2f94b4cb1257e24870cfd0a434d106292d03e76e2068557"
+      "cell": 21,
+      "geometry": "6cfc237264616bd5a2f94b4cb1257e24870cfd0a434d106292d03e76e2068557",
+      "outputs": {
+        "svg": "6bd45acb79005c3644d84a1fcb84fe1ea9bb0b201d91ce6f7999f8917e7ace9c",
+        "circuitikz": "9bd7a4af737df2534c4a16b8bb61008760df4fe790cadefe3be1fcc7c5c2bf1b",
+        "schemdraw": "b8fb2fa215c371c880fddaa307c50f75c9aee7604578cfb396d8f3512f61438b"
+      }
     },
     {
       "name": "ADS8681W",
@@ -378,7 +504,13 @@
         "S01793"
       ],
       "status": "package",
-      "geometry": "9f6f1abc1e2e9fc1bb082299efe7f6c295deb241e813106938d1afd64bcaeb73"
+      "cell": 22,
+      "geometry": "9f6f1abc1e2e9fc1bb082299efe7f6c295deb241e813106938d1afd64bcaeb73",
+      "outputs": {
+        "svg": "66cd259ad24c95eb4f2ec1d0cb70b13b3dce72780d1c39f768a9be6fd29661a1",
+        "circuitikz": "0ef8e7abe802472ebb43fc8d6d0736405b2f22430cfa5672738210e5248205be",
+        "schemdraw": "306f01758c0143b9c25ece30a4efa834936991ed32309547436ee0d22b10371c"
+      }
     },
     {
       "name": "ADS8681W · signals",
@@ -386,7 +518,13 @@
         "S01793"
       ],
       "status": "package",
-      "geometry": "1a51d12b7513fd72c879287f7f8aaad6ed388a5e0cd26baf15fb23eda8528ffe"
+      "cell": 23,
+      "geometry": "1a51d12b7513fd72c879287f7f8aaad6ed388a5e0cd26baf15fb23eda8528ffe",
+      "outputs": {
+        "svg": "109aaf00d957c5c5ec67292734f7e6711c1f59b785fbb8966613ac738a07ae8a",
+        "circuitikz": "9ddb4cdbba15419683aca8dde4496fde372c27b2035516c7c96ba2971a27c89d",
+        "schemdraw": "248a1fec4b9d18a50b56987b9ea3a593f83a631ab52e579f4b3e31aa44659465"
+      }
     },
     {
       "name": "ADS8681W · no VREF",
@@ -394,7 +532,13 @@
         "S01793"
       ],
       "status": "package",
-      "geometry": "5fcda9df2d411dbc05fda724871c632053480f6ad56e468d53918add370f0105"
+      "cell": 24,
+      "geometry": "5fcda9df2d411dbc05fda724871c632053480f6ad56e468d53918add370f0105",
+      "outputs": {
+        "svg": "f13ce87a421749e4b0975270ddfc111a2809d5e881c463c954a3f6427ed4c91c",
+        "circuitikz": "2abcde41ca491f8d104823e349669bb08b64cb459b2dd4f4771dee4e064fa1bd",
+        "schemdraw": "e136834dd860ee56512361ed365e58de1d7de8e9eae83c7146f9a1ffbd92e13b"
+      }
     },
     {
       "name": "ADS8681W · signals only",
@@ -402,7 +546,13 @@
         "S01793"
       ],
       "status": "package",
-      "geometry": "e004c7a7546b41467ce929cab16e92db4a229cbbcc9f4a3e387506c4d6695f60"
+      "cell": 25,
+      "geometry": "e004c7a7546b41467ce929cab16e92db4a229cbbcc9f4a3e387506c4d6695f60",
+      "outputs": {
+        "svg": "0042ea4fbaf60906b570ec3050be30a4029d3c00d6c00594e63c75232dc714dd",
+        "circuitikz": "5710f8a8fc9b9c261854ec4c0eb732e66d845b8e88a30223df82a105dfc93834",
+        "schemdraw": "e82182a3b8bf92fa809c6d948b40ebd9053ff29e6b58edb6639691e9443c5a60"
+      }
     },
     {
       "name": "XOR",
@@ -411,7 +561,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc"
+      "cell": 26,
+      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc",
+      "outputs": {
+        "svg": "cda1e58e722c83601aff0fa2fbb819d955a0e596cf12f39d232decb2fed14d63",
+        "circuitikz": "9e9ceb6b38c1d35458d9c5fb838fb6325988bfe578219e9f2dbd2306fe418559",
+        "schemdraw": "ceb68d81e9f9de931011e0d7770bee634263ca2ed3655346472dec2e6450e010"
+      }
     },
     {
       "name": "XOR · rectangular",
@@ -419,7 +575,13 @@
         "S01574"
       ],
       "status": "partial",
-      "geometry": "4fdfece20f0727757f2b3870f7ed34bb73b3ca048b0fc47434a9e48ae14c4db5"
+      "cell": 27,
+      "geometry": "4fdfece20f0727757f2b3870f7ed34bb73b3ca048b0fc47434a9e48ae14c4db5",
+      "outputs": {
+        "svg": "5a1ed54b345f920aaf2cd63311f40fc4ea93d64a620cacb8484ae214c7e7a0ad",
+        "circuitikz": "d0bc3be7fe88109860220b03815b0b3e5ea1ffeefaa0ad29ae4d381c3c163de7",
+        "schemdraw": "000e8709e8e5e089120d369796c9b5a08c369ef755940b3709e4820bcfb6fed1"
+      }
     },
     {
       "name": "XOR · alias",
@@ -428,7 +590,13 @@
         "A00348"
       ],
       "status": "partial",
-      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc"
+      "cell": 28,
+      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc",
+      "outputs": {
+        "svg": "cda1e58e722c83601aff0fa2fbb819d955a0e596cf12f39d232decb2fed14d63",
+        "circuitikz": "9e9ceb6b38c1d35458d9c5fb838fb6325988bfe578219e9f2dbd2306fe418559",
+        "schemdraw": "ceb68d81e9f9de931011e0d7770bee634263ca2ed3655346472dec2e6450e010"
+      }
     },
     {
       "name": "NOT",
@@ -438,7 +606,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
+      "cell": 29,
+      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c",
+      "outputs": {
+        "svg": "5b387d3dc399432b2fe2993556483e26887ad3c6c5edb3ac5019e1833a383627",
+        "circuitikz": "f59c0f8054a3bfc0d1a5ce326f8de36e20d3df697cb2b0fe145a6bbc5ff34de8",
+        "schemdraw": "236a1568201ede26d4e520c3ba0a31e7d04dba73e0f56e11add163d4136f7684"
+      }
     },
     {
       "name": "NOT · rectangular",
@@ -447,7 +621,13 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "3c38a932beeb6e2a76a40b96bdb6e99b277679961d72c36a1bfdf692d5c69541"
+      "cell": 30,
+      "geometry": "3c38a932beeb6e2a76a40b96bdb6e99b277679961d72c36a1bfdf692d5c69541",
+      "outputs": {
+        "svg": "e60b9514a4c9142ff6684c08c64e79b22ce1a1772a6a2cd21075d84bd8aa494b",
+        "circuitikz": "ea3e7156d690af682bd94c1228461e2f2d2f5981c84e02258eb578fa64d79f35",
+        "schemdraw": "9bd5f0ffd3210639f20fb199c1c869464c07ec79652bab812a95aeee1a6d55ed"
+      }
     },
     {
       "name": "NOT · alias",
@@ -457,7 +637,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
+      "cell": 31,
+      "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c",
+      "outputs": {
+        "svg": "5b387d3dc399432b2fe2993556483e26887ad3c6c5edb3ac5019e1833a383627",
+        "circuitikz": "f59c0f8054a3bfc0d1a5ce326f8de36e20d3df697cb2b0fe145a6bbc5ff34de8",
+        "schemdraw": "236a1568201ede26d4e520c3ba0a31e7d04dba73e0f56e11add163d4136f7684"
+      }
     },
     {
       "name": "NAND",
@@ -467,7 +653,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
+      "cell": 32,
+      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f",
+      "outputs": {
+        "svg": "9f62088e6644c15f2d1b6be519c1ceeb54dce74c1eb1dd5a8c814262615eed5d",
+        "circuitikz": "64553a22459b97acb36c72e4a1ae1072be914967d79aa58db0be88cf82b1259e",
+        "schemdraw": "f0c6f034a3802f0fd2dcbcee54a66545ca431113fa7f153efda447b25b6e5a65"
+      }
     },
     {
       "name": "NAND · rectangular",
@@ -476,7 +668,13 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "ac9ee266d9ef5b4bd744933361d59932d0f64be62e2074f81dd88e25eb7509ec"
+      "cell": 33,
+      "geometry": "ac9ee266d9ef5b4bd744933361d59932d0f64be62e2074f81dd88e25eb7509ec",
+      "outputs": {
+        "svg": "2c17fe415382c4adf033e23240f80544dca9b9e9d883667069c0514c0100f192",
+        "circuitikz": "0873dc7ca0958539d9c29aa374d132c84b334212304857828e1ac75b3ba58b62",
+        "schemdraw": "784464b86e3849895acb0c13be7b0c58edcebc5a5ec24e6b995d175e1d28096f"
+      }
     },
     {
       "name": "NAND · alias",
@@ -486,7 +684,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
+      "cell": 34,
+      "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f",
+      "outputs": {
+        "svg": "9f62088e6644c15f2d1b6be519c1ceeb54dce74c1eb1dd5a8c814262615eed5d",
+        "circuitikz": "64553a22459b97acb36c72e4a1ae1072be914967d79aa58db0be88cf82b1259e",
+        "schemdraw": "f0c6f034a3802f0fd2dcbcee54a66545ca431113fa7f153efda447b25b6e5a65"
+      }
     },
     {
       "name": "NOR",
@@ -496,7 +700,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
+      "cell": 35,
+      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527",
+      "outputs": {
+        "svg": "aedc35ef52830e1bd601132927bb05c53a2092294e8920112321d5090599d69d",
+        "circuitikz": "fc2645a947046e71ae611acc29fc2982a468832580332f17c09d7c123578e9e2",
+        "schemdraw": "01e7074c746a51c33beba38e0b6924576a09e0ae6be8f250d1e3e7bae09d3f91"
+      }
     },
     {
       "name": "NOR · rectangular",
@@ -505,7 +715,13 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "d558c446184ea2c02ca7c582139d7fddee788f79325408416fa4fb8c2d81d414"
+      "cell": 36,
+      "geometry": "d558c446184ea2c02ca7c582139d7fddee788f79325408416fa4fb8c2d81d414",
+      "outputs": {
+        "svg": "5547e8508126ec78fb30fd32fc70834c9df96987752247568f1139dfbc0ba255",
+        "circuitikz": "35f3a11401349ca7752e8420710ca48c991b64b9f053963a2282f03c7d3039a8",
+        "schemdraw": "c6f2375f12ecf29d652a8dbb1cf696c8ea1ae2bde4b91331339e8aa3bcb85360"
+      }
     },
     {
       "name": "NOR · alias",
@@ -515,7 +731,13 @@
         "IEEE91:3.1-2"
       ],
       "status": "partial",
-      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
+      "cell": 37,
+      "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527",
+      "outputs": {
+        "svg": "aedc35ef52830e1bd601132927bb05c53a2092294e8920112321d5090599d69d",
+        "circuitikz": "fc2645a947046e71ae611acc29fc2982a468832580332f17c09d7c123578e9e2",
+        "schemdraw": "01e7074c746a51c33beba38e0b6924576a09e0ae6be8f250d1e3e7bae09d3f91"
+      }
     },
     {
       "name": "SN74HC02N",
@@ -523,7 +745,13 @@
         "S01580"
       ],
       "status": "package",
-      "geometry": "5f5c6df16065506097626ca905819b65c7cc69e0e6bb324502ea3b2c11ebaee0"
+      "cell": 38,
+      "geometry": "5f5c6df16065506097626ca905819b65c7cc69e0e6bb324502ea3b2c11ebaee0",
+      "outputs": {
+        "svg": "a21ff9f26ee29c6310f09dca89926139681596b923166a37589db408daff62a4",
+        "circuitikz": "bb2d58db21d2262d8073231e88b042f333239cebc855c3ea6d30684be209e781",
+        "schemdraw": "ee8a2eaeb932673959fd3e62e633b0ca7278735ceb1663f052f458d243fb6d13"
+      }
     },
     {
       "name": "SN74HC02N · signals",
@@ -531,7 +759,13 @@
         "S01580"
       ],
       "status": "package",
-      "geometry": "6ea859e693b00575d649af3001ba3d66f3e57c27725fb21fbac4de383ada1552"
+      "cell": 39,
+      "geometry": "6ea859e693b00575d649af3001ba3d66f3e57c27725fb21fbac4de383ada1552",
+      "outputs": {
+        "svg": "3bf2394154b578925236218f45e4d2b1846814f9e2017d970f4a5ed4a2bc2b6a",
+        "circuitikz": "425df40019c336714e319072b02e87211dff9c6759c13a849899a9f30333046b",
+        "schemdraw": "b3f426f2c1ca6d6620df7e8795da0e1d99ff45905043d5f077c087373fb7574d"
+      }
     },
     {
       "name": "SN74HC04N",
@@ -539,7 +773,13 @@
         "S01576"
       ],
       "status": "package",
-      "geometry": "b01ee6b2683935b6f59bd00edcb393f20147cc0691d7eb78e869360b2454e091"
+      "cell": 40,
+      "geometry": "b01ee6b2683935b6f59bd00edcb393f20147cc0691d7eb78e869360b2454e091",
+      "outputs": {
+        "svg": "eec13c8baa9d3cadb7c0ee78151065af6f6382d8d2b2083fec93b7f5f1f2b393",
+        "circuitikz": "c5ce15c2aa7a8d6af6e8166048951bcbe27ee03e13922a4365830b30858efda5",
+        "schemdraw": "cbb9915dc887e2b9f61149d3f203c935e4b8ca3776a43321e6617912e5e9ae10"
+      }
     },
     {
       "name": "SN74HC04N · signals",
@@ -547,7 +787,13 @@
         "S01576"
       ],
       "status": "package",
-      "geometry": "cbbfe7fc7a1a23cd47d4fc52822211af1d0ab9c668741c99d8776861184ba44e"
+      "cell": 41,
+      "geometry": "cbbfe7fc7a1a23cd47d4fc52822211af1d0ab9c668741c99d8776861184ba44e",
+      "outputs": {
+        "svg": "64b4fdae86339de04c0ca73d797d5160fcb65efaf4ec16fa542436ae6c72efe4",
+        "circuitikz": "900c99564861b55aff926575351a0716d6eb5419d9c2b8132cb6c5ef33b62c86",
+        "schemdraw": "ea1867c8cdb0b4a0482137143b2b1d4d50477c6e72f7fd738a54271b3fc06b71"
+      }
     },
     {
       "name": "SN74HC08N",
@@ -555,7 +801,13 @@
         "S01567"
       ],
       "status": "package",
-      "geometry": "a4476855d182465cc96b707efa0653f7bbb2bae2c925be5ec13ad781e0e02972"
+      "cell": 42,
+      "geometry": "a4476855d182465cc96b707efa0653f7bbb2bae2c925be5ec13ad781e0e02972",
+      "outputs": {
+        "svg": "5e4650fc82b610a091f1e4bcaf9c0f0d7c179886010d5d80bd3917baa276ab3f",
+        "circuitikz": "e485c6376ce3cfeaad4bb5698b9f5376707e6c34b4c3fa2a0cf6f0122ff8206d",
+        "schemdraw": "81ead228a5298ab8583ae3f319d5e597ca8ae0bbf35c6046b902609216971685"
+      }
     },
     {
       "name": "SN74HC08N · signals",
@@ -563,7 +815,13 @@
         "S01567"
       ],
       "status": "package",
-      "geometry": "20be364a8ceac612761691717507112e30cdf6dd4d43df9ec37b84461bec93f6"
+      "cell": 43,
+      "geometry": "20be364a8ceac612761691717507112e30cdf6dd4d43df9ec37b84461bec93f6",
+      "outputs": {
+        "svg": "11834347a99c7eec6bfa0288f2823523953895904f8ee38bb41cff7ba3a5744a",
+        "circuitikz": "5c547d3f57f66c0a2a7477831ede92727447eb137665d4c85f62a0eb122529df",
+        "schemdraw": "06d242ec796641652bf44343b14e14b0efdb4baa48479a8eae8ed0f503c8b01b"
+      }
     },
     {
       "name": "SN74HC32N",
@@ -571,7 +829,13 @@
         "S01566"
       ],
       "status": "package",
-      "geometry": "51b6c72baac3dda87bbbc9ac7d871582fc665512cc02e15c1333f59b5eba1126"
+      "cell": 44,
+      "geometry": "51b6c72baac3dda87bbbc9ac7d871582fc665512cc02e15c1333f59b5eba1126",
+      "outputs": {
+        "svg": "61ee2ef3d91fed501268ca68bc3992f2dcf17bba735cb5913895d730cacc67c5",
+        "circuitikz": "1b1e31c03be113ed6f7b39c6093898b97f536cead06de54f12e5f55971d5f55e",
+        "schemdraw": "1b0a5edfa8a7400fa5d7be32bb1df92704baad377419a4c6c6499d5bae08e281"
+      }
     },
     {
       "name": "SN74HC32N · signals",
@@ -579,7 +843,13 @@
         "S01566"
       ],
       "status": "package",
-      "geometry": "c2ed47f1562cea988922525f503b7c691be641d222c0e43430d606e2a40ecf54"
+      "cell": 45,
+      "geometry": "c2ed47f1562cea988922525f503b7c691be641d222c0e43430d606e2a40ecf54",
+      "outputs": {
+        "svg": "563db4f027674a079fd7aa90d776d20b211a5630ebfdadf750b5d47d0534693e",
+        "circuitikz": "9718d0f8519d144ae049c0c12eff836aba16da9ff449916156935d672fcdeae7",
+        "schemdraw": "8984315367b6ff06445024fbd47c225e8cde5d987f21e5e77c66208652e9066a"
+      }
     },
     {
       "name": "SN74HC86N",
@@ -587,7 +857,13 @@
         "S01574"
       ],
       "status": "package",
-      "geometry": "dced0f02ee587d9c0ecf49831673daaf6e4e5018bf8861530bc6f5e8eabbd73e"
+      "cell": 46,
+      "geometry": "dced0f02ee587d9c0ecf49831673daaf6e4e5018bf8861530bc6f5e8eabbd73e",
+      "outputs": {
+        "svg": "c74f63914bec3687b95522cd75f50eb7fa0c267ce1c18d6d78144de65a0b3aec",
+        "circuitikz": "c2ec094c15a1312d040eb823fe6e366dfbe0186296b90600aefd0616862c65df",
+        "schemdraw": "18a753dae600b40f78aeaeddd33745ed85edfd8e7fe7fa12b95c9c203e758b68"
+      }
     },
     {
       "name": "SN74HC86N · signals",
@@ -595,7 +871,13 @@
         "S01574"
       ],
       "status": "package",
-      "geometry": "cde02dd2a5c834817b83447da6d37c8f2f9ddc6faeb88ce7dfe0c18129b6dd51"
+      "cell": 47,
+      "geometry": "cde02dd2a5c834817b83447da6d37c8f2f9ddc6faeb88ce7dfe0c18129b6dd51",
+      "outputs": {
+        "svg": "ba2904503148e59b51d23bc04cd0565998cd976063cc3824be48ce9d3c8bccc6",
+        "circuitikz": "06eefba3dc01e59f37ac5384920f73711c77b29ebfb6467cc92eb89c2a470d86",
+        "schemdraw": "f1faee9ecaa2ea34562f18807765c01f20fdd3ff86b049505c7bcaa5099d8686"
+      }
     },
     {
       "name": "SN74HC74N",
@@ -603,7 +885,13 @@
         "S01665"
       ],
       "status": "package",
-      "geometry": "1d47d3e47c5ce228b580a098dba6953fb089c412df968bbc890ae8613705ab7e"
+      "cell": 48,
+      "geometry": "1d47d3e47c5ce228b580a098dba6953fb089c412df968bbc890ae8613705ab7e",
+      "outputs": {
+        "svg": "b8cd8daee7463842e0bc7c06475a33ef2d2338db8efa80bf80f4bc246a78d91b",
+        "circuitikz": "7a29f88951f65af1c4c56efd7a44730c079f9b18a8c56f73cc87bd3737190875",
+        "schemdraw": "0eb8ccf9d3ff3e3d04f5355408082c6f2b6e7a6cad2ef41730fd3f3b079ff931"
+      }
     },
     {
       "name": "SN74HC74N · signals",
@@ -611,31 +899,61 @@
         "S01665"
       ],
       "status": "package",
-      "geometry": "7caf471457517e121ed16c65471438073cd08547037a6d803704fffbfe90dae4"
+      "cell": 49,
+      "geometry": "7caf471457517e121ed16c65471438073cd08547037a6d803704fffbfe90dae4",
+      "outputs": {
+        "svg": "905fb18f9c2ff82843877a7b963d620bcb051c0d49b26211521b784472b3e53b",
+        "circuitikz": "468b5469f2cc1786327c78aa231466980d26aecaa9dfae9d38f9ed420a275303",
+        "schemdraw": "5b43d78f8ef63dcb690faa5aba3e6a67046753c493fc45b388d644c680387670"
+      }
     },
     {
       "name": "直流电压源 · classic",
       "refs": [],
       "status": "compatibility",
-      "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2"
+      "cell": 50,
+      "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2",
+      "outputs": {
+        "svg": "6f9415932f1a753c6ef1c255ab898c18ef2e5b28ba3cc6385affc02bcc9b1cb8",
+        "circuitikz": "c285a66c37736575c68248c3b12ac2f9a87ac453ea9903fd7104524e866d4cee",
+        "schemdraw": "25ae4082d9911d009155e5b6e9e8e82a9a121387787190be1b9d362e2c6f2b1a"
+      }
     },
     {
       "name": "直流电流源 · classic",
       "refs": [],
       "status": "compatibility",
-      "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030"
+      "cell": 51,
+      "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030",
+      "outputs": {
+        "svg": "05e69df81461de7f966f9d3c5ae40e7b8a85401f3031615d7a15940f802f0d68",
+        "circuitikz": "aa10f3be8f71e3eb90bc8a0159db29fd7493be5b5a267c7c33d00f662c809d67",
+        "schemdraw": "fb51a77900f3472ac2b1ba690d8d5bfc8b7509ebdb98a00b252011d99cf782b4"
+      }
     },
     {
       "name": "运放 · classic",
       "refs": [],
       "status": "compatibility",
-      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab"
+      "cell": 52,
+      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab",
+      "outputs": {
+        "svg": "792c8e26010a362831359e219e642a6437c9016c89b3b48182f5f299412a8c91",
+        "circuitikz": "1a499db24d235b3180c8958b280d633d5b2edea287d186047fefdc725eec9ee1",
+        "schemdraw": "4214421baac9a8301d414c3f608c9045f413dcc0492b83398eb6b735df892d4b"
+      }
     },
     {
       "name": "运放 · classic signals",
       "refs": [],
       "status": "compatibility",
-      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237"
+      "cell": 53,
+      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237",
+      "outputs": {
+        "svg": "84ce079dda045ca609065dab8c29b2a7782eb29d40edd70ce685c1b2c6b4f742",
+        "circuitikz": "7f963317700b995cfb59c58a4d04df1b958962a792cab960a6b61298815968c9",
+        "schemdraw": "34171f52bde6af60e66902b008c4b66323623fcf1b298e83f607c8436758ab8b"
+      }
     }
   ]
 }

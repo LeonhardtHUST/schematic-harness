@@ -5,6 +5,12 @@ import {
   isOpenCrossingQuestion,
 } from './crossing-targets.js';
 import { assertSafeData, requireRecord } from './data.js';
+import {
+  canReviewAsGate,
+  canonicalLogicType,
+  familyQuestion,
+  needsGateReview,
+} from './logic-styles.js';
 import { analyzeIR } from './topology.js';
 
 export const IR_VERSION = 'schematic-ir/1.0';
@@ -240,17 +246,54 @@ export function applyReadingConfirmation(state, request) {
     fail('IR_PATCH_INVALID', 'Expected a provisional image Reader transcription');
   const crossings = new Map(ir.observations.crossings.map((c) => [c.id, c]));
   const owners = crossingTargetOwners(crossings.keys());
-  for (const { target, resolution_status } of ir.uncertainties ?? []) {
+  const selected = request.abstractGates === undefined ? [] : request.abstractGates;
+  if (!Array.isArray(selected) || new Set(selected).size !== selected.length)
+    fail('IR_PATCH_INVALID', 'Expected distinct abstract gate IDs');
+  const keep = request.keepFamilies === undefined ? [] : request.keepFamilies;
+  if (!Array.isArray(keep) || new Set(keep).size !== keep.length)
+    fail('IR_PATCH_INVALID', 'Expected distinct symbol observation IDs');
+  const pending = new Set(keep);
+  const familyQuestions = [];
+  for (const question of ir.uncertainties ?? []) {
+    const { target, resolution_status } = question;
     const c = crossings.get(owners.get(target));
+    if (!owners.has(target) && pending.has(target)) {
+      const chip = ir.components.find((chip) => chip.symbol_observation === target);
+      if (chip && selected.includes(chip.id) && familyQuestion(ir, chip) === question) {
+        familyQuestions.push(question);
+        pending.delete(target);
+        continue;
+      }
+    }
     if (!c?.user_confirmation || c.resolution !== resolution_status)
       fail('IR_READING_INCOMPLETE', 'Resolve all open Reader questions first');
   }
+  if (pending.size) fail('IR_PATCH_INVALID', 'Unknown symbol family question');
+  if (familyQuestions.length)
+    ir.uncertainties = ir.uncertainties.filter((q) => !familyQuestions.includes(q));
+  const components = new Map(ir.components.map((chip) => [chip.id, chip]));
+  const abstractGates = selected.map((id) => {
+    const chip = components.get(id);
+    if (!chip || !canReviewAsGate(chip))
+      fail(
+        'IR_PATCH_INVALID',
+        'Only standalone gates with all signal pins can be reviewed as abstract gates',
+      );
+    const original = { id, type: chip.type };
+    for (const key of ['device_class', 'pins_unobserved'])
+      if (Object.hasOwn(chip, key)) original[key] = chip[key];
+    chip.type = canonicalLogicType(chip.type);
+    chip.device_class = 'logic_gate';
+    delete chip.pins_unobserved;
+    return original;
+  });
   ir.read_status = 'author-confirmed';
   if (!ir.components.length || !validateIRLifecycle(ir).topology.safe_for_full_netlist)
     fail('IR_READING_INCOMPLETE', 'Review the components and all crossings first');
   for (const chip of ir.components) {
     const pins = { ...chip.terminals, ...chip.power_terminals, ...chip.power_unit_connections };
     if (
+      (canReviewAsGate(chip) && needsGateReview(chip)) ||
       chip.pins_unobserved?.length ||
       !Object.keys(pins).length ||
       Object.entries(pins).some(([pin, net]) => !pin.trim() || !net?.trim()) ||
@@ -271,6 +314,8 @@ export function applyReadingConfirmation(state, request) {
       {
         revision,
         action: 'reading-confirmation',
+        ...(abstractGates.length && { abstractGates }),
+        ...(familyQuestions.length && { familyQuestions }),
         previousHash: state.hash,
         hash,
         note: request.note.trim(),

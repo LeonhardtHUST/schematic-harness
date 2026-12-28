@@ -25,6 +25,71 @@ const aliases = new Map(
 );
 export const canonicalLogicType = (type) => aliases.get(type) ?? type;
 
+// Reader aliases may describe abstract gates. Never hide a physical part or a signal pin.
+const deviceFields = [
+  'value',
+  'model',
+  'spice_value',
+  'device_kind',
+  'package_id',
+  'package_units',
+  'power_terminals',
+  'power_unit_connections',
+  'required_supply_pins',
+];
+export function signalGatePins(chip) {
+  const type = canonicalLogicType(chip.type);
+  if (!LOGIC_GATE_TYPES.includes(type) || deviceFields.some((key) => Object.hasOwn(chip, key)))
+    return null;
+  return type === 'logic_basic.not' ? ['A', 'Y'] : ['A', 'B', 'Y'];
+}
+export function unobservedSupplies(missing = []) {
+  return (
+    Array.isArray(missing) &&
+    new Set(missing).size === missing.length &&
+    (missing.every((pin) => pin === 'VCC' || pin === 'GND') ||
+      (missing.length === 2 && missing.includes('power') && missing.includes('return')))
+  );
+}
+
+export function needsGateReview(chip) {
+  return (
+    chip.device_class !== 'logic_gate' ||
+    chip.type !== canonicalLogicType(chip.type) ||
+    !!chip.pins_unobserved?.length
+  );
+}
+export function canReviewAsGate(chip) {
+  const pins = signalGatePins(chip);
+  const missing = chip.pins_unobserved === undefined ? [] : chip.pins_unobserved;
+  return (
+    !!pins &&
+    [undefined, 'logic', 'logic_gate'].includes(chip.device_class) &&
+    Object.keys(chip.terminals ?? {}).length === pins.length &&
+    pins.every((pin) => typeof chip.terminals[pin] === 'string' && chip.terminals[pin].trim()) &&
+    unobservedSupplies(missing)
+  );
+}
+
+// Keep indistinguishable symbol families as candidates after a separate
+// decision about the gate's function.
+export function familyQuestion(ir, chip) {
+  const id = chip.symbol_observation;
+  const both = (a) => Array.isArray(a) && a.length === 2 && a.includes('IEC') && a.includes('GB/T');
+  if (
+    !canReviewAsGate(chip) ||
+    !both(chip.symbol_origin?.candidate_families) ||
+    typeof id !== 'string' ||
+    !id ||
+    !Array.isArray(ir.observations.symbols) ||
+    ir.observations.symbols.filter((s) => s?.id === id).length !== 1 ||
+    ir.components.filter((c) => c.symbol_observation === id).length !== 1
+  )
+    return;
+  const questions = ir.uncertainties?.filter((q) => q.target === id);
+  if (questions?.length === 1 && both(questions[0].alternatives)) return questions[0];
+}
+
 export function standaloneGate(component) {
   return (
     LOGIC_GATE_TYPES.includes(canonicalLogicType(component?.type)) &&

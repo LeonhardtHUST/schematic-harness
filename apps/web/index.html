@@ -130,11 +130,13 @@ C1 OUT GND 0.000001 F</textarea>
           <label for="preset">符号标准</label>
           <select id="preset">
             <option value="default">默认 (IEEE + GB/T)</option>
+            <option value="custom">自定义门形</option>
             <option>gbt-strict</option>
             <option>iec-standard</option>
             <option>ieee-classic</option>
             <option>legacy-textbook</option>
           </select>
+          <div id="gateStyles" hidden></div>
           <label for="backend">输出格式</label>
           <select id="backend">
             <option value="svg">SVG 预览</option>
@@ -148,7 +150,7 @@ C1 OUT GND 0.000001 F</textarea>
           <p>图形符号尚未核验。三种输出共用画布上的器件位置、走线和图注。</p>
         </section>
         <section>
-          <h2>交点复核</h2>
+          <h2>读图与交点复核</h2>
           <div id="crossings"></div>
         </section>
         <section>

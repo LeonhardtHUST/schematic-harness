@@ -1,5 +1,21 @@
 # 符号库绘图检查
 
+## 混合门形和分叉
+
+![三个矩形门和三个特征形门，N3 的分叉有圆点，G6 左侧的交叉无圆点](mixed.png)
+
+用 [mixed.v](../hdl/examples/mixed.v) 和[六个独立门形选项](../../../scripts/check-symbols.mjs)生成此图。G1、G4、G6 用特征形，G2、G5 选 GB/T，G3 选 IEC。此前 G3 输出的两条路径起初重合，接点圆落在引脚上。现在两条线从同一端点出发、共用第一段并在首个拐点向相反方向分开时，圆点落在实际分叉处。第三条无关导线经过该点时不移入圆点。仅凭相交不会改变网络。三条以上分支或更长的重叠路径仍需另查。
+
+[CircuiTikZ PDF](mechanical/mixed/diagram.pdf) 与 [Schemdraw SVG](mechanical/mixed/diagram.svg) 均回读通过。[记录](mechanical/mixed/report.json)含 25 条开放路径、6 条闭合轮廓、21 个圆和 19 项文字。分叉点为纯填充圆，PDF 最大坐标偏差为 0.01062 个画布单位。
+
+### 独立读图
+
+新建的不继承对话的读图代理只收到上图和 [Reader 问卷](../../../packages/reader/index.js)的生成文本。[原答卷](mixed-reader.txt)与[测试](../../../tests/hdl/reader-review.test.js)按原字节保留。6 种门和 17 个信号端子都与生成图一致。答卷记录了 N3 带点的 T 形分叉和 A 与 N3 无点的 X 形交叉。它将后者保留为疑问，也未强行区分三个矩形门所属的标准族。未观察到的供电端写作 `power`、`return`。这一对通称仅按未观察项处理，不据此指定供电网络。
+
+测试以生成图为依据模拟复核。先单独确认 X1 断开，再显式选择六个抽象门。三个问题只给出 IEC 与 GB/T 两种选项，且分别对应唯一的符号观察和器件。在 `readingConfirmation.keepFamilies` 中明确选择 S2、S3 和 S5 后，服务把原问题移到 `history[].familyQuestions`，器件上保留两种候选。缺少选择、指向交点、夹带其他候选或端子不全时仍拒绝。实测导出与原文件比较通过，Lean 也核验了引脚、导出与参考文件。该测试未经过人工复核或生产 Reader 网关，证明范围不含图像识别和标准符合性。
+
+## 半加器和画布图册
+
 [修正后的半加器](half-adder.png)与[人工复核原图](../hdl/reader/source.png)使用同一份 [half.v](../hdl/examples/half.v)。原图保留作识图证据。下面按相同倍率对比两种收尾方式。左列重现旧代码用直线回到起点时的缺角，右列使用 SVG 的闭合命令 `Z`。
 
 ![G1 异或门与 G2 与门的左上角，左侧复现旧接缝，右侧为闭合轮廓](seams.png)

@@ -55,11 +55,14 @@ def compare_pdf(sheet):
     scale = .75
     assert delta([sheet["width"] * scale, sheet["height"] * scale], page.rect[2:]) < .01
     # Check explicit closepath separately. get_drawings expands h to a line.
-    closed = re.findall(rb"(?<!\S)(h\s+)?(?:B|S)(?!\S)", page.read_contents())
+    closed = re.findall(rb"(?<!\S)(h\s+)?(?:B|S|f)(?!\S)", page.read_contents())
     shapes = (i for i in sheet["items"] if i["kind"] != "text")
     errors = []
     for shape, path, close in zip(shapes, page.get_drawings(), closed, strict=True):
-        assert abs(path["width"] / scale - shape["width"]) < .001
+        if shape["stroke"] == "none":
+            assert path["type"] == "f" and path["width"] is None
+        else:
+            assert abs(path["width"] / scale - shape["width"]) < .001
         for field, key in (("stroke", "color"), ("fill", "fill")):
             if shape[field] == "none":
                 assert path[key] is None

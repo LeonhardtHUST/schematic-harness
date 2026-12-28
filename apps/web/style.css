@@ -224,6 +224,14 @@ p {
   margin: 10px 0 0;
   line-height: 1.6;
 }
+#crossings label {
+  display: block;
+  margin: 8px 0;
+  line-height: 1.5;
+}
+#gateStyles p {
+  margin: 0 0 10px;
+}
 #list {
   max-height: 25vh;
   overflow: auto;

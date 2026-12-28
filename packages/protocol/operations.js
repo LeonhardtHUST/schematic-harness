@@ -513,6 +513,19 @@ export function createOperations(runtime) {
       if (owner.documentId === documentId && (!owner.crossingId || owner.crossingId === crossingId))
         issuedReviews.delete(digest);
   }
+  // A gate projection or crossing edit can change the topology fingerprint.
+  // Carry forward only unchanged records issued for the preceding topology.
+  function registerReview(ir, next, changedCrossing) {
+    revoke(ir.document_id, changedCrossing);
+    if (ir.provenance?.reader)
+      issuedReviews.set(digestRecord(next), { documentId: ir.document_id });
+    for (const entry of reviewRecords(next.ir)) {
+      const crossingId = entry.originId;
+      if (crossingId !== changedCrossing && !issuedReviews.delete(reviewDigest(ir, entry)))
+        continue;
+      issuedReviews.set(reviewDigest(next.ir, entry), { documentId: ir.document_id, crossingId });
+    }
+  }
   // Grants this process already dispatched: one-shot even if the runner dies.
   const usedGrants = new Set();
   const { readConfig, renderRunner, simulationRunner, runnerClient } = runtime;
@@ -880,8 +893,7 @@ export function createOperations(runtime) {
       const next = applyReadingConfirmation(reviewBase(ir, state), readingConfirmation);
       for (const chip of next.ir.components)
         if (chip.device_class === 'logic_gate') conceptualGate(chip);
-      revoke(ir.document_id);
-      issuedReviews.set(digestRecord(next), { documentId: ir.document_id });
+      registerReview(ir, next);
       return { ...next, revision_state: next };
     },
 
@@ -891,20 +903,7 @@ export function createOperations(runtime) {
       const confirmation = options.crossingConfirmation;
       // Apply to the current editable document, not the embedded snapshot of its prior contents.
       const next = applyCrossingConfirmation(reviewBase(ir, state), confirmation);
-      // Each decision changes the topology fingerprint. Carry forward only
-      // unchanged records already issued for the preceding topology.
-      revoke(ir.document_id, confirmation.crossingId);
-      if (ir.provenance?.reader)
-        issuedReviews.set(digestRecord(next), { documentId: ir.document_id });
-      for (const entry of reviewRecords(next.ir)) {
-        const crossingId = entry.originId;
-        if (
-          crossingId !== confirmation.crossingId &&
-          !issuedReviews.delete(reviewDigest(ir, entry))
-        )
-          continue;
-        issuedReviews.set(reviewDigest(next.ir, entry), { documentId: ir.document_id, crossingId });
-      }
+      registerReview(ir, next, confirmation.crossingId);
       return { ...next, revision_state: next };
     },
 

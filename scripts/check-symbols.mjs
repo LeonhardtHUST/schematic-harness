@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LOGIC_STYLES } from '../packages/core/logic-styles.js';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, pins, prepare } from '../packages/editor/model.js';
@@ -6,6 +8,29 @@ import { importVerilog } from '../packages/hdl/import.js';
 import { renderSchematic } from '../packages/render/index.js';
 import { scene } from '../packages/editor/draw.js';
 import { embedFonts } from '../packages/editor/fonts/index.js';
+
+export function mixedGates() {
+  const source = readFileSync(
+    new URL('../docs/evidence/hdl/examples/mixed.v', import.meta.url),
+    'utf8',
+  );
+  const { ir, contract } = importVerilog(source, 'gates');
+  const { ieee, iec, gbt } = LOGIC_STYLES;
+  const parts = [
+    [0, 0],
+    [0, 180],
+    [280, 90],
+    [280, 320],
+    [560, 260],
+    [560, 0],
+  ].map(([x, y], i) => ({ id: 'G' + (i + 1), x, y, rotation: 0 }));
+  const options = {
+    preset: 'custom',
+    layout: { parts },
+    symbol_instance_overrides: { G1: ieee, G2: gbt, G3: iec, G4: ieee, G5: gbt, G6: ieee },
+  };
+  return { ir, contract, options };
+}
 
 export function symbolCases() {
   const cases = [];
@@ -244,6 +269,12 @@ async function atlas(cases, target) {
     await page.setContent('<body style="margin:0">' + svg + '</body>');
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(target, 'half-adder.png') });
+    const mixed = mixedGates();
+    const diagram = renderSchematic(mixed.ir, mixed.options);
+    await page.setViewportSize({ width: 1656, height: 1142 });
+    await page.setContent('<body style="margin:0">' + diagram.svg + '</body>');
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'mixed.png') });
   } finally {
     await browser.close();
   }
