@@ -35,7 +35,7 @@ vp run start
 
 [符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 53 种绘制样例，附四向回读、半加器接缝对照及复验命令。[半加器](docs/evidence/symbols/half-adder.png)展示异或门输入的修正。按[图元读写与审核](docs/standards-audit/README.md)查看每个可见器件的参考条目、版次和复核范围。严格出图仍未放行。
 
-[16 位时序图稿](docs/evidence/hdl/artifact-json/README.md)和[64 门端子表](docs/evidence/hdl/scaled/performance-pins.md)已通过独立 Lean 核验。另用 [思源](docs/evidence/hdl/siyuan-release/README.md) 与 [DSH 发行版](docs/evidence/hdl/dsh-release/README.md)复测 `tower W=2` 的证明下载及附件或修订绑定。
+[16 位工作台](docs/evidence/hdl/design/README.md)可从 `capture.sv` 生成封装图稿、下载 Lean 证明并离线重放。[72、96 门端子表](docs/evidence/hdl/scaled/performance-bytes.md)的所有输出均已核验。另在[原生 Windows DSH](docs/evidence/hdl/dsh-native/README.md)私有桌面和[思源 Linux](docs/evidence/hdl/siyuan-release/README.md)复测 `tower W=2`。参见[混合门形与独立读图](docs/evidence/symbols/README.md#混合门形和分叉)。
 
 ## 开发和分发
 

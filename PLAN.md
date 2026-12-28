@@ -19,10 +19,10 @@
 - M7 [真实宿主](docs/evidence/hdl/hosts.md)已验证 DSH Web 原生面板、思源嵌入和 Windows Edge 访问 WSL 服务。工作台可为未收录的标量组合电路生成证明，分别显示反例与证明范围。下载后可用命令行独立重放。
 
 - [时序 JSON](docs/evidence/hdl/temporal-json/README.md)和[组合展开见证](docs/evidence/hdl/elaboration-json/README.md)已进入工作台核验。`hdl-design/3` 进一步把[实例表、时序图稿原文](docs/evidence/hdl/artifact-json/README.md)和物理引脚轨迹连在一起。[多层时序](docs/evidence/hdl/nested/README.md)覆盖参数传递、状态隔离和任意有限轨迹。[逐输出证明](docs/evidence/hdl/scaled/README.md)可核对端子并保留部分结果。
-- [16 位时序图稿](docs/evidence/hdl/artifact-json/README.md)完成独立 Lean 联合核验。另验证[64 门端子表](docs/evidence/hdl/scaled/performance-pins.md)的全部 64 个输出。两个样例分别验收，不能推断任意等规模图稿都可证明。
-- [思源 3.9.0](docs/evidence/hdl/siyuan-release/README.md)和 [DSH 桌面发行版](docs/evidence/hdl/dsh-release/README.md)在离线虚拟桌面核验 `tower W=2`。两份第三版证明按各自附件或修订绑定。DSH 使用 Wine，未验收原生 Windows 安装。
-- [符号标准审核](docs/standards-audit/README.md)覆盖 23 个器件、53 个样例和六类标记。读图与出图采用相同的六类单门判据，三种后端返回实际变体的对照编号。严格预设仍待独立批准。
+- [16 位工作台](docs/evidence/hdl/design/README.md)完成从 `capture.sv` 到 47 片芯片图稿的四组 Lean 核验，59 项审计均无公理依赖。[72、96 门端子表](docs/evidence/hdl/scaled/performance-bytes.md)均完成整图证明和冷重放。两类实测采用不同电路和证明目标。
+- [DSH 原生 Windows](docs/evidence/hdl/dsh-native/README.md)在不切换输入桌面的条件下完成 `tower W=2` 双会话和下载件重放。启动夹具拦截了系统协议注册。[思源 Linux](docs/evidence/hdl/siyuan-release/README.md)保留桌面实测，[Windows 商店版](docs/evidence/hdl/siyuan-native/README.md)只完成离线检查。
+- [符号标准审核](docs/standards-audit/README.md)覆盖 23 个器件、53 个样例和六类标记。三种后端可按位号混排门形。原始读图答卷支持逐门复核，标准版次不明时可保留候选。严格预设仍待独立批准。
 
-下一步按[行动和验收](docs/HDL-ROADMAP.md#本轮行动和下一阶段验收)复测十六位工作台全流程、72 门输入检查、目标版 IEC 和原生 Windows 发行环境。
+下一步按[行动和验收](docs/HDL-ROADMAP.md#本轮行动和下一阶段验收)降低驱动关系检查峰值，补独立规格和多层时序样例，核查目标版 IEC，并在隔离的 Windows 环境验证宿主默认入口与升级。
 
 进度见 [功能矩阵](docs/FEATURE-MATRIX.md)、[验收记录](docs/ACCEPTANCE.md) 和 [交接](docs/DELIVERY-HANDOFF.md)。
