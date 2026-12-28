@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
+import { symbolReference } from '../packages/render/symbol-reference.js';
 import { scene } from '../packages/editor/draw.js';
 import { symbolCases, inspectLibrary } from './check-symbols.mjs';
 
@@ -15,7 +16,6 @@ const references = read('sources.sha256');
 const { gates, packages, other } = rules;
 
 // Match the number on the original PDF page, never a copied image.
-// Some Chinese entries begin on the preceding page.
 function checkSources(dir) {
   const sources = new Map();
   for (const row of references.trimEnd().split('\n')) {
@@ -45,8 +45,7 @@ function checkSources(dir) {
       ['IEC', iec],
     ]) {
       const pages = sources.get(doc);
-      const start = doc !== 'IEC' && ['S01579', 'S01793'].includes(id) ? page - 2 : page - 1;
-      assert.ok(pages.slice(start, page).join('').includes(id), id + ' ' + doc + ' p.' + page);
+      assert.ok(pages[page - 1].includes(id), id + ' ' + doc + ' p.' + page);
     }
   }
 }
@@ -128,7 +127,7 @@ export function inspectFeatures(name, items) {
     assert.deepEqual(circles(body), bubble ? [[44, 0, 6]] : [], name);
     if (option === 'rectangular') {
       assert.deepEqual(outline, rectangle(38, 28), name);
-      assert.equal(body[1].text, mark, name);
+      assert.deepEqual([body[1].text, body[1].x, body[1].y], [mark, 0, -14], name);
       return [[id, ...(bubble ? ['S01467'] : [])], 'partial'];
     }
     assert.ok(option === undefined || option === 'alias', name);
@@ -164,7 +163,15 @@ export function inspectFeatures(name, items) {
       assert.deepEqual(outline[0], [-38, -28], name);
       if (straight) assert.deepEqual(outline.at(-2), [-38, 28], name);
     }
-    return [[id, 'A00348', 'IEEE91'], 'unverified'];
+    const clause = {
+      AND: '5.1-3',
+      OR: '5.1-1',
+      XOR: '5.1-11',
+      NOT: '5.1-13',
+      NAND: '5.1-17',
+      NOR: '5.1-1',
+    }[key];
+    return [['IEEE91:' + clause, 'A00348', ...(bubble ? ['IEEE91:3.1-2'] : [])], 'partial'];
   }
   assert.ok(Object.hasOwn(other, name), 'Missing review for ' + name);
   const [ref, result] = other[name];
@@ -328,7 +335,7 @@ export function inspectFeatures(name, items) {
     default:
       throw Error('Missing measurement for ' + name);
   }
-  return [[ref], result];
+  return [classic ? [] : [ref], result];
 }
 
 export function auditLibrary() {
@@ -341,7 +348,16 @@ export function auditLibrary() {
   );
   const cases = entries.map(({ name, p, styles }) => {
     const [refs, status] = inspectFeatures(name, scene(p, undefined, styles).items);
-    for (const id of refs) if (status !== 'compatibility' && !id.startsWith('IEEE')) used.add(id);
+    const [component] = p.ir.components;
+    assert.deepEqual(
+      symbolReference({ component, ...styles.get(component.id) }),
+      { refs, status },
+      name,
+    );
+    for (const id of refs) {
+      if (id.startsWith('IEEE')) assert.ok(Object.hasOwn(rules.ieee, id), name);
+      else used.add(id);
+    }
     const images = rotations.map((angle) => {
       p.layout.parts[0].rotation = angle;
       const { html, items } = scene(p, undefined, styles);
@@ -353,6 +369,12 @@ export function auditLibrary() {
   assert.equal(new Set(cases.map((c) => c.name)).size, cases.length);
   return {
     sources: hash(references),
+    pages: Object.fromEntries(
+      Object.entries({ ...rules.references, ...rules.ieee }).map(([id, values]) => [
+        id,
+        values.slice(0, -1),
+      ]),
+    ),
     rules: hash(read('current.yaml')),
     mechanical: hash(
       readFileSync(new URL('../docs/evidence/symbols/mechanical/report.json', import.meta.url)),

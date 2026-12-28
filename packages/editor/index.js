@@ -181,6 +181,7 @@ export function mountEditor(element, { project, onChange }) {
     }
     if (
       c.device_class === 'logic_gate' ||
+      /^logic(?:_basic)?\.(and|or|xor|not|nand|nor)$/.test(c.type) ||
       c.package_units ||
       ['SN74HC00N', 'LM393P', 'ADS8681W'].includes(c.value)
     ) {

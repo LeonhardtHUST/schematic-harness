@@ -42,6 +42,18 @@ test('Browser: edit, connect, branch, drag bend and undo', { skip: !browser }, a
  if(!state.layout.parts[0].labels.ref)throw Error('label undo failed')
  if(!editor.svg().includes('Draft')) throw Error('no draft disclosure')
  editor.destroy()
+ const chip = {id:'G1', type:'logic.xor', terminals:{A:'A',B:'B',Y:'SUM'}}
+ const reader = mountEditor(document.querySelector('#root'),{
+   project:{ir:{components:[chip],nets:{A:{},B:{},SUM:{}}}},
+   onChange:()=>{throw Error('changed observed gate')}
+ })
+ window.prompt=()=>{throw Error('unexpected gate value prompt')}
+ document.querySelector('svg').setPointerCapture=()=>{}
+ pointer('[data-part="0"]')
+ pointer('svg','pointerup')
+ click('属性')
+ if(!document.querySelector('#root').textContent.includes('Y = SUM'))throw Error('missing gate pin summary')
+ reader.destroy()
  document.body.textContent='PASS'
  </script>`;
   const server = createServer((req, res) => {

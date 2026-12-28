@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, pins, prepare } from '../packages/editor/model.js';
+import { importVerilog } from '../packages/hdl/import.js';
+import { renderSchematic } from '../packages/render/index.js';
 import { scene } from '../packages/editor/draw.js';
 import { embedFonts } from '../packages/editor/fonts/index.js';
 
@@ -117,7 +119,11 @@ export function inspectSymbol({ p, styles, name }, view, interactive) {
     const lead = items[items.indexOf(pad) - 1];
     assert.deepEqual(lead.points[1], [pad.x, pad.y], name);
     assert.ok(
-      body.some((shape) => touches(lead.points[0], shape)),
+      body.some(
+        (shape) =>
+          touches(lead.points[0], shape) &&
+          (!/^logic(?:_basic)?\.xor$/.test(c.type) || !!shape.closed),
+      ),
       name + ' detached pin ' + pad.pin,
     );
   }
@@ -228,6 +234,16 @@ async function atlas(cases, target) {
         panels.join(''),
     );
     await page.screenshot({ path: join(target, 'seams.png') });
+    const source = await readFile(
+      new URL('../docs/evidence/hdl/examples/half.v', import.meta.url),
+      'utf8',
+    );
+    const { ir } = importVerilog(source, 'gates');
+    const { svg } = renderSchematic(ir, { backend: 'svg' });
+    await page.setViewportSize({ width: 1100, height: 1070 });
+    await page.setContent('<body style="margin:0">' + svg + '</body>');
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'half-adder.png') });
   } finally {
     await browser.close();
   }

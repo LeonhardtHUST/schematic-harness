@@ -1,0 +1,20 @@
+{
+  "pack_sha256": "bc17ac2c482d0615e3cc691a779a2d206ed3bda71142964793c52a67eaf067c6",
+  "manifest_files": 123,
+  "source_files": 25,
+  "gbt": {
+    "standard_in_source_edition": 1566,
+    "withdrawn_reference_only": 268,
+    "hold_source_conflict": 1
+  },
+  "iec": 1575,
+  "ieee": {
+    "IEEE91": 247,
+    "IEEE315": 1256,
+    "IEEE315A": 929
+  },
+  "boxes": 3424,
+  "project_references": 46,
+  "rules": "2c3a58d0ab8efd391427dd733898b6c25ac2da995476c367086d27c4c518577c",
+  "sources": "2fd56b22120213f7318cf2d3fa8ce6873a576e80f9d015af059905114b96fed5"
+}

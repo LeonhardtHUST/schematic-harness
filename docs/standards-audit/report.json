@@ -1,7 +1,195 @@
 {
-  "sources": "5776ebcd79761efa8800460c6cd27ef735c4200ccbd462c538a44b2724168be8",
-  "rules": "3a32ae71c17211cac9ebba0ebf3cac0f0a0ca324d511ee372dae295c98ce8459",
-  "mechanical": "d196d159aa950f4c2e24808c1bfec148b64d9d7b08cb2b383dbf8e55720360ee",
+  "sources": "2fd56b22120213f7318cf2d3fa8ce6873a576e80f9d015af059905114b96fed5",
+  "pages": {
+    "S00555": [
+      4,
+      5,
+      500
+    ],
+    "S00567": [
+      4,
+      8,
+      511
+    ],
+    "S00583": [
+      4,
+      12,
+      519
+    ],
+    "S00206": [
+      2,
+      61,
+      194
+    ],
+    "S00205": [
+      2,
+      61,
+      193
+    ],
+    "S00227": [
+      7,
+      10,
+      212
+    ],
+    "S00017": [
+      3,
+      11,
+      19
+    ],
+    "S01782": [
+      13,
+      22,
+      1501
+    ],
+    "S01801": [
+      13,
+      32,
+      1521
+    ],
+    "S01793": [
+      13,
+      28,
+      1513
+    ],
+    "S01567": [
+      12,
+      54,
+      1260
+    ],
+    "S01566": [
+      12,
+      54,
+      1259
+    ],
+    "S01574": [
+      12,
+      57,
+      1267
+    ],
+    "S01576": [
+      12,
+      58,
+      1269
+    ],
+    "S01579": [
+      12,
+      59,
+      1272
+    ],
+    "S01580": [
+      12,
+      60,
+      1273
+    ],
+    "S01467": [
+      12,
+      7,
+      1153
+    ],
+    "S01665": [
+      12,
+      107,
+      1359
+    ],
+    "S00200": [
+      2,
+      59,
+      190
+    ],
+    "S00016": [
+      3,
+      11,
+      18
+    ],
+    "S00019": [
+      3,
+      12,
+      21
+    ],
+    "S00020": [
+      3,
+      12,
+      22
+    ],
+    "S00022": [
+      3,
+      13,
+      24
+    ],
+    "A00348": [
+      12,
+      205,
+      1944
+    ],
+    "IEEE91:3.1-2": [
+      26
+    ],
+    "IEEE91:3.1-6": [
+      26
+    ],
+    "IEEE91:3.1-9": [
+      26
+    ],
+    "IEEE91:5.1-1": [
+      71
+    ],
+    "IEEE91:5.1-3": [
+      71
+    ],
+    "IEEE91:5.1-11": [
+      73
+    ],
+    "IEEE91:5.1-13": [
+      73
+    ],
+    "IEEE91:5.1-17": [
+      74
+    ],
+    "IEEE91:5.1-18": [
+      74
+    ],
+    "IEEE91:5.9-7": [
+      104
+    ],
+    "IEEE315:2.1.1": [
+      40
+    ],
+    "IEEE315:2.2.1": [
+      44
+    ],
+    "IEEE315:3.1.5": [
+      60
+    ],
+    "IEEE315:3.1.6": [
+      60
+    ],
+    "IEEE315:4.3.2": [
+      74
+    ],
+    "IEEE315:5.1.1": [
+      99
+    ],
+    "IEEE315:6.2.1": [
+      109
+    ],
+    "IEEE315:17.1": [
+      212
+    ],
+    "IEEE315A:2.18.1": [
+      15
+    ],
+    "IEEE315A:2.18.2": [
+      15
+    ],
+    "IEEE315A:6.2.1": [
+      25
+    ],
+    "IEEE315A:17.10.4.2": [
+      53
+    ]
+  },
+  "rules": "2c3a58d0ab8efd391427dd733898b6c25ac2da995476c367086d27c4c518577c",
+  "mechanical": "a6a00f1ff19f0a73d54041703f3ee83faec680045fb673b9ac9423339ef68ee6",
   "devices": 23,
   "poses": 212,
   "pins": 1344,
@@ -23,7 +211,7 @@
     {
       "name": "电阻 · zigzag",
       "refs": [
-        "IEEE315"
+        "IEEE315:2.1.1"
       ],
       "status": "partial",
       "geometry": "51353ccf7efb47e8846b8e538bb9606c0aa77ee2d007afffa0be0577fe465e6e"
@@ -63,7 +251,7 @@
     {
       "name": "开关",
       "refs": [
-        "S00227"
+        "IEEE315:4.3.2"
       ],
       "status": "partial",
       "geometry": "b3cd7b30d1ac3522ded7fbaeef9a32ec118aafd0bbbe30bb91a59985aa5e0351"
@@ -103,11 +291,10 @@
     {
       "name": "AND",
       "refs": [
-        "S01567",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-3",
+        "A00348"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
     },
     {
@@ -116,26 +303,24 @@
         "S01567"
       ],
       "status": "partial",
-      "geometry": "e043154eaba68a13071bb495a3f2379f01bb6c7b69b819fceba6f8d5150bdc6c"
+      "geometry": "047bb0f7de7bd72dccd597db3d99f6344ee57908fba0040ed056c75f17eca801"
     },
     {
       "name": "AND · alias",
       "refs": [
-        "S01567",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-3",
+        "A00348"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "f51c2b25f6080b6a5dd42387fbbf0192b89b8a29282b143d7f8de26a17abaa95"
     },
     {
       "name": "OR",
       "refs": [
-        "S01566",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-1",
+        "A00348"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
     },
     {
@@ -144,16 +329,15 @@
         "S01566"
       ],
       "status": "partial",
-      "geometry": "5ed1c6beb5f0451bff8acdd439a58c712d33e76a71540f4af159a0687b692605"
+      "geometry": "06b232433c7ad6bcf07b9b62f2c24ee8e6d445f21535260a922ed76cb0a01269"
     },
     {
       "name": "OR · alias",
       "refs": [
-        "S01566",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-1",
+        "A00348"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "43b6f3eb33e3b9b1ca6d8a653fe995bbfeb3e2c6b40323f8da049dabd4119962"
     },
     {
@@ -223,12 +407,11 @@
     {
       "name": "XOR",
       "refs": [
-        "S01574",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-11",
+        "A00348"
       ],
-      "status": "unverified",
-      "geometry": "7c5755ca693da695e6ce0e56b49a1aa803593d2dc19442f731bf3531daf8b24a"
+      "status": "partial",
+      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc"
     },
     {
       "name": "XOR · rectangular",
@@ -236,26 +419,25 @@
         "S01574"
       ],
       "status": "partial",
-      "geometry": "fca74f72a8e6699388465e69cec1a4aba0683fb50483f6e67ed9c382ce8f6081"
+      "geometry": "4fdfece20f0727757f2b3870f7ed34bb73b3ca048b0fc47434a9e48ae14c4db5"
     },
     {
       "name": "XOR · alias",
       "refs": [
-        "S01574",
-        "A00348",
-        "IEEE91"
+        "IEEE91:5.1-11",
+        "A00348"
       ],
-      "status": "unverified",
-      "geometry": "7c5755ca693da695e6ce0e56b49a1aa803593d2dc19442f731bf3531daf8b24a"
+      "status": "partial",
+      "geometry": "50181e1587c76ed528a854379ce9bc7a9c61abf97010715fff0cae0cb03dedbc"
     },
     {
       "name": "NOT",
       "refs": [
-        "S01576",
+        "IEEE91:5.1-13",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
     },
     {
@@ -265,26 +447,26 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "3cd52836648fde98268712517318bbf5efd70785b5cf20eb4e97d38b9231f872"
+      "geometry": "3c38a932beeb6e2a76a40b96bdb6e99b277679961d72c36a1bfdf692d5c69541"
     },
     {
       "name": "NOT · alias",
       "refs": [
-        "S01576",
+        "IEEE91:5.1-13",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "3a8df8cd2710932a8a53f51944ec8003214416f544dabdbbf929c2a982ad396c"
     },
     {
       "name": "NAND",
       "refs": [
-        "S01579",
+        "IEEE91:5.1-17",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
     },
     {
@@ -294,26 +476,26 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "4c54befbc1122de792560b627f56e56d7e1e52f1b77910a5102af3bd28ec977c"
+      "geometry": "ac9ee266d9ef5b4bd744933361d59932d0f64be62e2074f81dd88e25eb7509ec"
     },
     {
       "name": "NAND · alias",
       "refs": [
-        "S01579",
+        "IEEE91:5.1-17",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "635415d4abd3ff870acd14c44adcca51425b7b63e01dc7ac74900d53b26fa39f"
     },
     {
       "name": "NOR",
       "refs": [
-        "S01580",
+        "IEEE91:5.1-1",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
     },
     {
@@ -323,16 +505,16 @@
         "S01467"
       ],
       "status": "partial",
-      "geometry": "10f641d4bbd5a4983067a09e3a628d19abe981c0e1181e6cdf284689be42172e"
+      "geometry": "d558c446184ea2c02ca7c582139d7fddee788f79325408416fa4fb8c2d81d414"
     },
     {
       "name": "NOR · alias",
       "refs": [
-        "S01580",
+        "IEEE91:5.1-1",
         "A00348",
-        "IEEE91"
+        "IEEE91:3.1-2"
       ],
-      "status": "unverified",
+      "status": "partial",
       "geometry": "3cd4fe838b451c83c5ca24a75422e9e73d214a5658a2cc64cf2839be5ae4d527"
     },
     {
@@ -433,33 +615,25 @@
     },
     {
       "name": "直流电压源 · classic",
-      "refs": [
-        "classic"
-      ],
+      "refs": [],
       "status": "compatibility",
       "geometry": "3881a409c568d247fa9a6ae55d17428350091e999939e7687974bf60f8bf60b2"
     },
     {
       "name": "直流电流源 · classic",
-      "refs": [
-        "classic"
-      ],
+      "refs": [],
       "status": "compatibility",
       "geometry": "6feb6af439c4845979f6c7558dd820cda7cf56c522c130def5d8cc2fc56bc030"
     },
     {
       "name": "运放 · classic",
-      "refs": [
-        "classic"
-      ],
+      "refs": [],
       "status": "compatibility",
       "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab"
     },
     {
       "name": "运放 · classic signals",
-      "refs": [
-        "classic"
-      ],
+      "refs": [],
       "status": "compatibility",
       "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237"
     }

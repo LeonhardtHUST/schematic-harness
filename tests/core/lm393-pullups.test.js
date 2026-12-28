@@ -416,8 +416,22 @@ for (const reverse of [false, true]) {
       }
       assert.equal([...result.svg.matchAll(/data-omitted-pullup=/g)].length, 2);
       assert.deepEqual(result.report.omitted_pullups, omittedReport);
+      for (const row of result.report.components) {
+        const reference = baseline.report.components.find((c) => c.id === row.id).symbol_reference;
+        assert.ok(reference);
+        assert.deepEqual(
+          row.symbol_reference,
+          ['R1', 'R2'].includes(row.id) ? undefined : reference,
+        );
+      }
       const electrical = (components) =>
-        components.map(({ power_presentation: _powerPresentation, ...component }) => component);
+        components.map(
+          ({
+            power_presentation: _powerPresentation,
+            symbol_reference: _reference,
+            ...component
+          }) => component,
+        );
       assert.deepEqual(
         electrical(result.report.components),
         electrical(baseline.report.components),

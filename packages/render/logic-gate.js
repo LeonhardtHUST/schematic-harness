@@ -1,5 +1,5 @@
 import { has, requireRecord } from '../core/data.js';
-import { canonicalLogicType, LOGIC_GATE_TYPES, LOGIC_STYLES } from '../core/logic-styles.js';
+import { standaloneGate, LOGIC_STYLES } from '../core/logic-styles.js';
 import { resolvePower } from '../core/policies.js';
 import { text } from './escape.js';
 
@@ -11,7 +11,7 @@ export function logicInstanceOverrides(components, input) {
   const reject = () => {
     throw Object.assign(
       new Error(
-        'symbol instance overrides require an exact AND/OR reference and complete candidate style',
+        'symbol instance overrides require an exact standalone gate reference and complete candidate style',
       ),
       { code: 'RENDER_INSTANCE_OVERRIDE_INVALID' },
     );
@@ -21,14 +21,7 @@ export function logicInstanceOverrides(components, input) {
   } catch {
     reject();
   }
-  const allowed = new Set(
-    components
-      .filter(
-        ({ type, package_units }) =>
-          empty(package_units) && LOGIC_GATE_TYPES.includes(canonicalLogicType(type)),
-      )
-      .map(({ id }) => id),
-  );
+  const allowed = new Set(components.filter(standaloneGate).map(({ id }) => id));
   const override = new Map();
   const fields = ['system', 'standard', 'style'];
   for (const [id, style] of Object.entries(input)) {
@@ -51,6 +44,17 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
       { code: 'RENDER_UNSUPPORTED' },
     );
   };
+  // A provisional drawing may explicitly leave supply names unobserved.
+  // The render entry point forbids all source exports in that state.
+  const missing = component.pins_unobserved;
+  if (
+    missing !== undefined &&
+    (!Array.isArray(missing) ||
+      (missing.length &&
+        (!['draft', 'provisional'].includes(ir.read_status) ||
+          !missing.every((pin) => pin === 'VCC' || pin === 'GND'))))
+  )
+    reject();
   const pins = component.type === 'logic_basic.not' ? ['A', 'Y'] : ['A', 'B', 'Y'];
   if (
     !record(component.terminals) ||
@@ -75,9 +79,7 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
     !empty(component.package_units) ||
     !empty(component.model) ||
     (component.required_supply_pins !== undefined &&
-      (!Array.isArray(component.required_supply_pins) || component.required_supply_pins.length)) ||
-    (component.pins_unobserved !== undefined &&
-      (!Array.isArray(component.pins_unobserved) || component.pins_unobserved.length))
+      (!Array.isArray(component.required_supply_pins) || component.required_supply_pins.length))
   )
     reject();
   const logic_shape =

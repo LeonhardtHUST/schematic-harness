@@ -95,6 +95,15 @@ async function review(client, ir, action, options = {}) {
 
 test('blind Reader transcription requires a crossing decision and a separate session-bound review before HDL export', async (t) => {
   const c = await session(t);
+  const raw = parseReaderResult(read('blind.txt'), 'isolated-codex-agent');
+  const preview = await c.operate('render', raw, { backend: 'svg' });
+  assert.deepEqual(preview.report.components[0].symbol_reference.refs, ['IEEE91:5.1-11', 'A00348']);
+  assert.deepEqual(preview.report.components[0].pins_unobserved, ['VCC', 'GND']);
+  assert.deepEqual(preview.report.unresolved_crossings, ['x1']);
+  assert.match(preview.svg, /UNRESOLVED CONNECTIVITY/);
+  await assert.rejects(c.operate('render', raw, { backend: 'schemdraw' }), {
+    code: 'RENDER_UNSUPPORTED',
+  });
   const draft = transcription();
   const exportHDL = (ir) => c.operate('verilog', ir, { style, contract, verify: { reference } });
   await assert.rejects(exportHDL(draft), /unresolved schematic/);
@@ -110,6 +119,17 @@ test('blind Reader transcription requires a crossing decision and a separate ses
     ['crossing-confirmation', 'reading-confirmation'],
   );
   assert.equal(state.history.at(-1).note, note);
+  for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
+    const { report, svg, source } = await c.operate('render', ir, { backend });
+    assert.deepEqual(
+      report.components.map((c) => c.symbol_reference.refs[0]),
+      ['IEEE91:5.1-11', 'IEEE91:5.1-3'],
+    );
+    assert.deepEqual(report.unresolved_crossings, []);
+    assert.ok(report.crossings[0].user_confirmed);
+    assert.doesNotMatch(svg, /UNRESOLVED CONNECTIVITY/);
+    if (backend !== 'svg') assert.ok(source);
+  }
   const result = await c.prove(ir, { style, contract, reference });
   assert.equal(result.source, (await exportHDL(ir)).source);
   assert.equal(result.verification.readback.status, 'PASS');
@@ -153,6 +173,9 @@ test('blind Reader transcription requires a crossing decision and a separate ses
     { style, contract, reference },
   );
   const other = await session(t);
+  await assert.rejects(other.operate('render', ir, { backend: 'schemdraw' }), {
+    code: 'IR_CONFIRMATION_UNVERIFIED',
+  });
   await assert.rejects(other.prove(ir, { style, contract, reference }), {
     code: 'IR_CONFIRMATION_UNVERIFIED',
   });

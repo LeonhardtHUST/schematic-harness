@@ -50,6 +50,7 @@ execFileSync('tar', [
   '--exclude=node_modules',
   '--exclude=__pycache__',
   '--exclude=*.pyc',
+  '--exclude=标准化图元参考包*',
   '-czf',
   'dist/' + release,
   ...files,

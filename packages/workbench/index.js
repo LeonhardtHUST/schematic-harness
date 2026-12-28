@@ -325,10 +325,10 @@ async function list() {
 async function preview() {
   const version = epoch;
   const preset = $('preset').value;
-  await op('render', { backend: 'svg', preset, layout: project.layout });
+  const rendered = await op('render', { backend: 'svg', preset, layout: project.layout });
   if (preset !== $('preset').value) throw Error('预设已更改，请重新导出');
   current(version);
-  const svg = await prepareFonts(editor.svg());
+  const svg = await prepareFonts(rendered.svg);
   current(version);
   return svg;
 }

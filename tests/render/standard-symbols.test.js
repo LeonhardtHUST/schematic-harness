@@ -49,6 +49,7 @@ test('detect wrong functions, polarity, direction, bubbles, contacts and clock p
   }
   for (const [name, mutate] of [
     ['AND · rectangular', (a) => (a[1].text = '≥1')],
+    ['NOT · rectangular', (a) => (a[1].y = 0)],
     ['XOR', (a) => (a[1].closed = true)],
     ['NOT', (a) => a[1].x++],
     ['电感', (a) => (a[0].points[12][1] = -9)],

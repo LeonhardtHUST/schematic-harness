@@ -6,6 +6,7 @@ import {
   LOGIC_GATE_TYPES,
   LOGIC_STYLES,
   canonicalLogicType,
+  standaloneGate,
 } from '../core/logic-styles.js';
 import { analyzeIR } from '../core/topology.js';
 import { HUMAN_REVIEW_FIELDS, crossingTargetOwners } from '../core/crossing-targets.js';
@@ -381,7 +382,7 @@ function logicOverrides(ir, options) {
   const reject = () => {
     throw new ProtocolError(
       'INVALID_REQUEST',
-      'render overrides require a supported AND/OR scope and complete candidate style',
+      'render overrides require a supported standalone gate scope and complete candidate style',
     );
   };
   function record(value) {
@@ -392,7 +393,9 @@ function logicOverrides(ir, options) {
     }
   }
   const components = Array.isArray(ir.components) ? ir.components : [];
-  const used = new Set(components.map((component) => canonicalLogicType(component?.type)));
+  const used = new Set(
+    components.filter(standaloneGate).map((component) => canonicalLogicType(component.type)),
+  );
   const result = {};
   for (const [key, allowed] of [
     ['category_overrides', LOGIC_GATE_TYPES.some((type) => used.has(type)) ? [LOGIC_CATEGORY] : []],

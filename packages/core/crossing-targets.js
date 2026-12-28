@@ -35,3 +35,19 @@ export const CROSSING_ONLY_FIELDS = Object.freeze([
 
 /** Fields that record a human decision, never a Reader observation. */
 export const HUMAN_REVIEW_FIELDS = Object.freeze(['user_confirmation', 'resolution_status']);
+
+// The protocol verifies the session-issued records. Here verify their meaning
+// for the electrical graph, retaining the history of resolved observations.
+export function hasOpenQuestions(ir) {
+  if (!ir.uncertainties?.length) return false;
+  const crossings = new Map((ir.observations?.crossings ?? []).map((x) => [x.id, x]));
+  const owners = crossingTargetOwners(crossings.keys());
+  return ir.uncertainties.some(({ target, resolution_status }) => {
+    const crossing = crossings.get(owners.get(target));
+    return (
+      !crossing?.user_confirmation ||
+      !['connected', 'disconnected'].includes(resolution_status) ||
+      crossing.resolution !== resolution_status
+    );
+  });
+}

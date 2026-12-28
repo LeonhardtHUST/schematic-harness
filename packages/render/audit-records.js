@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { canonicalLogicType } from '../core/logic-styles.js';
 import YAML from 'yaml';
 
 // Our own audit notes (no standard text or figures). Optional at runtime: an install
@@ -43,21 +44,10 @@ function loadIndex() {
   return cache;
 }
 
-// Image-derived IR may use short type names; records use the canonical ones.
-const ALIASES = new Map([
-  ['logic.and', 'logic_basic.and'],
-  ['logic.or', 'logic_basic.or'],
-  ['logic.nand', 'logic_basic.nand'],
-  ['logic.nor', 'logic_basic.nor'],
-  ['logic.xor', 'logic_basic.xor'],
-  ['logic.not', 'logic_basic.not'],
-]);
-const canonical = (type) => ALIASES.get(type) ?? type;
-
 /** Record ids that describe one IR component type, or null when unknown/unavailable. */
 export function auditRecordIds(type, records) {
   if (typeof type !== 'string') return null;
   const index = records === undefined ? loadIndex() : indexRecords(records);
-  const ids = index?.get(canonical(type));
+  const ids = index?.get(canonicalLogicType(type));
   return ids ? [...ids] : null;
 }

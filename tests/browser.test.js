@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -35,8 +36,10 @@ test(
     assert.equal((await page.locator('#canvas [data-part]').count()) >= 4, true);
     await page.click('#draw');
     await page.waitForFunction(() => document.querySelector('#title').value === 'LOWPASS');
+    await page.selectOption('#preset', 'ieee-classic');
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#svg')]);
     assert.match(download.suggestedFilename(), /svg$/);
+    assert.match(await readFile(await download.path(), 'utf8'), /L-20 -10L-12 10/);
     if (process.env.SCHEMATIC_SCREENSHOT)
       await page.screenshot({ path: process.env.SCHEMATIC_SCREENSHOT });
   },

@@ -28,6 +28,10 @@ test('catch the old butt caps on G1/G2, a closed XOR arc and a detached input', 
       ui.html = before.replace('L-46 28"', 'L-46 28Z"');
       assert.throws(check, /closure/);
       ui.html = before;
+      const input = view.items[view.items.findIndex((item) => item.pin === 'B') - 1];
+      input.points[0][0] = -36.25;
+      assert.throws(check, /detached pin B/);
+      input.points[0][0] = -28.25;
     }
     view.items[view.items.findIndex((item) => item.pin === 'A') - 1].points[0][0] -= 1;
     assert.throws(check, /detached pin/);

@@ -1,3 +1,4 @@
+import { hasOpenQuestions } from '../core/crossing-targets.js';
 import { colorDrawing, colorSvg } from '../core/diagram-colors.js';
 import { prepare, drawing, snapshot, scene } from '../client/editor/canvas.js';
 import { canvasPython } from './canvas-python.js';
@@ -19,6 +20,7 @@ import { prepareLm393 } from './lm393.js';
 import { prepareAds8681w, ads8681wVisibleDomains } from './ads8681w.js';
 import { prepareLogicGate, logicInstanceOverrides } from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
+import { symbolReference } from './symbol-reference.js';
 import { auditRecordIds } from './audit-records.js';
 
 const SUPPORTED = new Map([
@@ -228,7 +230,9 @@ export function renderSchematic(ir, options = {}) {
     crossingGlyph(preset, true, { historical_override: compatibility });
   const uncertain =
     analysis.topology.ambiguous_crossings.length ||
-    ir.uncertainties?.length ||
+    (['author-confirmed', 'verified'].includes(ir.read_status)
+      ? hasOpenQuestions(ir)
+      : ir.uncertainties?.length) ||
     ir.components.some((c) => c.pins_unobserved?.length);
   if (uncertain && backend !== 'svg')
     throw unsupported('unresolved crossings or uncertainties block render source export');
@@ -278,12 +282,10 @@ export function renderSchematic(ir, options = {}) {
         },
       };
     }
+    if (Object.keys(component.package_units ?? {}).length)
+      throw unsupported(`${component.id}: unexpected package units for a standalone symbol`);
     const logicAlias = canonicalLogicType(component.type);
-    if (
-      LOGIC_GATE_TYPES.includes(logicAlias) ||
-      (component.device_class === 'logic_gate' &&
-        /^logic_basic\.(nand|nor|xor|not)$/.test(logicAlias))
-    ) {
+    if (LOGIC_GATE_TYPES.includes(logicAlias)) {
       if (
         backend !== 'svg' &&
         !['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status)
@@ -300,7 +302,7 @@ export function renderSchematic(ir, options = {}) {
         category_overrides,
       });
       // The Reader may emit the short logic.* alias; normalize only the
-      // preview row so the IR and report retain the observed type.
+      // preview row. The input IR retains its observed type.
       return {
         ...prepareLogicGate(
           logicAlias === component.type ? component : { ...component, type: logicAlias },
@@ -539,6 +541,9 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.kind === 'logic-gate' ? { logic_shape: row.logic_shape } : {}),
+      ...(row.kind === 'logic-gate' && row.component.pins_unobserved?.length
+        ? { pins_unobserved: [...row.component.pins_unobserved] }
+        : {}),
       ...(row.symbol_override_scope ? { symbol_override_scope: row.symbol_override_scope } : {}),
       ...(row.kind === 'switch' ? { switch_state: row.switch_state } : {}),
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
@@ -557,6 +562,7 @@ export function renderSchematic(ir, options = {}) {
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
       symbol_origin: row.origin,
+      ...(!omitted.has(row.component.id) ? { symbol_reference: symbolReference(row) } : {}),
       ...(auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),

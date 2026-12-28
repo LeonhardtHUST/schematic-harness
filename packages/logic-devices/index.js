@@ -1,24 +1,8 @@
-import { crossingTargetOwners } from '../core/crossing-targets.js';
+import { hasOpenQuestions } from '../core/crossing-targets.js';
 import { requireRecord } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
 import { topologicalNodes } from '../logic/index.js';
 import { packageGates } from './sn74hc.js';
-
-// The protocol verifies the session-issued records. Here verify their meaning
-// for the electrical graph, retaining the history of resolved observations.
-function hasOpenQuestions(ir) {
-  if (!ir.uncertainties?.length) return false;
-  const crossings = new Map((ir.observations?.crossings ?? []).map((x) => [x.id, x]));
-  const owners = crossingTargetOwners(crossings.keys());
-  return ir.uncertainties.some(({ target, resolution_status }) => {
-    const crossing = crossings.get(owners.get(target));
-    return (
-      !crossing?.user_confirmation ||
-      !['connected', 'disconnected'].includes(resolution_status) ||
-      crossing.resolution !== resolution_status
-    );
-  });
-}
 
 function validateSource(ir, contract) {
   const report = analyzeIR(ir);

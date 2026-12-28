@@ -294,7 +294,7 @@ export function scene(p, ui, styles = new Map()) {
       const body = ic
         ? [rect(78, h)]
         : rectangular
-          ? [rect(38, 28), label(0, 0, functions.get(type), 16)]
+          ? [rect(38, 28), label(0, -14, functions.get(type), 16)]
           : zigzag
             ? [
                 line([
@@ -402,8 +402,9 @@ export function scene(p, ui, styles = new Map()) {
               x = out ? 60 : -60;
               dx = out ? (inverted.has(type) ? 50 : 38) : -38;
               if (!out && !rectangular) {
-                if (type === 'logic_basic.or' || type === 'logic_basic.nor') dx = -28.25;
-                if (type === 'logic_basic.xor') dx = -36.25;
+                // Both XOR inputs cross the auxiliary arc and meet the OR outline.
+                if (['logic_basic.or', 'logic_basic.nor', 'logic_basic.xor'].includes(type))
+                  dx = -28.25;
               }
               y = dy =
                 out || type === 'logic_basic.not' ? 0 : ['A', 'IN_PLUS'].includes(name) ? -14 : 14;

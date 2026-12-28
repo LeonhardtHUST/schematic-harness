@@ -4,7 +4,7 @@
 
 ![G1 异或门与 G2 与门的左上角，左侧复现旧接缝，右侧为闭合轮廓](seams.png)
 
-本轮按[标准审核](../../standards-audit/README.md)修正电感、两种直流源及运放两种显示状态。下图取自实际旋转后的 SVG。右两列的正负输入随器件移动，无穷号和极性标记始终正立。严格预设仍未放行。
+本轮异或门的两条输入线均穿过附加弧并与主轮廓相接。六种矩形门的标记向上移动 14 个画布单位。此前按[标准审核](../../standards-audit/README.md)修正电感、两种直流源及运放两种显示状态。下图取自实际旋转后的 SVG。右两列的正负输入随器件移动，无穷号和极性标记始终正立。严格预设仍未放行。
 
 ![五项修正的四向对照](revised.png)
 
@@ -43,4 +43,4 @@ python3 docs/evidence/automatic/readback.py
 python3 docs/evidence/multistage/readback.py
 ```
 
-[回归测试](../../../tests/render/symbols.test.js)主动恢复两个缺角、闭合异或门外弧和移动输入端点，均应失败。机械后端的工具和复验步骤见[实图记录](mechanical/README.md)。这里核对的是现有图形与引脚几何。图元的标准编号、版本与授权仍按[标准审核记录](../../standards-audit/glyph-records.yaml)单独复核，严格模式继续拒绝未批准图元。
+[回归测试](../../../tests/render/symbols.test.js)主动恢复两个缺角、闭合异或门外弧和移动输入端点，均应失败。机械后端的工具和复验步骤见[实图记录](mechanical/README.md)。这里核对的是现有图形与引脚几何。图元的标准编号、版本与授权仍按[标准审核记录](../../standards-audit/README.md)单独复核，严格模式继续拒绝未批准图元。
