@@ -33,7 +33,9 @@ vp run start
 
 工作台的**层次与时序 HDL**可按顶层和参数生成可编辑图稿。用[两级流水线](docs/evidence/hdl/composition/pipeline.sv)选择多实例时序 SV，填入顶层 `pipeline` 和 `W=2`，即可检查[四个状态位及图稿引脚](docs/evidence/hdl/design/README.md)。也可载入[多层样例](docs/evidence/hdl/nested/tower.sv)，将顶层改为 `tower`，对照[桌面联调](docs/evidence/hdl/hosts.md)和[时序 IR、实例表与图稿的联合证明](docs/evidence/hdl/artifact-json/README.md)。普通标量预览按规模使用[端子表证明](docs/evidence/hdl/physical/README.md)或[逐输出证明](docs/evidence/hdl/scaled/README.md)。
 
-[符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 53 种绘制样例，附四向回读、半加器接缝对照及复验命令。见[五项修正实图](docs/evidence/symbols/revised.png)和[标准依据](docs/standards-audit/README.md)。
+[符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 53 种绘制样例，附四向回读、半加器接缝对照及复验命令。[半加器](docs/evidence/symbols/half-adder.png)展示异或门输入的修正。按[图元读写与审核](docs/standards-audit/README.md)查看每个可见器件的参考条目、版次和复核范围。严格出图仍未放行。
+
+[16 位时序图稿](docs/evidence/hdl/artifact-json/README.md)和[64 门端子表](docs/evidence/hdl/scaled/performance-pins.md)已通过独立 Lean 核验。另用 [思源](docs/evidence/hdl/siyuan-release/README.md) 与 [DSH 发行版](docs/evidence/hdl/dsh-release/README.md)复测 `tower W=2` 的证明下载及附件或修订绑定。
 
 ## 开发和分发
 

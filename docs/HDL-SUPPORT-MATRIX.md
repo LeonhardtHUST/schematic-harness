@@ -21,6 +21,8 @@
 | 时序实例表与图稿              | 通过 `hdl-design/3` 或独立 CLI 核对原文、实例路径、绑定和引脚。对象字段可换序，IR 仍有固定字段顺序                                          | [实例和图稿的联合证明](evidence/hdl/artifact-json/README.md)                                                                |
 | 四值、多驱动、三态            | 二值入口继续拒绝                                                                                                                            | [独立提案](HDL-FOUR-STATE.md)，尚未实现                                                                                     |
 
+[独立图稿检查器](evidence/hdl/artifact-json/README.md)已核对 `capture W=16` 的源码、参数、时序 IR 和 47 片芯片的图稿。工作台还会另跑前端和板图证明，十六位全流程待验。[带端子表的组合图](evidence/hdl/scaled/performance-pins.md)测到 64 门、64 输出，72 门同构探测遇到递归限制。两组实测规模均随电路结构和证明目标变化。
+
 [等价比较](HDL-EQUIVALENCE.md)采用下列状态。超出子集记 UNSUPPORTED。工具异常和超时记 UNKNOWN。有效反例记 FAIL，全部目标完成才记 PASS。
 
 ## M0 手写对照
