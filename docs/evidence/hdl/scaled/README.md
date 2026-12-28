@@ -62,7 +62,7 @@ vp exec node scripts/hdl-prove-cones.mjs --check ./timeout.proof.json --output T
 
 ### 本地运行记录
 
-[本轮复测](performance.md)分别检查 128 输入、254 门的完整证明，三个输出中的错线隔离，以及从部分证明重放单个输出。三组均对照耗时、内存和证明范围。
+[带端子表的复测](performance-pins.md)比较 47 门和 64 门两张图。[此前三组复测](performance.md)分别检查 128 输入、254 门的完整证明，三个输出中的错线隔离，以及从部分证明重放单个输出。
 
 下表为此前逐输出证明与标量入口的对照，保留当时的数值供查阅。测试机为 Linux x86_64，Node 26.15.1，Lean 4.8.0。每次从空目录编译，用 GNU time 记录命令耗时和进程峰值常驻内存。
 
@@ -76,6 +76,17 @@ vp exec node scripts/hdl-prove-cones.mjs --check ./timeout.proof.json --output T
 ### 工作台调用
 
 [ConeBoard.lean](../../../../formal/lean/scaled/ConeBoard.lean)按规范格式重编码端子表并逐字符核对 `physical.json`。它复用既有的器件、引脚和供电定义，对大集合执行分桶检查。`ConeBoard.checkEq` 证明对任何端子表和门图，检查结果与原先的 `Pins.checked` 相同。[ConePins.lean](../../../../formal/lean/scaled/ConePins.lean)证明从端子表提取的电路在已选输出上与导出的 HDL 一致。即便只有部分输出通过，也需要先核对整张表。
+
+[ConeLookup.lean](../../../../formal/lean/scaled/ConeLookup.lean)给端口标签、驱动端和负载建索引。端口标签一次解析完再查重，避免处理每一对标签时都重建其余键的列表。桶内仍按完整名字查找。`getEq` 证明查找结果与原始列表相同，即使两个名字落在同一桶，或同一键出现多次。驱动端、端口和标签的唯一性另行检查。
+
+[64 门用例](pinch.v)的每个输出是两个相邻输入的异或，最后一门连接 X63 和 X0。下面两条命令分别重放[整图证明](pinch.proof.json)，以及从裸门图重新导出并检查三种错误。第二条命令检查端子表与定理的绑定，还会把第一门的 A 引脚从 X0 改接同桶的 X44，再单独尝试重复一对标签。旧端子表、接错线和重复键都应被拒绝。
+
+```sh
+vp exec node scripts/hdl-prove-cones.mjs --check docs/evidence/hdl/scaled/pinch.proof.json
+vp exec node formal/lean/scaled/pins.mjs
+```
+
+旧版带端子表的回执只在重放时使用[归档检查器](../../../../formal/lean/scaled/legacy/ConeBoard.lean)。启动 Lean 前先核对整套模块名及源码摘要。删除新版回执中的索引模块、混入旧版检查器或更改证明目标均会被拒绝。两版都审计相同的三个端子表目标。新生成的回执始终使用索引模块。
 
 [工作台回归脚本](../../../../formal/lean/scaled/workbench.mjs)将 neighbors 导入裸门图，再按真实导出接口生成结构级 Verilog。24 位输入超出了工作台直接枚举的范围，图稿回读和参考比较均显示 `UNKNOWN`。[实际回执](workbench.json)中，指定 swapped 后 Lean 证明了全部 25 个输出，改用 reverse 后只证明 24 个。两例均核对 47 个门的端子表。修改端子或在证书中交换两个输出的名字，工作台都拒绝下载。这项测试直接调用工作台的操作层和证明服务，不经过浏览器。
 

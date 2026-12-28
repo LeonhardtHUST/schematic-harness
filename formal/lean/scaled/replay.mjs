@@ -105,7 +105,15 @@ const split = await proveCones(
   },
 );
 assert.equal(split.status, 'PARTIAL');
-const recovered = split.certificate;
+const indexed = split.certificate;
+assert.ok(indexed.hashes['ConeLookup.lean']);
+assert.deepEqual(await replayCones(indexed, options), split);
+// Keep report.json reproducible for the original mixed.proof.json.
+// Re-run that exact checker and compare both proofs outside module hashes.
+const archived = JSON.parse(read('mixed.proof.json'));
+const { certificate: recovered } = await replayCones(archived, options);
+assert.deepEqual(recovered, archived);
+assert.deepEqual({ ...indexed, hashes: recovered.hashes }, recovered);
 assert.deepEqual(
   recovered.outputs.map((p) => [p.name, p.status, p.reason]),
   [
@@ -116,7 +124,6 @@ assert.deepEqual(
 );
 assert.ok(recovered.goals.includes('ConePins.correct'));
 assert.ok(!recovered.goals.includes('ConeCircuit.complete'));
-assert.deepEqual(await replayCones(recovered, options), split);
 const { goals, lean, axioms } = wide.certificate;
 const modules = Object.fromEntries(
   Object.entries(wide.certificate.hashes).filter(([name]) => name.endsWith('.lean')),

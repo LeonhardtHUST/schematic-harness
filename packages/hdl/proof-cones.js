@@ -184,7 +184,28 @@ export async function checkBatches(plan, check, signal, initialMs) {
   return accepted;
 }
 
-async function stage(dir, files, lean, signal, physical) {
+// The first wired receipts predate ConeLookup. Only a replay can select
+// their frozen checker. File paths always come from this local list.
+async function modules(wired, legacy = false) {
+  const sources = {};
+  for (const [folder, list] of [
+    ['frontend', frontend],
+    ['scaled', scaled],
+    ['physical', wired ? ['Encoded', 'PinLogic'] : []],
+    ['scaled', wired && !legacy ? ['ConeLookup'] : []],
+    [legacy ? 'scaled/legacy' : 'scaled', wired ? ['ConeBoard'] : []],
+    ['scaled', wired ? ['ConePins'] : []],
+  ])
+    for (const name of list) {
+      const file = name + '.lean';
+      sources[file] = await readFile(
+        new URL('../../formal/lean/' + folder + '/' + file, import.meta.url),
+      );
+    }
+  return sources;
+}
+
+async function stage(dir, files, lean, signal, physical, sources) {
   const env = { LEAN_PATH: dir };
   for (const k of [
     'PATH',
@@ -226,19 +247,7 @@ async function stage(dir, files, lean, signal, physical) {
       throw Error('Invalid electrical table');
     await save('physical.json', rows);
   }
-  for (const [folder, list] of [
-    ['frontend', frontend],
-    ['scaled', scaled],
-    ['physical', wired ? ['Encoded', 'PinLogic'] : []],
-    ['scaled', wired ? ['ConeBoard', 'ConePins'] : []],
-  ])
-    for (const name of list) {
-      const file = name + '.lean';
-      await save(
-        file,
-        await readFile(new URL('../../formal/lean/' + folder + '/' + file, import.meta.url)),
-      );
-    }
+  for (const [name, bytes] of Object.entries(sources)) await save(name, bytes);
   async function compile(name, goals = [], deadline) {
     const log = await exec(
       ['-s', '65536', '-j', '1', '-M', '1536', '-o', name + '.olean', name + '.lean'],
@@ -246,9 +255,16 @@ async function stage(dir, files, lean, signal, physical) {
     );
     if (log !== expected(goals)) throw Error('Unexpected Lean output in ' + name);
   }
-  for (const name of [...frontend, 'ConeIndex', 'ConeSchedule', 'ConeTheory', 'ConeInputs'])
-    await compile(name);
-  if (wired) for (const name of ['Encoded', 'PinLogic', 'ConeBoard']) await compile(name);
+  for (const name of [...frontend, 'ConeIndex', 'ConeSchedule', 'ConeTheory']) await compile(name);
+  if (wired) {
+    // Wait for both independent builds to exit before workspace cleanup,
+    // including when one branch fails or the caller cancels the request.
+    await compile('Encoded');
+    const branches = await Promise.allSettled([compile('PinLogic'), compile('ConeInputs')]);
+    for (const result of branches) if (result.status === 'rejected') throw result.reason;
+    if (sources['ConeLookup.lean']) await compile('ConeLookup');
+    await compile('ConeBoard');
+  } else await compile('ConeInputs');
   return { hashes, compile };
 }
 
@@ -294,10 +310,15 @@ function resultFor(record) {
   };
 }
 
-export async function proveCones(
+export function proveCones(files, options = {}, afterAudit) {
+  return verify(files, options, afterAudit);
+}
+
+async function verify(
   files,
-  { lean = 'lean', signal, outputs, physical, initialMs } = {},
+  { lean = 'lean', signal, outputs, physical, initialMs },
   afterAudit,
+  replayHashes,
 ) {
   checkInitialLimit(initialMs);
   const input = parseUniqueJson(files['candidate.json'], 1_000_000);
@@ -310,9 +331,21 @@ export async function proveCones(
     throw Error('Proof input or binding changed');
   if (physical !== undefined) physical = structuredClone(physical);
   const plan = planCones(files, outputs);
+  const wired = physical !== undefined;
+  const legacy = wired && replayHashes && !Object.hasOwn(replayHashes, 'ConeLookup.lean');
+  const sources = await modules(wired, legacy);
+  if (replayHashes) {
+    const local = Object.fromEntries(
+      Object.entries(sources).map(([file, bytes]) => [file, sha(bytes)]),
+    );
+    const recorded = Object.fromEntries(
+      Object.entries(replayHashes).filter(([file]) => file.endsWith('.lean')),
+    );
+    if (!isDeepStrictEqual(local, recorded)) throw Error('Cone module binding changed');
+  }
   const dir = await mkdtemp(join(tmpdir(), 'hdl-cones-'));
   try {
-    const { hashes, compile } = await stage(dir, files, lean, signal, physical);
+    const { hashes, compile } = await stage(dir, files, lean, signal, physical, sources);
     const count = input.actual.logic.ports.filter((p) => p.direction === 'output').length;
     const chosen = await checkBatches(
       plan,
@@ -373,7 +406,12 @@ export async function replayCones(proof, { outputs, ...options } = {}) {
   // retaining diagnostics only as history. Explicit selection can retry them.
   const proved = plan.filter((p) => !p.reason).map((p) => p.name);
   const scope = outputs ?? (proof.hashes['skipped.json'] && proved.length ? proved : recorded);
-  const result = await proveCones(files, { ...options, outputs: scope, physical: proof.physical });
+  const result = await verify(
+    files,
+    { ...options, outputs: scope, physical: proof.physical },
+    undefined,
+    proof.hashes,
+  );
   if (!result.certificate) throw Error('Cone verification did not finish: ' + result.reason);
   const fresh = certificate(files, input, plan, result.certificate.hashes, proof.physical);
   if (!isDeepStrictEqual(fresh, proof)) throw Error('Cone replay differs');

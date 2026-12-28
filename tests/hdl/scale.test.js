@@ -335,7 +335,8 @@ test('a failed middle cone leaves two auditable observations over the original w
     complete: false,
   });
   for (const file of ['Encoded', 'PinLogic', 'ConeBoard', 'ConePins']) {
-    const folder = file.startsWith('Cone') ? 'scaled' : 'physical';
+    const folder =
+      file === 'ConeBoard' ? 'scaled/legacy' : file.startsWith('Cone') ? 'scaled' : 'physical';
     const module = new URL('../../formal/lean/' + folder + '/' + file + '.lean', import.meta.url);
     assert.equal(recovered.hashes[file + '.lean'], hash(readFileSync(module)));
   }
@@ -345,6 +346,11 @@ test('a failed middle cone leaves two auditable observations over the original w
     },
     (p) => {
       p.physical[8][1] = 'B';
+    },
+    (p) => {
+      p.hashes['ConeLookup.lean'] = hash(
+        readFileSync(new URL('../../formal/lean/scaled/ConeLookup.lean', import.meta.url)),
+      );
     },
     (p) => {
       delete p.hashes['skipped.json'];
@@ -359,6 +365,59 @@ test('a failed middle cone leaves two auditable observations over the original w
       replayCones(stale, { outputs: ['FIRST'], lean: 'must-not-run' }),
       /binding/,
     );
+  }
+});
+
+test('the indexed wiring proof binds 64 colliding XOR outputs and the exact checker version', async () => {
+  const { ir, contract } = importVerilog(text('pinch.v'), 'gates');
+  const { data } = await createOperations({}).operate({
+    action: 'verilog',
+    ir,
+    options: { style: 'structural', contract },
+  });
+  const files = candidate(data.source, atInterface(data));
+  const physical = pinTable(ir, contract, data.ports);
+  const previous = JSON.parse(text('mixed.proof.json'));
+  const proof = JSON.parse(text('pinch.proof.json'));
+  const hash = (value) => createHash('sha256').update(value).digest('hex');
+  const plan = planCones(files);
+  assert.equal(plan.length, 64);
+  for (const { name, support } of plan) {
+    const i = Number(name.slice(1));
+    assert.deepEqual(support, ['X' + i, 'X' + ((i + 1) % 64)].sort());
+  }
+  const hashes = {
+    ...previous.hashes,
+    ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, hash(v)])),
+    'physical.json': hash(JSON.stringify(physical)),
+    'cones.json': hash(JSON.stringify(plan)),
+  };
+  delete hashes['skipped.json'];
+  for (const name of ['ConeBoard.lean', 'ConeLookup.lean'])
+    hashes[name] = hash(readFileSync(new URL('../../formal/lean/scaled/' + name, import.meta.url)));
+  assert.deepEqual(proof, {
+    format: 'hdl-cones/1',
+    lean: '4.8.0',
+    goals: [...previous.goals, 'ConeCircuit.complete'],
+    physical,
+    axioms: [],
+    hashes,
+    candidate: JSON.parse(files['candidate.json']),
+    source: data.source,
+    reference: null,
+    outputs: plan.map((p) => ({ ...p, status: 'PROVED' })),
+    complete: true,
+  });
+  for (const mutate of [
+    (p) => delete p.hashes['ConeLookup.lean'],
+    (p) => (p.hashes['ConeBoard.lean'] = previous.hashes['ConeBoard.lean']),
+    (p) => (p.hashes['ConeLookup.lean'] = previous.hashes['ConeIndex.lean']),
+    (p) => (p.goals = previous.goals),
+    (p) => (p.physical[8][1] = 'X44'),
+  ]) {
+    const stale = structuredClone(proof);
+    mutate(stale);
+    await assert.rejects(replayCones(stale, { outputs: ['Y0'], lean: 'must-not-run' }), /binding/);
   }
 });
 
