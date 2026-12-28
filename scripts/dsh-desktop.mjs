@@ -31,11 +31,16 @@ async function drive() {
     SCHEMATIC_DSH_RESOURCES: resources,
   } = process.env;
   const wine = process.argv[4] === '--wine';
+  const native = process.argv[4] === '--native';
+  assert.ok(!process.argv[4] || wine || native);
+  if (process.env.SCHEMATIC_NATIVE_MODULES && !wine)
+    assert.ok(native, 'Use --native with the private desktop fixture');
   if (wine) {
     assert.ok(process.argv[3], 'Supply a trusted local plugin archive');
   } else {
     assert.ok(node?.startsWith('/mnt/') && node.endsWith('/node.exe'));
-    assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
+    if (native) assert.ok(process.argv[3], 'Supply a trusted local plugin archive');
+    else assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
     assert.ok(resources?.startsWith('/mnt/') && resources.endsWith('/resources'));
   }
   const out = resolve(process.argv[2]);
@@ -70,6 +75,7 @@ async function drive() {
   });
   server.listen(archivePath ? 47831 : 0, '127.0.0.1');
   await once(server, 'listening');
+  let build;
   try {
     const port = server.address().port;
     const web = createClient('http://127.0.0.1:' + port);
@@ -96,6 +102,29 @@ async function drive() {
       await runRelease({ source, code, out, tarball: archivePath, advance, verifyPanel });
       if (process.env.SCHEMATIC_LEAN === '') return;
     } else {
+      if (native) {
+        build = mkdtempSync(join(tmpdir(), 'dsh-guard-'));
+        execFileSync('x86_64-w64-mingw32-gcc', [
+          '-std=c11',
+          '-Wall',
+          '-Wextra',
+          '-Werror',
+          '-municode',
+          '-mwindows',
+          'scripts/native-desktop.c',
+          '-o',
+          join(build, 'native.exe'),
+          '-luser32',
+        ]);
+      }
+      const launcher = native
+        ? {
+            helper: win(join(build, 'native.exe')),
+            modules: win(realpathSync(process.env.SCHEMATIC_NATIVE_MODULES)),
+            expected: JSON.parse(read('docs/evidence/hdl/dsh-release/desktop.json')),
+            smoke: process.env.SCHEMATIC_LEAN === '',
+          }
+        : { exe: win(exe) };
       const child = spawn(node, [win(fileURLToPath(import.meta.url))], {
         stdio: ['pipe', 'pipe', 'inherit'],
       });
@@ -107,7 +136,7 @@ async function drive() {
           code,
           bundle,
           archivePath: archivePath && win(archivePath),
-          exe: win(exe),
+          ...launcher,
           resources: win(resources),
           out: win(out),
           library: win(realpathSync('node_modules/playwright-core/index.mjs')),
@@ -119,6 +148,7 @@ async function drive() {
         } else console.log(line);
       }
       assert.deepEqual(await done, [0, null]);
+      if (launcher.smoke) return;
     }
     if (archivePath) {
       assert.equal(cancelled, 1);
@@ -138,6 +168,7 @@ async function drive() {
   } finally {
     server.closeAllConnections();
     server.close();
+    if (build) rmSync(build, { recursive: true, force: true });
   }
 }
 
@@ -172,6 +203,7 @@ async function verifyPanel({
   advance,
   download,
   workspaceNames = ['workspace'],
+  onWorkspace,
   smoke = false,
 }) {
   await handleDialogs(panel);
@@ -183,6 +215,7 @@ async function verifyPanel({
     await panel.getByRole('dialog').getByText(label, { exact: true }).click();
     await panel.getByRole('button', { name: /^(打开|Open)$/ }).click();
     await panel.getByText(label, { exact: true }).first().waitFor();
+    await onWorkspace?.(label);
   }
   await sidebar.click();
   const sessions = panel.locator(
@@ -225,7 +258,7 @@ async function verifyPanel({
   await connect(0, 2);
   if (smoke) {
     console.log('Reopened both documents and rejected wrong parameters');
-    return;
+    return { sessions: sessionIds.length, rejectedWrongProject: true };
   }
   await action('design_start').click();
   await action('design_cancel').waitFor();
@@ -281,9 +314,24 @@ async function verifyPanel({
 async function test() {
   const stdin = createInterface({ input: process.stdin });
   const lines = stdin[Symbol.asyncIterator]();
-  const { source, port, code, bundle, archivePath, exe, resources, out, library } = JSON.parse(
-    (await lines.next()).value,
-  );
+  const job = JSON.parse((await lines.next()).value);
+  if (job.helper) {
+    try {
+      const { runNative } = await import('./dsh-native.mjs');
+      return await runNative({
+        ...job,
+        verifyPanel,
+        async advance() {
+          console.log('advance');
+          return Number((await lines.next()).value);
+        },
+      });
+    } finally {
+      stdin.close();
+      process.stdin.destroy();
+    }
+  }
+  const { source, port, code, bundle, archivePath, exe, resources, out, library } = job;
   const { _electron } = await import(pathToFileURL(library));
   const root = mkdtempSync(join(tmpdir(), 'dsh-hdl-'));
   const home = join(root, 'home'),

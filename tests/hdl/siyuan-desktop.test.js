@@ -8,6 +8,15 @@ import { checkDesignBinding } from '../../packages/workbench/design.js';
 const read = (name) =>
   readFileSync(new URL('../../docs/evidence/hdl/' + name, import.meta.url), 'utf8');
 const sha = (v) => createHash('sha256').update(v).digest('hex');
+test('SiYuan Store preflight covers release files without claiming a desktop run', () => {
+  const preflight = JSON.parse(read('siyuan-native/preflight.json'));
+  assert.equal(preflight.scope, 'store-files-and-plugin-manifest');
+  assert.equal(preflight.launched, false);
+  assert.equal(preflight.appx, preflight.version + '.0');
+  assert.equal(preflight.plugin, JSON.parse(read('siyuan-release/result.json')).plugin);
+  for (const file of ['desktop', 'kernel', 'package', 'main', 'preload', 'workspace'])
+    assert.match(preflight.hashes[file], /^[0-9a-f]{64}$/);
+});
 for (const [folder, other, format] of [
   ['siyuan-desktop', 'dsh-desktop', 'hdl-design/2'],
   ['siyuan-release', 'dsh-plugin', 'hdl-design/3'],

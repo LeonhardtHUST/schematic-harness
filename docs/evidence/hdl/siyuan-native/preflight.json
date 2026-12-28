@@ -1,0 +1,16 @@
+{
+  "scope": "store-files-and-plugin-manifest",
+  "launched": false,
+  "appx": "3.9.1.0",
+  "version": "3.9.1",
+  "hashes": {
+    "desktop": "b07b048d8bebb26219e3bc4bdd13beb8f3cdc961b76231b1b247f058fa59af3f",
+    "kernel": "15553ab3ee77ff2b6692cc42e456c9f1a05d283b280686ddbac136cb6d7e4719",
+    "package": "20af4e11168adb5b59bd0fc8eac80183993c8d28333106914ff09a019155d378",
+    "main": "d7eab1119ae5444f6cc386f17fd3c2b38ee9c976aaea13af70f418cec31c8976",
+    "preload": "ff58c4ebf68cb183591255e8976e0a0a7f2789e620eeb3dd829d9cd44d3fe95d",
+    "workspace": "0c6ec554efee105e3cbd6845b4786b18ab82e473eae455b9cf1a4ddf4276558f"
+  },
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "minAppVersion": "3.8.10"
+}

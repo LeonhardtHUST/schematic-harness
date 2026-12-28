@@ -21,9 +21,10 @@ const fixtureSpec = {
   mode: 'packages',
 };
 
-for (const folder of ['dsh-desktop', 'dsh-plugin', 'dsh-release']) {
+for (const folder of ['dsh-desktop', 'dsh-plugin', 'dsh-release', 'dsh-native']) {
   const installed = folder !== 'dsh-desktop';
-  const packaged = folder === 'dsh-release';
+  const native = folder === 'dsh-native';
+  const packaged = folder === 'dsh-release' || native;
   test(
     folder + ' binds the nested source, instance paths, physical pins and decoders',
     async () => {
@@ -55,7 +56,29 @@ for (const folder of ['dsh-desktop', 'dsh-plugin', 'dsh-release']) {
         for (const key of ['version', 'electron', 'pluginVersion', 'archive', 'client']) {
           assert.equal(desktop[key], previous[key]);
         }
-        assert.match(desktop.wine, /^wine-11\.0/);
+        if (native) {
+          const wine = json('dsh-release/desktop');
+          assert.equal(desktop.wine, undefined);
+          assert.match(desktop.windows, /^10\.0\.\d+$/);
+          assert.equal(desktop.privateDesktop, true);
+          assert.equal(desktop.protocolIntercepted, 'dsh');
+          assert.equal(desktop.installation, 'offline-profile');
+          assert.equal(desktop.exe, wine.exe);
+          assert.equal(desktop.asar, wine.asar);
+          assert.deepEqual(json('dsh-native/smoke'), {
+            sessions: desktop.sessions,
+            rejectedWrongProject: true,
+            privateDesktop: true,
+            restarted: true,
+            jobsExited: true,
+            temporaryCopyRemoved: true,
+            leanEnabled: false,
+          });
+          assert.notEqual(
+            cert.binding.document.id,
+            json('dsh-release/tower.design').binding.document.id,
+          );
+        } else assert.match(desktop.wine, /^wine-11\.0/);
         assert.match(desktop.exe, /^[0-9a-f]{64}$/);
         assert.match(desktop.asar, /^[0-9a-f]{64}$/);
         const siyuan = json('siyuan-release/tower.design');

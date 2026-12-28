@@ -1,6 +1,8 @@
 # HDL 跨宿主文档验收
 
-本轮在回环网络和 Xvfb 下运行[思源 3.9.0 Linux](siyuan-release/README.md) 与 [DSH Windows 发行版](dsh-release/README.md)。两端用 `tower W=2` 核对五份文件，四组 Lean 证明逐项相同。思源绑定第二版附件，DSH 绑定第一版工程修订。测试覆盖真实重启、取消和过期结果。DSH 经 Wine 加载解包的正式插件，原生 Windows 安装、在线更新和生产识图未验收。
+[原生 Windows 联调](dsh-native/README.md)在独立的非输入桌面启动 DSH 0.2.2-rc.5 发行版副本，使用离线插件和拦截协议注册的启动夹具。重启、双会话、参数错配、取消断开、旧修订拒绝和下载件重放均已复核。`tower W=2` 的五份文件和四组证明与下列记录一致。[思源 Windows 商店版](siyuan-native/README.md)完成本地安装文件核对，未启动桌面。
+
+此前在回环网络和 Xvfb 下运行[思源 3.9.0 Linux](siyuan-release/README.md) 与 [DSH Windows 发行版](dsh-release/README.md)。两端用 `tower W=2` 核对五份文件，四组 Lean 证明逐项相同。思源绑定第二版附件，DSH 绑定第一版工程修订。测试覆盖真实重启、取消和过期结果。DSH 经 Wine 加载解包的正式插件，原生 Windows 安装、在线更新和生产识图未验收。
 
 [正式插件实测](dsh-plugin/README.md)通过 DSH CLI 在临时配置安装下游包，重启后用原生工作台核验已保存的图稿。第三版回执在原有三组目标外新增 16 项实例表与图稿原文检查。下列第二版实测保留当时的范围。
 
