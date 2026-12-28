@@ -28,6 +28,7 @@ for (const suite of [
   'nested',
   'temporal-json',
   'elaboration-json',
+  'artifact-json',
 ]) {
   check(suite, 'replay', 'report');
 }

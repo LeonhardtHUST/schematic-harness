@@ -31,8 +31,9 @@
 | 大图候选 JSON                      | [分块重编码与原文一致性](scaled-json/)，忽略字段和过期文件两个负例                                                      |
 | 时序 JSON                          | [原文、参数、状态机](temporal-json/)和单独运行的 [SV 联合定理](temporal-json/source.json)                               |
 | 层次 JSON                          | [展开见证与逻辑图的原文及源码绑定](elaboration-json/)                                                                   |
+| 实例表与时序图稿                   | [原文、嵌套状态机与引脚轨迹](artifact-json/)及重复字段、旧实例和错线反例                                                |
 
-共二十七组 Lean 重放。前四组按各自脚本验收。其余二十三组由[统一入口](../../../formal/lean/check-reports.mjs)逐项重放，按 JSON 数据深比较。SV 联合定理运行 `node formal/lean/temporal-json/source.mjs`，对照 `source.json`。其他目录运行 `node formal/lean/<目录名>/replay.mjs`，对照 `report.json`。其中 `hosts` 对应 `host-proof`，`vector` 对应 `state-vector`。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。档案的程序化核对见[宿主回归](../../../tests/hdl/verification.test.js)。
+共二十八组 Lean 重放。前四组按各自脚本验收。其余二十四组由[统一入口](../../../formal/lean/check-reports.mjs)逐项重放，按 JSON 数据深比较。SV 联合定理运行 `node formal/lean/temporal-json/source.mjs`，对照 `source.json`。其他目录运行 `node formal/lean/<目录名>/replay.mjs`，对照 `report.json`。其中 `hosts` 对应 `host-proof`，`vector` 对应 `state-vector`。[真实宿主联调](hosts.md)需要本机安装包和隔离网络，单独执行。档案的程序化核对见[宿主回归](../../../tests/hdl/verification.test.js)。
 
 ## 环境与复现
 
