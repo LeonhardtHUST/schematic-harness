@@ -1,0 +1,17 @@
+{
+  "version": "0.2.2-rc.5",
+  "electron": "44.7.0",
+  "isolated": true,
+  "development": true,
+  "plugin": "dsh-electronic-schematic",
+  "pluginVersion": "0.1.0",
+  "installed": true,
+  "restarted": true,
+  "sessions": 2,
+  "rejectedWrongProject": true,
+  "clearedOnChange": true,
+  "rejectedStaleRevision": true,
+  "targets": [20, 13, 14, 16],
+  "client": "7ee312302a8592f52703e38544ad85647b720a827238d36caedff825f38a01f9",
+  "archive": "93d1f40fc463278e4bc47edc862c742b1d1f9446149184bd2802fa1239177d7e"
+}

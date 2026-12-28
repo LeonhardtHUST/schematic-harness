@@ -1,8 +1,10 @@
 # HDL 跨宿主文档验收
 
+[正式插件实测](dsh-plugin/README.md)通过 DSH CLI 在临时配置安装下游包，重启后用原生工作台核验已保存的图稿。第三版回执在原有三组目标外新增 16 项实例表与图稿原文检查。下列第二版实测保留当时的范围。
+
 [三层时序样例](nested/tower.sv)在[思源 Linux 桌面发行版](siyuan-desktop/README.md)和 [Windows DSH 原生面板](dsh-desktop/README.md)各完成 20 + 13 + 14 项核验。[回归测试](../../../tests/hdl/siyuan-desktop.test.js)逐项对照源码、时序 IR、参数、实例及图稿的五份摘要和三组证明。思源证书保留第二版附件 ID，DSH 证书保留工程 ID 和修订号。DSH 用独立 Electron 加载安装资源，测试插件只在临时配置中启用。
 
-[层次与时序](design/README.md)在工作台和[Windows Electron 专用窗口](windows-design/README.md)实测。保存修订、下载失效与离线重放分别验收。另有[Reader 盲读和人工复核](reader/README.md)。这些流程尚未在 DSH 和思源的桌面发行包中复测。
+[层次与时序](design/README.md)在工作台和[Windows Electron 专用窗口](windows-design/README.md)实测。保存修订、下载失效与离线重放分别验收。另有[Reader 盲读和人工复核](reader/README.md)。生产 Reader 的图片识别尚未在两端桌面发行包中复测。
 
 [上一轮实测](frontend/README.md)包括 DSH Web 原生核验、思源嵌入和 Windows Edge 访问 WSL 服务。单图会话只能按当前保存修订请求证明。下载后可在其他目录重放。下文保留早期归档与文档桥测试，方便区分已审文件匹配和新的逐件证明。
 
@@ -21,7 +23,7 @@
 
 ### DSH 文档桥
 
-[文档桥测试](../../../tests/hdl/dsh.test.js)按需导入相邻 DSH 仓库的 Host operations 和文档客户端。设置变量前应复核该仓库源码。早期归档的相邻仓库 HEAD 为 `0458f1b`。下游在 `44fbcd0` 加入原生面板，`924525a` 支持多端口同引脚，`48b92c6` 统一带 BOM 的参考绑定。测试不需要启动 DSH 桌面、不改动其快照，也不使用安装环境或用户档案。
+[文档桥测试](../../../tests/hdl/dsh.test.js)按需导入相邻 DSH 仓库的 Host operations 和文档客户端。设置变量前应复核该仓库源码。早期归档的相邻仓库 HEAD 为 `0458f1b`。下游在 `44fbcd0` 加入原生面板，`924525a` 支持多端口同引脚，`48b92c6` 统一带 BOM 的参考绑定，`39b9eb2` 将层次组合、单模块时序和多实例时序接入已配对的单图。测试不需要启动 DSH 桌面、不改动其快照，也不使用安装环境或用户档案。
 
 ```sh
 SCHEMATIC_DSH_REPO="$(cd ../dsh-electronic-schematic && pwd)" vp exec node --test tests/hdl/dsh.test.js

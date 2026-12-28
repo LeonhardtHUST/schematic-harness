@@ -13,7 +13,7 @@ import { checkDesignBinding } from '../../packages/workbench/design.js';
 const read = (file) =>
   readFileSync(new URL('../../docs/evidence/hdl/' + file, import.meta.url), 'utf8');
 const json = (file) => JSON.parse(read(file + '.json'));
-const spec = {
+const fixtureSpec = {
   kind: 'composition',
   top: 'tower',
   source: read('nested/tower.sv'),
@@ -21,72 +21,104 @@ const spec = {
   mode: 'packages',
 };
 
-test('DSH Desktop panel captures the exact nested source, instance paths, physical pins and temporal decoder', async () => {
-  const cert = json('dsh-desktop/tower.design');
-  const desktop = json('dsh-desktop/desktop');
-  assert.equal(desktop.development, true);
-  assert.equal(desktop.isolated, true);
-  assert.equal(desktop.clearedOnChange, true);
-  assert.equal(desktop.rejectedStaleRevision, true);
-  assert.equal(desktop.rejectedWrongProject, true);
-  const { preview, files } = prepareDesign(spec);
-  const doc = cert.binding.document;
-  assert.equal(doc.revision, 1);
-  assert.equal(cert.format, 'hdl-design/2');
-  assert.deepEqual(cert.spec, spec);
-  await checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, preview.instances);
-  const sha = (text) => createHash('sha256').update(text).digest('hex');
-  assert.deepEqual(
-    cert.binding.hashes,
-    Object.fromEntries(Object.entries(files).map(([name, text]) => [name, sha(text)])),
+for (const folder of ['dsh-desktop', 'dsh-plugin']) {
+  const installed = folder === 'dsh-plugin';
+  test(
+    folder + ' binds the nested source, instance paths, physical pins and decoders',
+    async () => {
+      const cert = json(folder + '/tower.design');
+      const { spec } = cert;
+      const desktop = json(folder + '/desktop');
+      if (installed) {
+        assert.equal(desktop.plugin, 'dsh-electronic-schematic');
+        assert.equal(desktop.installed, true);
+        assert.equal(desktop.restarted, true);
+        assert.ok(desktop.sessions >= 2);
+        for (const key of ['client', 'archive']) assert.match(desktop[key], /^[0-9a-f]{64}$/);
+        assert.deepEqual(json(folder + '/cancellation'), { cancelled: 1 });
+        assert.deepEqual(desktop.targets, [20, 13, 14, 16]);
+        assert.deepEqual(cert.binding.hashes, json('dsh-desktop/tower.design').binding.hashes);
+        assert.deepEqual(cert.proofs.at(-1).record, json('artifact-json/report').receipts[0]);
+      }
+      assert.equal(desktop.development, true);
+      assert.equal(desktop.isolated, true);
+      assert.equal(desktop.clearedOnChange, true);
+      assert.equal(desktop.rejectedStaleRevision, true);
+      assert.equal(desktop.rejectedWrongProject, true);
+      const { preview, files } = prepareDesign(spec);
+      const doc = cert.binding.document;
+      assert.equal(doc.revision, 1);
+      assert.equal(cert.format, installed ? 'hdl-design/3' : 'hdl-design/2');
+      assert.deepEqual(spec, fixtureSpec);
+      await checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, preview.instances);
+      const sha = (text) => createHash('sha256').update(text).digest('hex');
+      assert.deepEqual(
+        cert.binding.hashes,
+        Object.fromEntries(Object.entries(files).map(([name, text]) => [name, sha(text)])),
+      );
+      assert.deepEqual(
+        cert.proofs[0].record.paths,
+        JSON.parse(files['instances.json']).map((instance) => instance.path),
+      );
+      assert.deepEqual(
+        cert.proofs.map((p) => p.suite),
+        ['nested', 'sequential-diagram', 'temporal-json', ...(installed ? ['artifact-json'] : [])],
+      );
+      assert.deepEqual(
+        cert.proofs.map((p) => p.goals.length),
+        desktop.targets,
+      );
+      for (const p of cert.proofs) {
+        const report = json(p.suite + '/report');
+        // Only the standalone reference run includes the negative controls.
+        if (p.suite === 'artifact-json') delete report.hashes['Rejected.lean'];
+        assert.deepEqual(p.modules, report.hashes);
+        const goals =
+          p.suite === 'nested'
+            ? report.goals.slice(0, report.goals.indexOf('NestedAudit.binding') + 1)
+            : report.goals;
+        assert.deepEqual(p.goals, goals);
+        assert.deepEqual(p.axioms, []);
+      }
+    },
   );
-  assert.deepEqual(
-    cert.proofs[0].record.paths,
-    JSON.parse(files['instances.json']).map((instance) => instance.path),
-  );
-  assert.deepEqual(
-    cert.proofs.map((p) => p.suite),
-    ['nested', 'sequential-diagram', 'temporal-json'],
-  );
-  assert.deepEqual(
-    cert.proofs.map((p) => p.goals.length),
-    desktop.targets,
-  );
-  for (const p of cert.proofs) {
-    const report = json(p.suite + '/report');
-    assert.deepEqual(p.modules, report.hashes);
-    const goals =
-      p.suite === 'nested'
-        ? report.goals.slice(0, report.goals.indexOf('NestedAudit.binding') + 1)
-        : report.goals;
-    assert.deepEqual(p.goals, goals);
-    assert.deepEqual(p.axioms, []);
-  }
-});
 
-test('a DSH panel result is invalid after a source, specialization, revision, or decoder change', async () => {
-  const cert = json('dsh-desktop/tower.design');
-  const doc = cert.binding.document;
-  const { preview } = prepareDesign(spec);
-  const crossed = structuredClone(preview.instances);
-  crossed[4].connections.d = 'mid';
-  await assert.rejects(
-    checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, crossed),
-    /不匹配/,
-  );
-  for (const [copy, opts, row] of [
-    [cert, { ...spec, source: spec.source + '\n' }, doc],
-    [cert, { ...spec, params: ['W=3'] }, doc],
-    [cert, spec, { ...doc, revision: 2 }],
-    [{ ...cert, proofs: cert.proofs.slice(0, -1) }, spec, doc],
-  ])
+  test(folder + ' rejects a changed source, specialization, revision, or decoder', async () => {
+    const cert = json(folder + '/tower.design');
+    const { spec } = cert;
+    const doc = cert.binding.document;
+    const { preview } = prepareDesign(spec);
+    if (installed) {
+      for (const file of ['diagram.json', 'instances.json']) {
+        const copy = structuredClone(cert);
+        copy.proofs.at(-1).record.hashes[file] = '0'.repeat(64);
+        await assert.rejects(
+          checkDesignBinding(copy, spec, preview.diagram, doc, preview.target, preview.instances),
+          /不匹配/,
+        );
+      }
+    }
+    const crossed = structuredClone(preview.instances);
+    crossed[4].connections.d = 'mid';
     await assert.rejects(
-      checkDesignBinding(copy, opts, preview.diagram, row, preview.target, preview.instances),
+      checkDesignBinding(cert, spec, preview.diagram, doc, preview.target, crossed),
       /不匹配/,
     );
-});
+    for (const [copy, opts, row] of [
+      [cert, { ...spec, source: spec.source + '\n' }, doc],
+      [cert, { ...spec, params: ['W=3'] }, doc],
+      [cert, spec, { ...doc, revision: 2 }],
+      [{ ...cert, proofs: cert.proofs.slice(0, -1) }, spec, doc],
+    ])
+      await assert.rejects(
+        checkDesignBinding(copy, opts, preview.diagram, row, preview.target, preview.instances),
+        /不匹配/,
+      );
+  });
+}
 
 test('the DSH command only verifies the paired session and saved revision', async (t) => {
+  const spec = fixtureSpec;
   const { server, pairing } = createService({ lean: false });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

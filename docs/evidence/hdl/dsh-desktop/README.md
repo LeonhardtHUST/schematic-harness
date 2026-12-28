@@ -1,5 +1,7 @@
 # Windows DSH 桌面联调
 
+本页保留第二版测试插件记录。现在运行脚本将生成第三版证明。另见[下游正式插件的安装与实测](../dsh-plugin/README.md)。
+
 [原生面板截图](panel.png) 来自 DSH 桌面版 0.2.2-rc.5。独立 Electron 44.7.0 直接加载已安装的 `resources/app.asar`、配套 Host 和运行时。应用以开发模式启动，避免安装版在启动时注册系统协议。此次验收覆盖 DSH 自身的窗口、侧栏、工作区、会话和命令调用，未启动安装目录的 EXE，也未验证安装、更新或协议注册。截图归档后，面板只将标题、状态和统计行中的中点分隔符改为斜杠。
 
 [测试插件](../../../../plugins/dsh-design/) 只在临时配置中加载，通过 `ctx.slots` 注册侧栏和主面板，经 `ctx.remote.commands` 调用 Host 的 `/hdlcheck`。这是本仓库的联调夹具，功能限于验证 `tower`。未修改或安装下游 `dsh-electronic-schematic` 插件。
