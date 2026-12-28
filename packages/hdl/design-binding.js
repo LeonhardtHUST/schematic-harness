@@ -1,3 +1,122 @@
+// The standalone and shared runners check the same ordered kernel output.
+export const sourceGoals = [
+  'HDL.accepted',
+  'HDL.complete',
+  'HDL.unique',
+  'HDL.recognizes',
+  'HDL.deterministic',
+  'HDL.total',
+  'HDL.uniqueOutputs',
+  'HDL.sameCorrect',
+  'SV.parses',
+  'SV.projections',
+  'SV.simultaneous',
+  'SV.traces',
+  'SV.verified',
+  'SVProof.evidence',
+  'SVProof.correct',
+  'SVAudit.binding',
+];
+
+export const diagramGoals = [
+  'Diagram.invert',
+  'Diagram.clear',
+  'Diagram.rising',
+  'Diagram.one',
+  'Diagram.traces',
+  'Diagram.verified',
+  'DiagramProof.controls',
+  'DiagramProof.orderOK',
+  'DiagramProof.coversOK',
+  'DiagramProof.schematic',
+  'DiagramProof.evidence',
+  'DiagramProof.correct',
+  'DiagramAudit.binding',
+];
+
+export const temporalGoals = [
+  'Temporal.lossless',
+  'Temporal.done',
+  'Temporal.exactDecode',
+  'Temporal.unique',
+  'Temporal.traces',
+  'TemporalProof.tokens',
+  'TemporalProof.config',
+  'TemporalProof.params',
+  'TemporalProof.ir',
+  'TemporalProof.evidence',
+  'TemporalProof.correct',
+  'TemporalAudit.binding',
+  'TemporalAudit.raw',
+  'TemporalAudit.readIR',
+];
+
+export const artifactGoals = [
+  'Artifact.exactDecode',
+  'Artifact.unique',
+  'Artifact.wires',
+  'Artifact.histories',
+  'Artifact.traces',
+  'Artifact.verified',
+  'ArtifactCase.evidence',
+  'ArtifactProof.instanceTokens',
+  'ArtifactProof.instanceTree',
+  'ArtifactProof.instanceTable',
+  'ArtifactProof.sheetTokens',
+  'ArtifactProof.sheetTree',
+  'ArtifactProof.sheetPins',
+  'ArtifactProof.decoded',
+  'ArtifactProof.correct',
+  'ArtifactAudit.binding',
+];
+
+const audits = new Map([
+  ['sv-frontend', [sourceGoals, 'SVAudit.lean']],
+  ['sequential-diagram', [diagramGoals, 'DiagramAudit.lean']],
+  ['temporal-json', [temporalGoals, 'TemporalAudit.lean']],
+  ['artifact-json', [artifactGoals, 'ArtifactAudit.lean']],
+]);
+
+function validAudits(proofs) {
+  const shared = proofs.some(({ suite, modules }) =>
+    suite === 'artifact-json' ? modules?.['SVAudit.lean'] : modules?.['ArtifactAudit.lean'],
+  );
+  const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  if (shared) {
+    const modules = proofs[0].modules;
+    if (
+      !modules ||
+      proofs.length !== 4 ||
+      [
+        'ArtifactSource',
+        'ArtifactBoard',
+        'ArtifactDrivers',
+        'ArtifactDrawing',
+        'ArtifactSections',
+        'ArtifactScan',
+        'ArtifactPins',
+        'ArtifactWide',
+      ].some((name) => !hash(modules[name + '.lean'])) ||
+      Object.hasOwn(modules, 'ArtifactFields.lean') ===
+        Object.hasOwn(modules, 'ArtifactArrays.lean') ||
+      !Object.values(modules).every(hash)
+    )
+      return false;
+  }
+  for (const { suite, goals, modules, axioms } of proofs) {
+    if (!Array.isArray(axioms) || axioms.length || !Array.isArray(goals) || !goals.length)
+      return false;
+    const audit = audits.get(suite);
+    if (!audit) continue;
+    const [required, file] = audit;
+    if (goals.length !== required.length || required.some((name, i) => goals[i] !== name))
+      return false;
+    if (!hash(modules?.[file])) return false;
+    if (shared && JSON.stringify(modules) !== JSON.stringify(proofs[0].modules)) return false;
+  }
+  return true;
+}
+
 export const designFormat = 'hdl-design/3';
 
 export async function hex(text) {
@@ -67,10 +186,9 @@ export async function checkDesignBinding(cert, spec, diagram, doc, target, insta
     (target && hashes[ir] !== (await hex(JSON.stringify(target)))) ||
     !Array.isArray(cert.proofs) ||
     cert.proofs.length !== (pins ? 2 : 1) + Number(jsonProof) + Number(raw) ||
-    cert.proofs.some((p) => !same(p.axioms, []) || !Array.isArray(p.goals) || !p.goals.length) ||
+    !validAudits(cert.proofs) ||
     first.suite !== suite ||
-    !first.goals.includes(goal) ||
-    !first.goals.includes(binding) ||
+    (suite !== 'sv-frontend' && (!first.goals.includes(goal) || !first.goals.includes(binding))) ||
     overrides.some(({ name, value }) => record?.parameters?.[name] !== value) ||
     (!hierarchy &&
       (!same(record.overrides, overrides) ||
@@ -96,20 +214,12 @@ export async function checkDesignBinding(cert, spec, diagram, doc, target, insta
             decoder.record.hashes['source.v'] !== source ||
             decoder.record.hashes['elaboration.json'] !== hashes['elaboration.json']
           : decoder.suite !== 'temporal-json' ||
-            ![
-              'TemporalProof.correct',
-              'TemporalAudit.binding',
-              'TemporalAudit.raw',
-              'TemporalAudit.readIR',
-            ].every((goal) => decoder.goals.includes(goal)) ||
             !decoder.record.vector ||
             decoder.record.hashes['parameters.json'] !== hashes['parameters.json'] ||
             decoder.record.registers !== record.registers ||
             decoder.record.gates !== record.gates))) ||
     (raw &&
       (artifact.suite !== 'artifact-json' ||
-        !artifact.goals.includes('ArtifactProof.correct') ||
-        !artifact.goals.includes('ArtifactAudit.binding') ||
         artifact.record?.module !== spec.top ||
         !same(artifact.record.parameters, record.parameters) ||
         !same(artifact.record.paths, spec.kind === 'composition' ? paths : []) ||
@@ -121,8 +231,6 @@ export async function checkDesignBinding(cert, spec, diagram, doc, target, insta
         ))) ||
     (pins &&
       (second.suite !== 'sequential-diagram' ||
-        !second.goals.includes('DiagramProof.correct') ||
-        !second.goals.includes('DiagramAudit.binding') ||
         second.record.hashes[ir] !== hashes[ir] ||
         second.record.hashes['diagram.json'] !== drawing))
   )

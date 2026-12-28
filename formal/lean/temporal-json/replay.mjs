@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { temporalGoals as goals } from '../../../packages/hdl/design-binding.js';
 import { expected, kernel, temporalModules } from './kernel.mjs';
 import { readSequential } from '../../../packages/hdl/sequential.js';
 import { input, prepare } from './candidate.mjs';
@@ -21,22 +22,6 @@ const args = process.argv.slice(2);
 const cases = args.length
   ? [input(args)]
   : [fixture('sequential/counter', false, false), fixture('registers/capture', true, true)];
-const goals = [
-  'Temporal.lossless',
-  'Temporal.done',
-  'Temporal.exactDecode',
-  'Temporal.unique',
-  'Temporal.traces',
-  'TemporalProof.tokens',
-  'TemporalProof.config',
-  'TemporalProof.params',
-  'TemporalProof.ir',
-  'TemporalProof.evidence',
-  'TemporalProof.correct',
-  'TemporalAudit.binding',
-  'TemporalAudit.raw',
-  'TemporalAudit.readIR',
-];
 const dir = mkdtempSync(join(tmpdir(), 'lean-temporal-'));
 const { path, write, sha, lean, compile, build } = kernel(dir);
 function prove({ files, summary }) {

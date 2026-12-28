@@ -119,16 +119,17 @@ test('paired design verification enforces stored revision and detects rewiring w
 
 const executablePath = process.env.SCHEMATIC_EDITOR_BROWSER;
 const evidence = process.env.SCHEMATIC_DESIGN_EVIDENCE;
-for (const spec of cases)
+const capture16 = { ...cases[1], mode: 'packages', params: ['W=16'] };
+for (const spec of [...cases, capture16])
   test(
-    'browser generates a bound Lean proof for ' + spec.kind,
+    'browser generates a bound Lean proof for ' + (spec === capture16 ? 'capture16' : spec.kind),
     {
       skip: process.env.SCHEMATIC_TEST_PROOF !== '1' || !executablePath,
       timeout: 1500000,
     },
     async (t) => {
       const { client, pairing, base } = await launch(t);
-      const browser = await chromium.launch({ executablePath });
+      const browser = await chromium.launch({ executablePath, headless: true });
       t.after(() => browser.close());
       const page = await browser.newPage({ viewport: { width: 1440, height: 1024 } });
       const errors = [];
@@ -151,7 +152,13 @@ for (const spec of cases)
       await page.click('#designApply');
       async function download(button) {
         const [file] = await Promise.all([page.waitForEvent('download'), page.click(button)]);
-        return JSON.parse(readFileSync(await file.path()));
+        const bytes = readFileSync(await file.path());
+        if (spec === capture16 && button === '#designDownload') {
+          // The repository formatter indents JSON. Compare the browser's exact wire format.
+          const archived = JSON.parse(fixture('design/capture16.design.json'));
+          assert.deepEqual(bytes, Buffer.from(JSON.stringify(archived) + '\n'));
+        }
+        return JSON.parse(bytes);
       }
       async function complete() {
         await page.waitForSelector('#designApply:enabled', { timeout: 720000 });
@@ -192,6 +199,22 @@ for (const spec of cases)
         replayDesign({ ...cert, spec: { ...cert.spec, source: spec.source + ' ' } }),
         /options changed/,
       );
+      if (spec === capture16) {
+        assert.deepEqual(
+          cert.proofs.map(({ goals }) => goals.length),
+          [16, 13, 14, 16],
+        );
+        assert.equal(diagram.components.length, 47);
+        assert.equal(target.core.registers.length, 33);
+        const crossed = structuredClone(diagram);
+        const pin = crossed.components.find((c) => c.id === 'U17').terminals;
+        assert.equal(pin[2], 'D32');
+        pin[2] = 'D31';
+        await assert.rejects(client.verifyDesign(spec, crossed), { code: 'INVALID_DESIGN' });
+        await assert.rejects(replayDesign({ ...cert, diagram: crossed }));
+        if (evidence)
+          await page.locator('#design').screenshot({ path: join(evidence, 'capture16.png') });
+      }
       if (spec.kind === 'composition') {
         await page.click('#designClose');
         if (evidence) await page.screenshot({ path: join(evidence, 'pipeline.png') });
@@ -233,7 +256,7 @@ for (const spec of cases)
       assert.deepEqual(errors, []);
       if (evidence)
         writeFileSync(
-          join(evidence, spec.kind + '.design.json'),
+          join(evidence, (spec === capture16 ? 'capture16' : spec.kind) + '.design.json'),
           JSON.stringify(cert, null, 2) + '\n',
           { flag: 'wx' },
         );

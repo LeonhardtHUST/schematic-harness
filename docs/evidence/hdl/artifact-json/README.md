@@ -51,7 +51,7 @@ vp exec node formal/lean/artifact-json/replay.mjs --check "$src" pipeline --para
 - [物理提取](../../../../formal/lean/artifact-json/ArtifactDrawing.lean)按完整名称核对索引命中结果。[驱动关系](../../../../formal/lean/artifact-json/ArtifactDrivers.lean)每组检查 24 项。
 - [词法](../../../../formal/lean/artifact-json/ArtifactScan.lean)分组处理 2,993 段原文。内核把结果与 14,740 个词元逐一比对，再检查完整对象和引脚关系。[分段定理](../../../../formal/lean/artifact-json/ArtifactChunks.lean)把各段拼成一次 `List.mapM` 的结果，最后一段包含全部剩余项。
 
-以下命令从工作台导出的紧凑文本重建联合证明。把 `width` 改为 8 可重放上一档。这里直接运行 `artifact-json`，工作台中其他独立证明套件的位宽上限仍需单独验证。
+以下命令从工作台导出的紧凑文本重建联合证明。把 `width` 改为 8 可重放上一档。这里只运行 `artifact-json`。完整工作台和独立前端、板图的实测结果见[十六位记录](../design/README.md)。
 
 ```sh
 width=16
@@ -70,7 +70,7 @@ cat > "$base/timed" <<'SH'
 #!/bin/bash
 set -e
 if [[ ${!#} == ArtifactAudit.lean ]]; then
-  cp *.olean *.json source.sv ArtifactAudit.lean "$AUDIT_DIR/"
+  cp *.olean *.json source.sv *Audit.lean "$AUDIT_DIR/"
 fi
 exec /usr/bin/time -a -o "$AUDIT_DIR/stages.tsv" -f "${!#}\t%e\t%M\t%x" lean "$@"
 SH
@@ -94,6 +94,33 @@ AUDIT_DIR="$base/audit" SCHEMATIC_LEAN="$base/timed" \
 | 从空目录重放，含依赖编译 | 195.21 |    1,032,124 |  444.83 |     1,491,284 |
 
 八位样例另做了一次对照，沿用原来的 SV 和物理板证明模板，使用相同的新图稿解析过程。对照组从空目录重放用了 383.22 秒，峰值为 1,196,308 KiB。两次重放的四份输入摘要、16 个目标和无公理检查结果相同。耗时差别主要来自 `SVEvidence.lean`，从 126.36 秒降到 16.75 秒。十六位样例的内存峰值出现在 `ArtifactFields.lean`，最大单进程耗时出现在 `ArtifactDrivers.lean`，为 70.90 秒。
+
+### 工作台的数组分段检查
+
+[十六位工作台](../design/README.md)在布线提示超过 90 条时采用 [ArtifactArrays](../../../../formal/lean/artifact-json/ArtifactArrays.lean)。它为器件数组和导线数组分别计算一个候选切点。前半段必须在逗号后结束，后半段沿用原解析器和剩余的步数预算。`Wide.prefixOk` 和 `Wide.halves` 把这两段还原到原来的 `items` 语法。内核核对切点两侧的原始词元、数组顺序和剩余输入，最后仍证明 `Wide.complete`。独立联合重放保留原有的字段证明和模块摘要。
+
+同一份十六位输入分别跑两次完整工作台测试。沿用原字段检查时，`ArtifactFields.lean` 的峰值为 1,492,928 KiB。换成数组分段后，同一阶段为 1,121,188 KiB，下降约 25%。该阶段在临时目录中仍以 `ArtifactFields.lean` 编译，证书记录 `ArtifactArrays.lean` 的源码摘要。此时最占内存的是 `ArtifactDrivers.lean`，为 1,501,796 KiB。分段降低了语法检查的峰值，整条证明仍接近 1,536 MiB 的单进程上限。
+
+另在工作台生成的编译目录副本中重查 `Wide.prefixOk`、`Wide.halves`、`Wide.part5`、`Wide.part7` 和 `Wide.complete`，均无公理依赖。分别给源码或 IR 追加换行，源码和时序审计器拒绝对应的旧证明。改接 U17.2、互换末两条导线引脚或给图稿追加换行，板图和联合审计器均拒绝旧证明。恢复原文后，联合审计的 16 项检查重新通过。
+
+以下命令使用上节生成的四份文件。前两条分别运行独立审计器，用 `--segmented` 选择大图证明模板。第三条重跑工作台共用的编译和审计过程。重放完整下载包的命令见[工作台记录](../design/README.md)。
+
+```sh
+vp exec node formal/lean/sv-frontend/replay.mjs --check "$base/source.sv" --vector --segmented \
+  --param W=16 --ir "$base/sequential.json"
+vp exec node formal/lean/sequential-diagram/replay.mjs --check "$base/sequential.json" \
+  "$base/diagram.json" --segmented
+mkdir "$base/workbench"
+AUDIT_DIR="$base/workbench" SCHEMATIC_LEAN="$base/timed" \
+  vp exec node formal/lean/artifact-json/replay.mjs --workbench --check "$base/source.sv" capture \
+    --param W=16 --ir "$base/sequential.json" --diagram "$base/diagram.json"
+(
+  cd "$base/workbench" || exit 1
+  printf '%s\n' 'import ArtifactFields' '#print axioms Wide.prefixOk' '#print axioms Wide.halves' \
+    '#print axioms Wide.part5' '#print axioms Wide.part7' '#print axioms Wide.complete' > CheckArrays.lean
+  LEAN_PATH="$PWD" lean -j 1 -s 65536 -M 1536 CheckArrays.lean
+)
+```
 
 ### 负例
 

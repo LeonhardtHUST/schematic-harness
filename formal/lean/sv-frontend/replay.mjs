@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { sourceGoals as goals } from '../../../packages/hdl/design-binding.js';
 import { validateSequentialVector } from '../../../packages/logic/sequential-vector.js';
 import { evaluateLogic } from '../../../packages/logic/index.js';
 import { prepare } from './candidate.mjs';
@@ -14,12 +15,16 @@ const { values } = parseArgs({
   options: {
     check: { type: 'string' },
     vector: { type: 'boolean' },
+    segmented: { type: 'boolean' },
     param: { type: 'string', multiple: true },
     ir: { type: 'string' },
   },
 });
-if (values.check === undefined && Object.keys(values).length)
-  throw Error('Use --check FILE.sv [--vector] [--param W=3] [--ir sequential.json]');
+if (
+  (values.check === undefined && Object.keys(values).length) ||
+  (values.segmented && !values.vector)
+)
+  throw Error('Use --check FILE.sv [--vector [--segmented]] [--param W=3] [--ir sequential.json]');
 const inputs = [
   '../Lowering',
   '../sequential/Sequential',
@@ -30,24 +35,14 @@ const inputs = [
   'SVGrammar',
   'SVTrace',
   'ReadSV',
-];
-const goals = [
-  'HDL.accepted',
-  'HDL.complete',
-  'HDL.unique',
-  'HDL.recognizes',
-  'HDL.deterministic',
-  'HDL.total',
-  'HDL.uniqueOutputs',
-  'HDL.sameCorrect',
-  'SV.parses',
-  'SV.projections',
-  'SV.simultaneous',
-  'SV.traces',
-  'SV.verified',
-  'SVProof.evidence',
-  'SVProof.correct',
-  'SVAudit.binding',
+  ...(values.segmented
+    ? [
+        '../scaled/ConeIndex',
+        '../temporal-json/Temporal',
+        '../temporal-json/ReadTemporal',
+        '../artifact-json/ArtifactChunks',
+      ]
+    : []),
 ];
 const dir = mkdtempSync(join(tmpdir(), 'lean-sv-'));
 const path = (name) => join(dir, name);
@@ -64,10 +59,10 @@ const expected = (names) =>
 function lean(args, code = 0) {
   const result = spawnSync(
     process.env.SCHEMATIC_LEAN || 'lean',
-    ['-j', '1', '-s', '65536', '-M', '2048', ...args],
+    ['-j', '1', '-s', '65536', '-M', values.segmented ? '1536' : '2048', ...args],
     {
       cwd: dir,
-      timeout: 300000,
+      timeout: values.segmented ? 180000 : 300000,
       killSignal: 'SIGKILL',
       maxBuffer: 256 * 1024,
       encoding: 'utf8',
@@ -188,8 +183,12 @@ try {
     ].map((n) => n + '.lean'),
   ]) {
     const name = basename(file);
-    copyFileSync(new URL(file, import.meta.url), path(name));
-    hashes[name] = sha(name);
+    const src =
+      values.segmented && file === 'SVEvidence.lean'
+        ? '../artifact-json/ArtifactSource.lean'
+        : file;
+    copyFileSync(new URL(src, import.meta.url), path(name));
+    hashes[basename(src)] = sha(name);
   }
   const version = lean(['--version']);
   assert.match(version, /^Lean \(version 4\.8\.0,/);

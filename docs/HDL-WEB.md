@@ -15,6 +15,8 @@
 3. 关闭窗口，编辑并保存图稿。重新打开面板，核对源码、参数和映射，点**核验当前图稿**。保存图稿按服务端修订校验，未保存的编辑按草稿核验。工程不保存本次输入源码，请另存原件。
 4. **下载 IR**保留生成时的候选，**下载 Lean 证明**保留原始源码、参数、图稿和回执。运行 `node scripts/hdl-design.mjs --check FILE.design.json` 重新展开和证明。见[浏览器下载样本](evidence/hdl/design/README.md)。
 
+**十六位示例**可用 [capture.sv](evidence/hdl/registers/capture.sv) 复验。选单模块时序 SV，填 `capture`、`W=16`，选择 SN74HC 芯片，点“生成并核验”。[下载件](evidence/hdl/design/capture16.design.json)包含 47 片芯片和 33 位状态。四组检查共用一次编译，实测约 6 分钟。可下载后用 `vp exec node scripts/hdl-design.mjs --check FILE.design.json` 独立重放。取消共享证明时，服务会等当前 Lean 模块退出后再清理临时文件和释放资源。
+
 `source-ir` 覆盖源码与 IR。层次组合图的接线另由映射器核对。`source-ir-pins` 还要求另一组 Lean 目标核对同一份时序 IR 与[图稿引脚](evidence/hdl/sequential-diagram/README.md)。布局、物理延迟和芯片实物均不在命题内。
 
 当前证书为 `hdl-design/3`。它保留第二版的[时序 IR 和参数](evidence/hdl/temporal-json/README.md)或[展开见证与 Logic IR](evidence/hdl/elaboration-json/README.md)原文核验。多实例时序另查实例表，带时序图稿时另查图稿原文。[联合定理](evidence/hdl/artifact-json/README.md)将这几份输入与同一源码的轨迹和引脚对应起来。只核验 IR 时不含引脚结论。CLI 仍按第一版和第二版的原有范围重放旧文件。

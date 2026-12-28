@@ -5,6 +5,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { diagramGoals as goals } from '../../../packages/hdl/design-binding.js';
 import { parseUniqueJson } from '../../../packages/core/json-text.js';
 import {
   checkSequentialDiagram,
@@ -15,11 +16,11 @@ import { readSequentialHierarchy } from '../../../packages/hdl/sequential-hierar
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { check: { type: 'string' } },
+  options: { check: { type: 'string' }, segmented: { type: 'boolean' } },
 });
 const example = values.check === undefined;
-if (positionals.length !== (example ? 0 : 1))
-  throw Error('Use --check sequential.json diagram.json');
+if (positionals.length !== (example ? 0 : 1) || (example && values.segmented))
+  throw Error('Use --check sequential.json diagram.json [--segmented]');
 const modules = [
   '../Lowering',
   '../sequential/Sequential',
@@ -34,21 +35,6 @@ const modules = [
   'ReadDiagram',
   'DiagramProof',
   'DiagramAudit',
-];
-const goals = [
-  'Diagram.invert',
-  'Diagram.clear',
-  'Diagram.rising',
-  'Diagram.one',
-  'Diagram.traces',
-  'Diagram.verified',
-  'DiagramProof.controls',
-  'DiagramProof.orderOK',
-  'DiagramProof.coversOK',
-  'DiagramProof.schematic',
-  'DiagramProof.evidence',
-  'DiagramProof.correct',
-  'DiagramAudit.binding',
 ];
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const expected = (names) =>
@@ -77,7 +63,20 @@ const sheet = project.format === 'schematic-project/1' ? project.ir : project;
 const { bits } = checkSequentialDiagram(ir, sheet);
 const wires = sequentialWireHints(ir);
 const wide = wires.length > 40;
-if (wide) modules.splice(modules.indexOf('DiagramProof'), 0, '../scaled/ConeIndex');
+if (wide || values.segmented)
+  modules.splice(
+    modules.indexOf('DiagramProof'),
+    0,
+    '../scaled/ConeIndex',
+    ...(values.segmented
+      ? [
+          '../scaled/ConeLookup',
+          '../artifact-json/ArtifactChunks',
+          '../artifact-json/ArtifactBoard',
+          '../artifact-json/ArtifactDrivers',
+        ]
+      : []),
+  );
 const files = {
   'sequential.json': source,
   'diagram.json': diagram,
@@ -172,7 +171,14 @@ try {
   const hashes = {};
   for (const file of ['../lean-toolchain', ...modules.map((m) => m + '.lean')]) {
     const name = basename(file);
-    const src = wide && file === 'DiagramProof.lean' ? 'WideProof.lean' : file;
+    const src =
+      file !== 'DiagramProof.lean'
+        ? file
+        : values.segmented
+          ? '../artifact-json/ArtifactDrawing.lean'
+          : wide
+            ? 'WideProof.lean'
+            : file;
     copyFileSync(new URL(src, import.meta.url), path(name));
     hashes[basename(src)] = sha(readFileSync(path(name)));
   }

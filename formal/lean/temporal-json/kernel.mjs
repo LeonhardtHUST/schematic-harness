@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 export const temporalModules = [
@@ -26,6 +26,8 @@ export function kernel(dir) {
       .update(readFileSync(path(name)))
       .digest('hex');
   function lean(argv, status = 0) {
+    const cancelled = process.env.SCHEMATIC_AUDIT_CANCEL;
+    if (cancelled && existsSync(cancelled)) throw Error('Audit cancelled');
     const result = spawnSync(
       process.env.SCHEMATIC_LEAN || 'lean',
       ['-j', '1', '-s', '65536', '-M', '1536', ...argv],

@@ -42,6 +42,19 @@ export function prepare(files, top, param = []) {
     files,
     hints: JSON.stringify({ top, vector: true, overrides, tokens }),
     wires,
+    temporal: summary,
+    source: {
+      ...summary,
+      overrides,
+      tokens: tokens.length,
+      clock: ir.core.clock,
+      reset: ir.core.reset,
+    },
+    diagram: sheet && {
+      module: sheet.document_id,
+      registers: summary.registers,
+      components: sheet.components.length,
+    },
     summary: {
       module: top,
       parameters: summary.parameters,
