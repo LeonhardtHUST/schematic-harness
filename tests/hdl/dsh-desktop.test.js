@@ -21,8 +21,9 @@ const fixtureSpec = {
   mode: 'packages',
 };
 
-for (const folder of ['dsh-desktop', 'dsh-plugin']) {
-  const installed = folder === 'dsh-plugin';
+for (const folder of ['dsh-desktop', 'dsh-plugin', 'dsh-release']) {
+  const installed = folder !== 'dsh-desktop';
+  const packaged = folder === 'dsh-release';
   test(
     folder + ' binds the nested source, instance paths, physical pins and decoders',
     async () => {
@@ -40,7 +41,33 @@ for (const folder of ['dsh-desktop', 'dsh-plugin']) {
         assert.deepEqual(cert.binding.hashes, json('dsh-desktop/tower.design').binding.hashes);
         assert.deepEqual(cert.proofs.at(-1).record, json('artifact-json/report').receipts[0]);
       }
-      assert.equal(desktop.development, true);
+      if (packaged) {
+        assert.deepEqual(json(folder + '/replay'), {
+          status: 'PROVED',
+          format: cert.format,
+          scope: 'source-ir-pins',
+          top: spec.top,
+          params: spec.params,
+          binding: cert.binding,
+          audits: cert.proofs.map(({ suite, goals, axioms }) => ({ suite, goals, axioms })),
+        });
+        const previous = json('dsh-plugin/desktop');
+        for (const key of ['version', 'electron', 'pluginVersion', 'archive', 'client']) {
+          assert.equal(desktop[key], previous[key]);
+        }
+        assert.match(desktop.wine, /^wine-11\.0/);
+        assert.match(desktop.exe, /^[0-9a-f]{64}$/);
+        assert.match(desktop.asar, /^[0-9a-f]{64}$/);
+        const siyuan = json('siyuan-release/tower.design');
+        assert.deepEqual(cert.proofs, siyuan.proofs);
+        assert.deepEqual(cert.binding.hashes, siyuan.binding.hashes);
+        assert.notEqual(cert.binding.options, siyuan.binding.options);
+        assert.notEqual(
+          cert.binding.document.id,
+          json('dsh-plugin/tower.design').binding.document.id,
+        );
+      }
+      assert.equal(desktop.development, !packaged);
       assert.equal(desktop.isolated, true);
       assert.equal(desktop.clearedOnChange, true);
       assert.equal(desktop.rejectedStaleRevision, true);

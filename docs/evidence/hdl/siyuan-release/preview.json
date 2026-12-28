@@ -1,0 +1,37 @@
+{
+  "archive": "dc0dcc6137604942661d53d03fc82a085825b54fc7d36f0e3f267e0fecb4bf8c",
+  "kernel": "c7979774090569db8af87d499087808142e355f64c26920c2707a9cb93ecd741",
+  "source": "7bd777fc9c8a4811bc1c8e6218eadaf01731df0959ff0f4992bdfa2057a08eb3",
+  "exports": [],
+  "pluginZip": "3b90906029589ac8e675d21bd9b934681c631b372496560246ad41de77d44937",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "desktop": {
+    "version": "3.9.0",
+    "packaged": true,
+    "electron": "44.11.5"
+  },
+  "version": "3.9.0",
+  "document": "20261228173840-0imtl9p",
+  "anchor": "20261228173840-ubm6wxh",
+  "block": "20261228173847-j9k9ih2",
+  "restarted": true,
+  "assets": [
+    {
+      "file": "assets/schematic-harness/fecc2ca6-06bf-4a8f-9588-f21d1d77779e.schematic.json",
+      "project": "00bd4fb251a8e953a7487bf093318df27ee9fb3ceeeb54aaee339ae7beafc2f6",
+      "svg": "01e331b2a11e481a34899aca8c15a3b4ceef56fbdcebdb92fdeed65e7650cd8e",
+      "ir": "2c22f26ff323fc2dfcc452db426254df9312f5d928b178535e875baee8fbb186",
+      "previous": null,
+      "rotation": 0
+    },
+    {
+      "file": "assets/schematic-harness/d5a5bdb6-71aa-4e50-8f2f-4cd210e19175.schematic.json",
+      "project": "b15a0f3f26776400d0d2378dd5f1caf02c67d2a4efedc55e4cd719be6313ead3",
+      "svg": "f72775a62a4e435a169269c0ab30e7f4068fd30f28f6c1e8918ba66c9faef34c",
+      "ir": "2c22f26ff323fc2dfcc452db426254df9312f5d928b178535e875baee8fbb186",
+      "previous": "assets/schematic-harness/fecc2ca6-06bf-4a8f-9588-f21d1d77779e.schematic.json",
+      "rotation": 90
+    }
+  ],
+  "leanEnabled": false
+}

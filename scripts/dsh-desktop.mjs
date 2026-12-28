@@ -30,12 +30,17 @@ async function drive() {
     SCHEMATIC_WINDOWS_ELECTRON: exe,
     SCHEMATIC_DSH_RESOURCES: resources,
   } = process.env;
-  assert.ok(node?.startsWith('/mnt/') && node.endsWith('/node.exe'));
-  assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
-  assert.ok(resources?.startsWith('/mnt/') && resources.endsWith('/resources'));
+  const wine = process.argv[4] === '--wine';
+  if (wine) {
+    assert.ok(process.argv[3], 'Supply a trusted local plugin archive');
+  } else {
+    assert.ok(node?.startsWith('/mnt/') && node.endsWith('/node.exe'));
+    assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
+    assert.ok(resources?.startsWith('/mnt/') && resources.endsWith('/resources'));
+  }
   const out = resolve(process.argv[2]);
   mkdirSync(out);
-  const archivePath = process.argv[3] && win(realpathSync(process.argv[3]));
+  const archivePath = process.argv[3] && realpathSync(process.argv[3]);
   const bundle = archivePath
     ? null
     : {
@@ -77,35 +82,44 @@ async function drive() {
     const code = JSON.stringify(
       await Promise.all([doc, alt].map(async ({ id }) => (await web.call('invite', { id })).code)),
     );
-    const child = spawn(node, [win(fileURLToPath(import.meta.url))], {
-      stdio: ['pipe', 'pipe', 'inherit'],
-    });
-    const done = once(child, 'exit');
-    child.stdin.write(
-      JSON.stringify({
-        source,
-        port,
-        code,
-        bundle,
-        archivePath,
-        exe: win(exe),
-        resources: win(resources),
-        out: win(out),
-        library: win(realpathSync('node_modules/playwright-core/index.mjs')),
-      }) + '\n',
-    );
-    for await (const line of createInterface({ input: child.stdout })) {
-      if (line === 'advance') {
-        const saved = await web.save({
-          id: doc.id,
-          revision: doc.revision,
-          title: 'tower',
-          project,
-        });
-        child.stdin.end(saved.revision + '\n');
-      } else console.log(line);
+    async function advance() {
+      const saved = await web.save({
+        id: doc.id,
+        revision: doc.revision,
+        title: 'tower',
+        project,
+      });
+      return saved.revision;
     }
-    assert.deepEqual(await done, [0, null]);
+    if (wine) {
+      const { runRelease } = await import('./dsh-release.mjs');
+      await runRelease({ source, code, out, tarball: archivePath, advance, verifyPanel });
+      if (process.env.SCHEMATIC_LEAN === '') return;
+    } else {
+      const child = spawn(node, [win(fileURLToPath(import.meta.url))], {
+        stdio: ['pipe', 'pipe', 'inherit'],
+      });
+      const done = once(child, 'exit');
+      child.stdin.write(
+        JSON.stringify({
+          source,
+          port,
+          code,
+          bundle,
+          archivePath: archivePath && win(archivePath),
+          exe: win(exe),
+          resources: win(resources),
+          out: win(out),
+          library: win(realpathSync('node_modules/playwright-core/index.mjs')),
+        }) + '\n',
+      );
+      for await (const line of createInterface({ input: child.stdout })) {
+        if (line === 'advance') {
+          child.stdin.end((await advance()) + '\n');
+        } else console.log(line);
+      }
+      assert.deepEqual(await done, [0, null]);
+    }
     if (archivePath) {
       assert.equal(cancelled, 1);
       const report = JSON.parse(read(join(out, 'desktop.json')));
@@ -125,6 +139,143 @@ async function drive() {
     server.closeAllConnections();
     server.close();
   }
+}
+
+async function handleDialogs(page) {
+  page.setDefaultTimeout(20000);
+  await page.addLocatorHandler(page.getByText(/^(Preview Notice|预览版说明)$/), () =>
+    page.getByRole('button', { name: /^(Continue|继续)$/ }).click(),
+  );
+  await page.addLocatorHandler(
+    page.getByRole('button', { name: /^(Configure later|稍后配置)$/ }),
+    (b) => b.click(),
+  );
+  await page.addLocatorHandler(
+    page.getByRole('heading', { name: /^(Get started|开始使用)$/ }),
+    () =>
+      page
+        .getByRole('button', { name: /^(Close|关闭)$/ })
+        .last()
+        .click(),
+  );
+}
+
+async function verifyPanel({
+  panel,
+  meta,
+  name,
+  source,
+  code,
+  plugin,
+  tarball,
+  out,
+  advance,
+  download,
+  workspaceNames = ['workspace'],
+  smoke = false,
+}) {
+  await handleDialogs(panel);
+  const sidebar = panel.getByText(/^(原理图工作台|Schematic workbench)$/).first();
+  await sidebar.waitFor({ timeout: 60000 });
+  for (const label of workspaceNames) {
+    if (await panel.getByText(label, { exact: true }).first().isVisible()) continue;
+    await panel.getByRole('button', { name: /^(添加工作区|Add workspace)$/i }).click();
+    await panel.getByRole('dialog').getByText(label, { exact: true }).click();
+    await panel.getByRole('button', { name: /^(打开|Open)$/ }).click();
+    await panel.getByText(label, { exact: true }).first().waitFor();
+  }
+  await sidebar.click();
+  const sessions = panel.locator(
+    '.ses-page select[aria-label="会话"],.ses-page select[aria-label="Session"]',
+  );
+  await sessions.locator('option').nth(1).waitFor({ state: 'attached' });
+  const sessionIds = await sessions
+    .locator('option')
+    .evaluateAll((rows) => rows.map((r) => r.value));
+  assert.ok(new Set(sessionIds).size >= 2);
+  console.log('Two isolated DSH sessions');
+  const action = (name) => panel.locator('[data-action="' + name + '"]');
+  const field = (k) => panel.locator('[data-design-field="' + k + '"]');
+  const status = (k) => panel.locator('[data-design-status="' + k + '"]');
+  const proof = panel.locator('[data-design-proof]');
+  const connect = async (index, w) => {
+    await sessions.selectOption(sessionIds[index]);
+    assert.equal(await proof.count(), 0);
+    await panel.locator('.ses-page input[type=password]').fill(JSON.parse(code)[index]);
+    await action('document_pair').click();
+    await panel
+      .getByText('tower' + (index ? '-1' : '') + ' r1', { exact: true })
+      .first()
+      .waitFor();
+    await action('document_get').click();
+    await panel.locator('[data-design] summary').click();
+    await field('top').fill('tower');
+    await field('params').fill('W=' + w);
+    await field('source').fill(source);
+  };
+  // Restrict replacement to the two test documents on this temporary panel.
+  await panel.evaluate(() => {
+    window.confirm = (message) =>
+      message === '将用最新图稿替换当前 IR，继续吗？' ||
+      message === 'Replace the current IR with the latest document?';
+  });
+  await connect(1, 2);
+  await action('design_start').click();
+  await status('designMismatch').waitFor();
+  await connect(0, 2);
+  if (smoke) {
+    console.log('Reopened both documents and rejected wrong parameters');
+    return;
+  }
+  await action('design_start').click();
+  await action('design_cancel').waitFor();
+  await panel.waitForTimeout(1700);
+  await action('design_cancel').click();
+  await status('designCancelled').waitFor();
+  await panel.waitForTimeout(1500);
+  console.log('Mismatched document rejected and check cancelled');
+  await action('design_start').click();
+  await panel.waitForFunction(
+    () => {
+      const s = document.querySelector('[data-design-status]')?.dataset.designStatus;
+      return s && s !== 'hdlBusy' && s !== 'designCancelled';
+    },
+    null,
+    { timeout: 920000, polling: 500 },
+  );
+  assert.equal(
+    await panel.locator('[data-design-status]').getAttribute('data-design-status'),
+    'PROVED',
+  );
+  await proof.waitFor();
+
+  await download(action('design_download'), proof);
+  const record = JSON.parse(read(join(out, 'tower.design.json')));
+  assert.equal(record.format, 'hdl-design/3');
+  await field('params').fill('W=3');
+  await field('params').fill('W=2');
+  assert.equal(await proof.count(), 0);
+
+  assert.equal(await advance(), 2);
+  await action('design_start').evaluate((button) => button.click());
+  await status('hdlStale').waitFor();
+  await sessions.selectOption(sessionIds[1]);
+  await panel.locator('[data-design]').waitFor({ state: 'detached' });
+  save(join(out, 'desktop.json'), {
+    ...meta,
+    plugin: name,
+    pluginVersion: JSON.parse(read(join(plugin, 'package.json'))).version,
+    installed: true,
+    restarted: true,
+    sessions: sessionIds.length,
+    rejectedWrongProject: true,
+    clearedOnChange: true,
+    rejectedStaleRevision: true,
+    targets: record.proofs.map((p) => p.goals.length),
+    client: sha(join(plugin, 'dist', 'client.js')),
+    archive: sha(tarball),
+  });
+  console.log('Verified native plugin and stale r1 rejection');
 }
 
 async function test() {
@@ -245,22 +396,7 @@ async function test() {
         await welcome.locator('#skip-key').click({ timeout: 5000 });
         console.log('Skipped sign-in');
       }
-      page.setDefaultTimeout(20000);
-      await page.addLocatorHandler(page.getByText(/^(Preview Notice|预览版说明)$/), () =>
-        page.getByRole('button', { name: /^(Continue|继续)$/ }).click(),
-      );
-      await page.addLocatorHandler(
-        page.getByRole('button', { name: /^(Configure later|稍后配置)$/ }),
-        (b) => b.click(),
-      );
-      await page.addLocatorHandler(
-        page.getByRole('heading', { name: /^(Get started|开始使用)$/ }),
-        () =>
-          page
-            .getByRole('button', { name: /^(Close|关闭)$/ })
-            .last()
-            .click(),
-      );
+      if (!archivePath || first) await handleDialogs(page);
       return { page, meta };
     }
     const close = async () => {
@@ -312,126 +448,51 @@ async function test() {
       console.log('Installed', name, JSON.parse(read(join(plugin, 'package.json'))).version);
       const { page: panel, meta } = await open(false);
       try {
-        const sidebar = panel.getByText(/^(原理图工作台|Schematic workbench)$/).first();
-        await sidebar.waitFor({ timeout: 60000 });
-        await panel.getByRole('button', { name: /^(添加工作区|Add workspace)$/i }).click();
-        await panel.getByRole('dialog').getByText('workspace', { exact: true }).click();
-        await panel.getByRole('button', { name: /^(打开|Open)$/ }).click();
-        await panel.getByText('workspace', { exact: true }).first().waitFor();
-        await sidebar.click();
-        const sessions = panel.locator(
-          '.ses-page select[aria-label="会话"],.ses-page select[aria-label="Session"]',
-        );
-        await sessions.locator('option').nth(1).waitFor({ state: 'attached' });
-        const sessionIds = await sessions
-          .locator('option')
-          .evaluateAll((rows) => rows.map((r) => r.value));
-        assert.ok(new Set(sessionIds).size >= 2);
-        console.log('Two isolated DSH sessions');
-        const action = (name) => panel.locator('[data-action="' + name + '"]');
-        const field = (k) => panel.locator('[data-design-field="' + k + '"]');
-        const status = (k) => panel.locator('[data-design-status="' + k + '"]');
-        const proof = panel.locator('[data-design-proof]');
-        const connect = async (index, w) => {
-          await sessions.selectOption(sessionIds[index]);
-          assert.equal(await proof.count(), 0);
-          await panel.locator('.ses-page input[type=password]').fill(JSON.parse(code)[index]);
-          await action('document_pair').click();
-          await panel
-            .getByText('tower' + (index ? '-1' : '') + ' r1', { exact: true })
-            .first()
-            .waitFor();
-          await action('document_get').click();
-          await panel.locator('[data-design] summary').click();
-          await field('top').fill('tower');
-          await field('params').fill('W=' + w);
-          await field('source').fill(source);
-        };
-        // Restrict replacement to the two test documents on this temporary panel.
-        await panel.evaluate(() => {
-          window.confirm = (message) =>
-            message === '将用最新图稿替换当前 IR，继续吗？' ||
-            message === 'Replace the current IR with the latest document?';
-        });
-        await connect(1, 2);
-        await action('design_start').click();
-        await status('designMismatch').waitFor();
-        await connect(0, 2);
-        await action('design_start').click();
-        await action('design_cancel').waitFor();
-        await panel.waitForTimeout(1700);
-        await action('design_cancel').click();
-        await status('designCancelled').waitFor();
-        await panel.waitForTimeout(1500);
-        console.log('Mismatched document rejected and check cancelled');
-        await action('design_start').click();
-        await panel.waitForFunction(
-          () => {
-            const s = document.querySelector('[data-design-status]')?.dataset.designStatus;
-            return s && s !== 'hdlBusy' && s !== 'designCancelled';
+        await verifyPanel({
+          panel,
+          meta,
+          name,
+          source,
+          code,
+          plugin,
+          tarball,
+          out,
+          async advance() {
+            console.log('advance');
+            return Number((await lines.next()).value);
           },
-          null,
-          { timeout: 920000, polling: 500 },
-        );
-        assert.equal(
-          await panel.locator('[data-design-status]').getAttribute('data-design-status'),
-          'PROVED',
-        );
-        await proof.waitFor();
-        // Set the save path on this window's session, before the click. Never
-        // bring up a system save dialog or use the user's Downloads directory.
-        const win = await app.browserWindow(panel);
-        const file = join(root, 'tower.design.json');
-        await win.evaluate((win, file) => {
-          win.webContents.session.once('will-download', (_event, item) => {
-            item.setSavePath(file);
-            item.once('done', (_event, state) => {
-              win.downloadedDesign = state;
+          async download(button, proof) {
+            // Set the save path on this window's session, before the click. Never
+            // bring up a system save dialog or use the user's Downloads directory.
+            const win = await app.browserWindow(panel);
+            const file = join(root, 'tower.design.json');
+            await win.evaluate((win, file) => {
+              win.webContents.session.once('will-download', (_event, item) => {
+                item.setSavePath(file);
+                item.once('done', (_event, state) => {
+                  win.downloadedDesign = state;
+                });
+              });
+            }, file);
+            await button.evaluate((button) => button.click());
+            for (let i = 0; i < 150 && !(await win.evaluate((w) => w.downloadedDesign)); i++)
+              await delay(100);
+            assert.equal(await win.evaluate((w) => w.downloadedDesign), 'completed');
+            copyFileSync(file, join(out, 'tower.design.json'));
+            console.log('Downloaded native certificate');
+            await proof.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+            // After a cold proof Chromium may drop the first frame of a hidden
+            // window. Request a repaint and capture again without showing it.
+            const capture = (timeout) =>
+              panel.screenshot({ path: join(out, 'panel.png'), timeout });
+            await capture(5000).catch(async (error) => {
+              if (error.name !== 'TimeoutError') throw error;
+              await win.evaluate((w) => w.webContents.invalidate());
+              await capture(30000);
             });
-          });
-        }, file);
-        await action('design_download').evaluate((button) => button.click());
-        for (let i = 0; i < 150 && !(await win.evaluate((w) => w.downloadedDesign)); i++)
-          await delay(100);
-        assert.equal(await win.evaluate((w) => w.downloadedDesign), 'completed');
-        copyFileSync(file, join(out, 'tower.design.json'));
-        console.log('Downloaded native certificate');
-        await proof.evaluate((el) => el.scrollIntoView({ block: 'end' }));
-        // After a cold proof Chromium may drop the first frame of a hidden
-        // window. Request a repaint and capture again without showing it.
-        const capture = (timeout) => panel.screenshot({ path: join(out, 'panel.png'), timeout });
-        await capture(5000).catch(async (error) => {
-          if (error.name !== 'TimeoutError') throw error;
-          await win.evaluate((w) => w.webContents.invalidate());
-          await capture(30000);
+            console.log('Captured native panel');
+          },
         });
-        console.log('Captured native panel');
-        const record = JSON.parse(read(file));
-        assert.equal(record.format, 'hdl-design/3');
-        await field('params').fill('W=3');
-        await field('params').fill('W=2');
-        assert.equal(await proof.count(), 0);
-        console.log('advance');
-        assert.equal((await lines.next()).value, '2');
-        await action('design_start').evaluate((button) => button.click());
-        await status('hdlStale').waitFor();
-        await sessions.selectOption(sessionIds[1]);
-        await panel.locator('[data-design]').waitFor({ state: 'detached' });
-        save(join(out, 'desktop.json'), {
-          ...meta,
-          plugin: name,
-          pluginVersion: JSON.parse(read(join(plugin, 'package.json'))).version,
-          installed: true,
-          restarted: true,
-          sessions: sessionIds.length,
-          rejectedWrongProject: true,
-          clearedOnChange: true,
-          rejectedStaleRevision: true,
-          targets: record.proofs.map((p) => p.goals.length),
-          client: sha(join(plugin, 'dist', 'client.js')),
-          archive: sha(tarball),
-        });
-        console.log('Verified native plugin and stale r1 rejection');
       } catch (error) {
         console.log('Desktop state', (await panel.locator('body').innerText()).slice(0, 590));
         await panel.screenshot({ path: join(out, 'diagnostic.png') }).catch(() => {});

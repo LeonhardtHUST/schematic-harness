@@ -1,5 +1,7 @@
 # HDL 跨宿主文档验收
 
+本轮在回环网络和 Xvfb 下运行[思源 3.9.0 Linux](siyuan-release/README.md) 与 [DSH Windows 发行版](dsh-release/README.md)。两端用 `tower W=2` 核对五份文件，四组 Lean 证明逐项相同。思源绑定第二版附件，DSH 绑定第一版工程修订。测试覆盖真实重启、取消和过期结果。DSH 经 Wine 加载解包的正式插件，原生 Windows 安装、在线更新和生产识图未验收。
+
 [正式插件实测](dsh-plugin/README.md)通过 DSH CLI 在临时配置安装下游包，重启后用原生工作台核验已保存的图稿。第三版回执在原有三组目标外新增 16 项实例表与图稿原文检查。下列第二版实测保留当时的范围。
 
 [三层时序样例](nested/tower.sv)在[思源 Linux 桌面发行版](siyuan-desktop/README.md)和 [Windows DSH 原生面板](dsh-desktop/README.md)各完成 20 + 13 + 14 项核验。[回归测试](../../../tests/hdl/siyuan-desktop.test.js)逐项对照源码、时序 IR、参数、实例及图稿的五份摘要和三组证明。思源证书保留第二版附件 ID，DSH 证书保留工程 ID 和修订号。DSH 用独立 Electron 加载安装资源，测试插件只在临时配置中启用。

@@ -8,6 +8,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, _electron } from 'playwright-core';
+import { requireOfflineDisplay } from './desktop-isolation.mjs';
 import { createService } from '../apps/server/index.js';
 import { compareLogic } from '../packages/equivalence/index.js';
 import { readVerilog } from '../packages/hdl/read-verilog.js';
@@ -25,12 +26,15 @@ assert.ok(
   archive && dest && (desktop || executablePath),
   'Provide Chromium, SiYuan 3.9.0 Linux archive and new evidence directory',
 );
-assert.equal(process.platform, 'linux');
-assert.deepEqual(
-  Object.keys(networkInterfaces()),
-  ['lo'],
-  'Run offline with unshare --net and only loopback enabled',
-);
+if (desktop) requireOfflineDisplay();
+else {
+  assert.equal(process.platform, 'linux');
+  assert.deepEqual(
+    Object.keys(networkInterfaces()),
+    ['lo'],
+    'Run offline with unshare --net and only loopback enabled',
+  );
+}
 mkdirSync(dest);
 const root = mkdtempSync(join(tmpdir(), 'siyuan-hdl-'));
 const workspace = join(root, 'workspace');
@@ -445,36 +449,7 @@ try {
   if (desktop) {
     mkdirSync(join(root, '.config/siyuan'), { recursive: true });
     writeFileSync(join(root, '.config/siyuan/workspace.json'), JSON.stringify([workspace]));
-    app = await _electron.launch({
-      executablePath: join(root, 'siyuan'),
-      cwd: root,
-      env: { ...env, DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY },
-      args: [
-        '--no-sandbox',
-        '--disable-gpu',
-        '--workspace',
-        workspace,
-        '--port',
-        '38175',
-        '--lang',
-        'en',
-      ],
-    });
-    report.desktop = await app.evaluate(({ app }) => ({
-      version: app.getVersion(),
-      packaged: app.isPackaged,
-      electron: process.versions.electron,
-    }));
-    assert.ok(report.desktop.packaged);
-    page = await wait(() =>
-      app.windows().find((w) => w.url().startsWith('https://127.0.0.1:38175/stage/build/app/')),
-    );
-    await page.waitForFunction(() => window.siyuan?.config?.system?.kernelVersion === '3.9.0');
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()
-        .find((w) => w.webContents.getURL().includes('/stage/build/app/'))
-        .setSize(1600, 1000),
-    );
+    await startDesktop();
   } else {
     browser = await chromium.launch({
       executablePath,
@@ -483,20 +458,15 @@ try {
     });
     report.browser = browser.version();
     page = await browser.newPage({ viewport: { width: 1560, height: 1024 }, locale: 'en-US' });
+    page.setDefaultTimeout(20000);
   }
-  page.setDefaultTimeout(20000);
-  page.on('pageerror', (e) => console.warn(e.message.slice(0, 128)));
+  if (!desktop) page.on('pageerror', (e) => console.warn(e.message.slice(0, 128)));
   await exercise();
 } catch (error) {
   if (page) await page.screenshot({ path: join(dest, 'error.png') }).catch(() => {});
   throw error;
 } finally {
-  if (app) {
-    const child = app.process();
-    await api('system/exit', { force: true }).catch(() => {});
-    await Promise.race([app.close().catch(() => {}), delay(4000)]);
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-  }
+  if (app) await stopDesktop();
   if (browser) await browser.close();
   if (kernel && kernel.exitCode === null && kernel.signalCode === null) {
     const stopped = once(kernel, 'exit');
@@ -512,6 +482,48 @@ try {
   rmSync(root, { force: true, recursive: true });
 }
 
+async function startDesktop() {
+  app = await _electron.launch({
+    executablePath: join(root, 'siyuan'),
+    cwd: root,
+    env: { ...env, DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY },
+    args: [
+      '--no-sandbox',
+      '--disable-gpu',
+      '--workspace',
+      workspace,
+      '--port',
+      '38175',
+      '--lang',
+      'en',
+    ],
+  });
+  report.desktop = await app.evaluate(({ app }) => ({
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    electron: process.versions.electron,
+  }));
+  assert.ok(report.desktop.packaged);
+  page = await wait(() =>
+    app.windows().find((w) => w.url().startsWith('https://127.0.0.1:38175/stage/build/app/')),
+  );
+  await page.waitForFunction(() => window.siyuan?.config?.system?.kernelVersion === '3.9.0');
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.webContents.getURL().includes('/stage/build/app/'))
+      .setSize(1600, 1000),
+  );
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', (e) => console.warn(e.message.slice(0, 128)));
+}
+async function stopDesktop() {
+  const child = app.process();
+  await api('system/exit', { force: true }).catch(() => {});
+  await Promise.race([app.close().catch(() => {}), delay(4000)]);
+  if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
+  app = page = undefined;
+}
 async function desktopExercise(frame) {
   const input = async (f) => {
     await f.locator('#designOpen').click();
@@ -521,10 +533,33 @@ async function desktopExercise(frame) {
     await f.locator('#designText').fill(fixture);
   };
   await input(frame);
+  // Wait for both mapping and the draft proof request. Closing the panel
+  // must abort the actual request before we replace the temporary asset.
+  const { promise: cancelled, resolve: disconnected } = Promise.withResolvers();
+  const proofStarted = page.waitForRequest(
+    (req) =>
+      req.url().endsWith('/api/design') && req.method() === 'POST' && !!req.postDataJSON().ir,
+  );
+  const observe = (req, res) => {
+    if (req.url === '/api/design')
+      res.once('close', () => {
+        if (!res.writableFinished) disconnected(true);
+      });
+  };
+  server.on('request', observe);
   await frame.locator('#designApply').click();
+  await proofStarted;
   await frame.locator('#designIR:visible').waitFor();
   assert.equal(await frame.locator('#canvas [data-part]').count(), 6);
   await frame.locator('#designClose').click();
+  if (process.env.SCHEMATIC_LEAN !== '') {
+    assert.ok(
+      await Promise.race([cancelled, delay(8000, false, { ref: false })]),
+      'draft proof did not disconnect',
+    );
+    report.draftCancelled = true;
+  }
+  server.off('request', observe);
   await frame.locator('#save').click();
   await frame.getByText('已保存至笔记', { exact: true }).waitFor();
   report.block = await wait(
@@ -561,7 +596,16 @@ async function desktopExercise(frame) {
   };
   const first = await asset();
   console.log('Saved nested project');
+  const previous = app.process().pid;
+  await stopDesktop();
+  await startDesktop();
+  assert.notEqual(app.process().pid, previous);
+  await wait(async () => (await api('system/bootProgress').catch(() => null))?.progress === 100);
+  assert.equal((await api('system/getWorkspaceInfo')).workspaceDir, workspace);
   await loadNote();
+  assert.deepEqual(await asset(), first);
+  report.restarted = true;
+  console.log('Desktop restarted, assets unchanged');
   const image = page
     .locator('[data-node-id="' + report.block + '"] img[src*="schematic-harness"]:visible')
     .last();
@@ -590,14 +634,16 @@ async function desktopExercise(frame) {
         r.url().endsWith('/api/design') &&
         r.request().method() === 'POST' &&
         r.request().postDataJSON().asset,
-      { timeout: 600000 },
+      { timeout: 900000 },
     ),
     reopened.locator('#designVerify').click(),
   ]);
-  await reopened.locator('#designApply:enabled').waitFor({ timeout: 600000 });
+  await reopened.locator('#designApply:enabled').waitFor({ timeout: 900000 });
   const status = await reopened.locator('#designStatus').textContent();
   if (process.env.SCHEMATIC_LEAN === '') {
     assert.match(status, /未启用/);
+    report.leanEnabled = false;
+    writeFileSync(join(dest, 'preview.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('Preview OK');
     return;
   }
@@ -613,6 +659,8 @@ async function desktopExercise(frame) {
   await reopened.locator('#designDownload').click();
   assert.equal(await wait(() => app.evaluate(() => globalThis.hdlDownloadState)), 'completed');
   const cert = JSON.parse(readFileSync(destFile, 'utf8'));
+  assert.equal(cert.format, 'hdl-design/3');
+  for (const audit of cert.proofs) assert.deepEqual(audit.axioms, []);
   const response = await proofResponse.json();
   assert.deepEqual(response.data.certificate, cert);
   assert.deepEqual(
