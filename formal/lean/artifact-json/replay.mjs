@@ -52,19 +52,27 @@ const modules = [
   '../physical/Encoded',
   '../physical/PinLogic',
   '../scaled/ConeIndex',
+  ...(wide ? ['../scaled/ConeLookup'] : []),
   ...['Diagram', 'Extract', 'ReadDiagram'].map((n) => '../sequential-diagram/' + n),
   'ArtifactJSON',
   'ArtifactTables',
   'ReadArtifactJSON',
   'ArtifactLink',
+  ...(split ? ['ArtifactChunks'] : []),
 ];
 const targets = [
   '../temporal-json/TemporalProof',
-  ...(nested ? ['../nested/NestedProof'] : ['../sv-frontend/SVEvidence', '../sv-frontend/SVProof']),
-  ...(wires ? ['../sequential-diagram/' + (wide ? 'WideProof' : 'DiagramProof')] : []),
+  ...(nested
+    ? ['../nested/NestedProof']
+    : [wide ? 'ArtifactSource' : '../sv-frontend/SVEvidence', '../sv-frontend/SVProof']),
+  ...(wide
+    ? ['ArtifactBoard', 'ArtifactDrivers', 'ArtifactDrawing']
+    : wires
+      ? ['../sequential-diagram/DiagramProof']
+      : []),
   kind,
   ...(split
-    ? ['ArtifactSections', 'ArtifactFields', 'ArtifactPins', 'ArtifactWide']
+    ? ['ArtifactSections', 'ArtifactScan', 'ArtifactFields', 'ArtifactPins', 'ArtifactWide']
     : ['ArtifactProof']),
   'ArtifactAudit',
   ...(example ? ['Rejected'] : []),
@@ -135,12 +143,17 @@ try {
   if (wires) {
     write('wires.json', JSON.stringify(wires));
     copyFileSync(path('wires.json'), path('hints.json'));
-    if (wide) copyFileSync(path('WideProof.lean'), path('DiagramProof.lean'));
+    if (wide) {
+      compile('ArtifactBoard');
+      compile('ArtifactDrivers');
+      copyFileSync(path('ArtifactDrawing.lean'), path('DiagramProof.lean'));
+    }
     compile('DiagramProof');
   }
   write('hints.json', hints);
   if (nested) compile('NestedProof');
   else {
+    if (wide) copyFileSync(path('ArtifactSource.lean'), path('SVEvidence.lean'));
     compile('SVEvidence');
     compile('SVProof');
   }
@@ -149,6 +162,7 @@ try {
   compile('ArtifactCase');
   if (split) {
     compile('ArtifactSections');
+    compile('ArtifactScan');
     compile('ArtifactFields');
     compile('ArtifactPins');
     copyFileSync(path('ArtifactWide.lean'), path('ArtifactProof.lean'));

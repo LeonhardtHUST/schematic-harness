@@ -75,6 +75,7 @@ test('kernel replay links checked instance and pin text to the same source and t
     ['report', tower, 'Joint'],
     ['capture', capture, 'Sheet'],
     ['capture8', { ...capture, params: ['W=8'], mode: 'packages' }, 'Sheet'],
+    ['capture16', { ...capture, params: ['W=16'], mode: 'packages' }, 'Sheet'],
     ['pipeline', pipeline, 'Table'],
     ['cli', { ...pipeline, mode: 'packages' }, 'Joint'],
   ]) {
@@ -101,15 +102,22 @@ test('kernel replay links checked instance and pin text to the same source and t
     ]);
     assert.ok(report.hashes[mode + 'Case.lean']);
     if (mode === 'Sheet') {
-      assert.ok(report.hashes['SVEvidence.lean']);
+      assert.ok(report.hashes[name === 'capture' ? 'SVEvidence.lean' : 'ArtifactSource.lean']);
       assert.ok(report.hashes['SVProof.lean']);
     }
-    if (name === 'capture8') {
-      assert.equal(Buffer.byteLength(current['diagram.json']), 24366);
-      assert.equal(prepare(current, spec.top, spec.params).wires.length, 90);
+    if (name === 'capture8' || name === 'capture16') {
+      const large = name === 'capture16';
+      assert.equal(Buffer.byteLength(current['diagram.json']), large ? 47266 : 24366);
+      assert.equal(preview.diagram.observations.wires.length, large ? 221 : 115);
+      assert.equal(prepare(current, spec.top, spec.params).wires.length, large ? 178 : 90);
       for (const file of [
-        'WideProof',
+        'ArtifactBoard',
+        'ArtifactDrivers',
+        'ArtifactDrawing',
+        'ConeLookup',
+        'ArtifactChunks',
         'ArtifactSections',
+        'ArtifactScan',
         'ArtifactFields',
         'ArtifactPins',
         'ArtifactWide',
@@ -122,11 +130,28 @@ test('kernel replay links checked instance and pin text to the same source and t
         assert.equal(hash, digest(read('formal/lean/artifact-json/' + file)), file);
       else if (['SVEvidence.lean', 'SVProof.lean'].includes(file))
         assert.equal(hash, digest(read('formal/lean/sv-frontend/' + file)), file);
-      else if (file === 'WideProof.lean')
-        assert.equal(hash, digest(read('formal/lean/sequential-diagram/' + file)), file);
+      else if (file === 'ConeLookup.lean')
+        assert.equal(hash, digest(read('formal/lean/scaled/' + file)), file);
       else assert.equal(hash, base.hashes[file], file);
     }
   }
+});
+
+test('the last register and final wire of the 16-bit drawing are checked', () => {
+  const spec = { ...capture, params: ['W=16'], mode: 'packages' };
+  const { files } = prepareDesign(spec);
+  const check = (diagram) =>
+    prepare({ ...files, 'diagram.json': JSON.stringify(diagram) }, spec.top, spec.params);
+  const sheet = JSON.parse(files['diagram.json']);
+  const last = sheet.components.find((c) => c.id === 'U17');
+  assert.equal(last.terminals[2], 'D32');
+  last.terminals[2] = 'D31';
+  assert.throws(() => check(sheet), /semantic nets conflict.*D31, D32/);
+  last.terminals[2] = 'D32';
+  check(sheet);
+  const wires = sheet.observations.wires;
+  [wires.at(-2).pins, wires.at(-1).pins] = [wires.at(-1).pins, wires.at(-2).pins];
+  assert.throws(() => check(sheet), /semantic nets conflict.*data_10, data_9/);
 });
 
 test('absolute file arguments preserve escaped keys, object order and CRLF', (t) => {
