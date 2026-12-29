@@ -1,7 +1,7 @@
 import { atInterface } from './interface.js';
 import { createHash } from 'node:crypto';
 import { compareLogic } from '../equivalence/index.js';
-import { evaluateLogic } from '../logic/index.js';
+import { reproduces, traceDifference } from './differences.js';
 import { readVerilog, VerilogError } from './read-verilog.js';
 
 // Reviewed export bytes only. The archive index is checked against the files,
@@ -54,40 +54,9 @@ function proof(style, digest) {
 function compare(left, right) {
   const result = compareLogic(left, right);
   if (result.status !== 'FAIL') return result;
-  const { inputs, differentOutputs, left: expected, right: observed } = result.counterexample;
-  const a = evaluateLogic(left, inputs);
-  const b = evaluateLogic(right, inputs);
-  // Independently replay the entire assignment before reporting a difference.
-  if (
-    !differentOutputs.length ||
-    Object.keys(a).some(
-      (k) =>
-        a[k] !== expected[k] ||
-        b[k] !== observed[k] ||
-        (a[k] !== b[k]) !== differentOutputs.includes(k),
-    )
-  )
+  if (!reproduces(left, right, result.counterexample))
     return { status: 'UNKNOWN', reason: 'COUNTEREXAMPLE_MISMATCH', checked: 0 };
   return result;
-}
-
-function locations(exported, reference, names) {
-  const drivers = new Map(
-    exported.logic.ports
-      .filter((p) => p.direction === 'output')
-      .map((p) => [exported.ports[p.name].name, p]),
-  );
-  return names.map((output) => {
-    const { name, source: driver } = drivers.get(output);
-    return {
-      output,
-      driver,
-      outputLine: exported.ports[name].driverLine,
-      driverLine: exported.nodes[driver].line,
-      ...exported.origins[driver],
-      reference: reference.origins[output].assignment,
-    };
-  });
 }
 
 const unsupported = (error) => {
@@ -100,51 +69,6 @@ const unsupported = (error) => {
     column: error.column,
   };
 };
-
-// Restrict input-pin attribution to one changed operand in otherwise identical
-// named gate graphs. A different decomposition only supports output tracing.
-function changedPin(exported, left, right, inputs) {
-  if (left.nodes.length !== right.nodes.length) return;
-  const ports = new Map(left.ports.map((p) => [p.name, p.source]));
-  if (right.ports.some((p) => ports.get(p.name) !== p.source)) return;
-  const expected = new Map(left.nodes.map((n) => [n.id, n]));
-  let diff;
-  for (const gate of right.nodes) {
-    const before = expected.get(gate.id);
-    if (before?.op !== gate.op) return;
-    for (const [index, source] of gate.args.entries()) {
-      if (source === before.args[index]) continue;
-      if (diff) return;
-      diff = { name: gate.id, index, source, reference: before.args[index] };
-    }
-  }
-  if (!diff) return;
-  const entry = Object.entries(exported.nodes).find(([, node]) => node.name === diff.name);
-  if (!entry) return;
-  const [id, node] = entry;
-  const origin = exported.origins[id];
-  const pin = origin.pins?.[diff.index ? 'B' : 'A'];
-  if (!pin || node.args[diff.index] !== diff.source) return;
-  // Observe the two input wires in the same row without creating a new port
-  // name or changing the logic. The source of an output is not a gate input.
-  const probe = (logic, source) => {
-    const port = logic.ports.find((p) => p.direction === 'output');
-    const ports = logic.ports.map((p) => (p === port ? { ...p, source } : p));
-    return evaluateLogic({ ...logic, ports }, inputs)[port.name];
-  };
-  const before = probe(left, diff.reference);
-  const after = probe(right, diff.source);
-  if (before === after) return;
-  return {
-    component: origin.component,
-    pin,
-    driver: id,
-    driverLine: node.line,
-    net: origin.inputNets[diff.index],
-    expected: { signal: diff.reference, value: before },
-    observed: { signal: diff.source, value: after },
-  };
-}
 
 // The readback, optional reference, and Lean catalog answer different questions.
 // Use the real emitted text for both comparisons, including its exact port names.
@@ -177,18 +101,10 @@ export function verifyExport(exported, ir, contract, style, reference) {
     const parsed = readVerilog(reference.replace(/^\uFEFF/, ''));
     result.comparison = compare(parsed.logic, actual);
     if (result.comparison.status === 'FAIL') {
-      result.locations = locations(
-        exported,
-        parsed,
-        result.comparison.counterexample.differentOutputs,
+      Object.assign(
+        result,
+        traceDifference(exported, parsed, actual, result.comparison.counterexample),
       );
-      const pin = changedPin(
-        exported,
-        parsed.logic,
-        actual,
-        result.comparison.counterexample.inputs,
-      );
-      if (pin) result.changedInput = pin;
     }
   } catch (error) {
     result.comparison = unsupported(error);

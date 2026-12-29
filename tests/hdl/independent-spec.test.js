@@ -98,6 +98,21 @@ test('the browser replays the diagnostic on the bound sources with or without a 
     const generated = { ...proof, scope, counterexample };
     data.verification.generated = generated;
     await checkBinding(data, ir, options);
+    // A diagnostic jump must not trust either response's unbound metadata.
+    for (const alter of [
+      (d) => (d.origins.G96.component = 'G1'),
+      (d) => (d.origins.G96.pins.Y = 'A'),
+      (d) => (d.nodes.G96.line = 1),
+      (d) => delete d.origins.G96,
+      (d) => delete d.nodes.G96,
+    ]) {
+      const altered = structuredClone(data);
+      alter(altered);
+      const preview = await checkBinding(altered, ir, options);
+      assert.deepEqual(preview.origins.G96, data.origins.G96);
+      assert.equal(preview.nodes.G96.line, 292);
+      assert.equal(preview.verification.generated.counterexample.actual, 0);
+    }
     for (const change of [
       { output: 'busy' },
       { inputs: { ...counterexample.inputs, X95: 0 } },

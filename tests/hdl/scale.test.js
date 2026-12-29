@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { importVerilog } from '../../packages/hdl/import.js';
 import { validConeAudit } from '../../packages/hdl/cone-binding.js';
 import { atInterface } from '../../packages/hdl/interface.js';
@@ -506,6 +510,30 @@ test('a plan that reaches its total support budget can still select the last sha
   assert.equal(plan.at(-1).reason, 'PLAN_LIMIT');
   assert.deepEqual(planCones(files, ['Z299']), [{ name: 'Z299', support: inputs.sort() }]);
 });
+
+if (process.env.SCHEMATIC_TEST_PROOF === '1')
+  test('selecting only an over-budget output reports its limit without writing a proof', (t) => {
+    const work = mkdtempSync(join(tmpdir(), 'cone-limit-'));
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    const out = join(work, 'proof.json');
+    const cli = fileURLToPath(new URL('../../scripts/hdl-prove-cones.mjs', import.meta.url));
+    const args = [cli, 'neighbors.v', out, '--reference', 'reverse.v', '--output', 'Z'];
+    const run = () => {
+      const result = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stderr, '');
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.status, 'UNKNOWN');
+      assert.equal(report.reason, 'CONE_LIMIT');
+      assert.equal(report.complete, false);
+      assert.deepEqual(report.outputs, [JSON.parse(text('partial.proof.json')).outputs.at(-1)]);
+    };
+    run();
+    assert.equal(existsSync(out), false);
+    writeFileSync(out, 'existing');
+    run();
+    assert.equal(readFileSync(out, 'utf8'), 'existing');
+  });
 
 test('a failed Lean stage preserves planning failures without reporting a proved output', async () => {
   const data = candidate(source, undefined, text('reverse.v'));

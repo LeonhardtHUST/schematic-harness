@@ -126,14 +126,14 @@ const verilog = bindVerilog({
       : proofSignal
         ? await client.prove(ir, options, proofSignal)
         : await op('verilog', { style, contract, verify: { reference } });
-    await checkBinding(data, ir, options, document);
+    const verified = await checkBinding(data, ir, options, document);
     current(version);
     if (!document)
-      data.verification.binding.view = {
+      verified.verification.binding.view = {
         ...(record.asset && { asset: record.asset }),
         ...((dirty || !record.asset) && { draft: crypto.randomUUID() }),
       };
-    return data;
+    return verified;
   },
   onContractEdit: embedded ? markDirty : undefined,
   read: (options) => client.operate('import_verilog', undefined, options),

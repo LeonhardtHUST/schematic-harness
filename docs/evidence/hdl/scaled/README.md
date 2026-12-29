@@ -25,6 +25,8 @@ node scripts/hdl-prove-cones.mjs "$d/neighbors.v" ./partial.json --reference "$d
 node scripts/hdl-prove-cones.mjs --check ./partial.json
 ```
 
+如果新建时仅指定超出预算的 `Z`，命令会返回 `UNKNOWN / CONE_LIMIT` 和退出码 2，保留 `Z / SUPPORT_LIMIT` 诊断。只有 `PROVED` 或 `PARTIAL` 才写出证明文件。全部输出未证明时不会新建文件，也不会覆盖原文件。
+
 生成和重放都可重复指定 `--output 名称`。显式选中的所有输出通过时命令返回 0。只选 Y11 时，回执中唯一的输出为 `Y11 / PROVED`，整图保持 `complete: false`。重放会重新读入完整原文并校验图稿门图、各份回读图、所有声明和调度，只有行为等价的计算限于选定输出。接收方还需对照工程确认收到的图、源码、版本和所选输出。文件没有数字签名。
 
 ## 一组输出未通过时

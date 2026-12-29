@@ -44,7 +44,7 @@ try {
       ),
       { ...options, physical: values.physical === undefined ? undefined : read(values.physical) },
     );
-    if (result.certificate)
+    if (result.status === 'PROVED' || result.status === 'PARTIAL')
       writeFileSync(out, JSON.stringify(result.certificate) + '\n', { flag: 'wx' });
   } else
     throw Error(

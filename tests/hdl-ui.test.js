@@ -183,6 +183,50 @@ test(
 );
 
 test(
+  'automatic and manual scalar references bind the same BOM and CRLF bytes until edited',
+  { skip: !executablePath, timeout: 120000 },
+  async (t) => {
+    const page = await openWorkbench(t);
+    const body = readFileSync(fixture('hdl/examples/half.v'), 'utf8').replaceAll('\r\n', '\n');
+    const buffer = Buffer.from('\uFEFF' + body.replaceAll('\n', '\r\n'));
+    const file = { name: 'half.v', mimeType: 'text/plain', buffer };
+    const check = async (bytes) => {
+      await page.click('#hdlPreview');
+      await page.waitForSelector('#hdlReceipt');
+      const [saved] = await Promise.all([page.waitForEvent('download'), page.click('#hdlReceipt')]);
+      const report = JSON.parse(readFileSync(await saved.path()));
+      assert.equal(report.comparison.status, 'PASS');
+      assert.equal(
+        report.binding.referenceSha256,
+        createHash('sha256').update(bytes).digest('hex'),
+      );
+    };
+    for (const edit of [false, true]) {
+      await page.click('#hdlRead');
+      await page.setInputFiles('#hdlVFile', file);
+      await page.waitForFunction(() =>
+        document.querySelector('#hdlText').value.startsWith('module half'),
+      );
+      assert.equal(await page.inputValue('#hdlText'), body);
+      await page.selectOption('#hdlMode', 'gates');
+      const updated = body + '// user edit\n';
+      if (edit) {
+        await page.fill('#hdlText', updated);
+        page.once('dialog', (d) => d.accept());
+      }
+      await page.click('#hdlApply');
+      await page.waitForSelector('#hdlInput', { state: 'hidden' });
+      await page.click('#hdlOpen');
+      await check(edit ? updated : buffer);
+      await page.setInputFiles('#hdlReference', file);
+      await page.locator('#hdlReferenceName').filter({ hasText: 'half.v' }).waitFor();
+      await check(buffer);
+      await page.click('#hdlClose');
+    }
+  },
+);
+
+test(
   'Web imports scalar .v as packages and gates, links origins, and clears stale contracts',
   { skip: !executablePath, timeout: 120000 },
   async (t) => {

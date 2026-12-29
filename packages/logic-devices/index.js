@@ -1,9 +1,8 @@
-import { canonicalLogicType, signalGatePins } from '../core/logic-styles.js';
 import { hasOpenQuestions } from '../core/crossing-targets.js';
 import { requireRecord } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
-import { topologicalNodes } from '../logic/index.js';
-import { packageGates } from './sn74hc.js';
+import { projectLogic } from './gates.js';
+export { conceptualGate } from './gates.js';
 
 function validateSource(ir, contract) {
   const report = analyzeIR(ir);
@@ -69,84 +68,12 @@ function validateSource(ir, contract) {
         !(conceptual && (net === ground || net === power)))
     )
       throw new Error(`missing or undeclared interface net ${net}`);
-  return aliases;
-}
-
-// A conceptual symbol has named pins and no model, package or supply pins.
-export function conceptualGate(chip) {
-  const { id, type, terminals } = chip;
-  const op = type.split('.')[1];
-  const names = signalGatePins(chip);
-  if (!names || canonicalLogicType(type) !== type)
-    throw new Error(`${id}: unsupported conceptual gate`);
-  const inputs = names.slice(0, -1);
-  if (
-    Object.keys(terminals).length !== names.length ||
-    names.some((key) => !terminals[key]?.trim())
-  )
-    throw new Error(`${id}: expected pins ${names.join(', ')}`);
-  return {
-    id,
-    op,
-    inputs,
-    origin: {
-      component: id,
-      pins: Object.fromEntries(names.map((name) => [name, name])),
-      inputNets: inputs.map((pin) => terminals[pin]),
-      net: terminals.Y,
-    },
-  };
 }
 
 /** Extract all gates, including those outside the output cones. */
 export function extractLogic(ir, contract) {
-  const aliases = validateSource(ir, contract);
-  const { module, inputs, outputs, ground, power, unused } = contract;
-  const gates = ir.components.flatMap((chip) =>
-    chip.device_class === 'logic_gate' ? conceptualGate(chip) : packageGates(chip, contract),
-  );
-  const origins = new Map(gates.map(({ id, origin }) => [id, origin]));
-  if (new Set(unused).size !== unused.length || unused.some((id) => !origins.has(id)))
-    throw new Error('duplicate or unknown unused unit');
-
-  // Register every driver before resolving inputs. Package order is immaterial.
-  const drivers = new Map([...inputs, ground, power].map((net) => [net, net]));
-  for (const {
-    id,
-    origin: { net },
-  } of gates) {
-    if (drivers.has(net)) throw new Error(`${net}: multiple drivers ${drivers.get(net)} and ${id}`);
-    drivers.set(net, id);
-  }
-  function source(net, location) {
-    if (!drivers.has(net)) throw new Error(`${location}: undriven net ${net}`);
-    return drivers.get(net);
-  }
-  const ports = [
-    ...inputs.map((name) => ({ name, direction: 'input', width: 1 })),
-    ...outputs.map((name) => ({
-      name,
-      direction: 'output',
-      width: 1,
-      source: source(aliases.get(name) ?? name, name),
-    })),
-  ];
-  const nodes = gates.map(({ id, op, inputs: pins, origin }) => ({
-    id,
-    op,
-    args: origin.inputNets.map((net, i) => source(net, origin.component + '.' + pins[i])),
-  }));
-  for (const [net, op] of [
-    [ground, 'zero'],
-    [power, 'one'],
-  ]) {
-    if (!gates.some(({ origin }) => origin.inputNets.includes(net))) continue;
-    nodes.push({ id: net, op, args: [] });
-    origins.set(net, { net });
-  }
-  const logic = { ir_version: 'logic-ir/1.0', module, ports, nodes };
-  logic.nodes = topologicalNodes(logic);
-  return { logic, origins: Object.fromEntries(logic.nodes.map(({ id }) => [id, origins.get(id)])) };
+  validateSource(ir, contract);
+  return projectLogic(ir, contract);
 }
 
 /** Check the grounded-unused-input policy separately from output equivalence. */

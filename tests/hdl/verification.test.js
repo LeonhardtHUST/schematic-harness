@@ -98,6 +98,15 @@ test('a matching Lean archive is specific to the export, independent from the su
     ],
   );
   const options = { style: 'assign', contract, reference };
+  const tampered = structuredClone(data);
+  tampered.verification.locations[0].pins.Y = 'B';
+  tampered.verification.locations[0].driverLine = 1;
+  tampered.verification.changedInput = { component: 'G3', pin: 'X' };
+  const restored = await checkBinding(tampered, ir, options);
+  assert.deepEqual(restored.verification.locations, v.locations);
+  assert.equal(restored.verification.changedInput, undefined);
+  tampered.verification.comparison.counterexample.right.SUM = 0;
+  await assert.rejects(checkBinding(tampered, ir, options), /反例/);
   for (const args of [
     [{ ...data, source: data.source + ' ' }, ir, options],
     [data, { ...ir, document_id: 'another' }, options],

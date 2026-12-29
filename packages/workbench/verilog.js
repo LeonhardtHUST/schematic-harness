@@ -39,6 +39,7 @@ function bindImport(read, accept) {
   const mode = $('Mode');
   const error = $('InputError');
   const apply = $('Apply');
+  let original;
   let request = 0;
   function invalidate() {
     request++;
@@ -52,7 +53,11 @@ function bindImport(read, accept) {
   };
   $('Cancel').onclick = () => dialog.close();
   dialog.onclose = invalidate;
-  source.oninput = mode.onchange = invalidate;
+  mode.onchange = invalidate;
+  source.oninput = () => {
+    original = undefined;
+    invalidate();
+  };
   $('Choose').onclick = () => $('VFile').click();
   $('VFile').onchange = async () => {
     const file = $('VFile').files[0];
@@ -61,11 +66,17 @@ function bindImport(read, accept) {
     invalidate();
     const id = request;
     apply.disabled = true;
+    original = undefined;
     source.value = '';
     try {
       if (file.size > 1024 * 1024) throw Error('源码文件超过 1 MiB');
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-      if (current(id)) source.value = text;
+      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+        await file.arrayBuffer(),
+      );
+      if (current(id)) {
+        original = text;
+        source.value = text.replace(/^\uFEFF/, '');
+      }
     } catch (e) {
       if (current(id)) error.textContent = e.message;
     } finally {
@@ -81,7 +92,7 @@ function bindImport(read, accept) {
       const data = await read({ source: source.value, mode: mode.value });
       if (!current(id)) return;
       if (data.status !== 'PASS') throw Error('逻辑核对未通过，保留当前图稿');
-      accept(data, source.value);
+      accept(data, original ?? source.value);
     } catch (e) {
       if (!current(id)) return;
       error.textContent = e.message;
@@ -103,6 +114,7 @@ function bindImport(read, accept) {
   };
   return () => {
     invalidate();
+    original = undefined;
     source.value = '';
     $('Read').disabled = false;
     if (dialog.open) dialog.close();

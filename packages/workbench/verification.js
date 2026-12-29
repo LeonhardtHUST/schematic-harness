@@ -48,9 +48,29 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     binding.referenceSha256 !== (reference === undefined ? undefined : await hex(reference))
   )
     throw Error('核验记录与图稿或导出不匹配，请重新生成');
+  // Rebuild both previews locally. Line numbers and pin labels supplied with
+  // a receipt are outside its hashes and must never steer a jump.
+  const { projectLogic } = await import('../logic-devices/gates.js');
+  const { emitVerilog } = await import('../hdl/index.js');
+  const { logic, origins } = projectLogic(ir, contract);
+  const preview = emitVerilog(logic, { style });
+  if (preview.source !== data.source || JSON.stringify(logic) !== JSON.stringify(data.logic))
+    throw Error('当前端子接线与导出或证书中的逻辑图不匹配，请重新生成');
+  data = { ...data, ...preview, logic, origins };
+  if (report.comparison?.status === 'FAIL') {
+    const { readVerilog } = await import('../hdl/read-verilog.js');
+    const { reproduces, traceDifference } = await import('../hdl/differences.js');
+    const parsed = readVerilog(reference.replace(/^\uFEFF/, ''));
+    const actual = readVerilog(data.source).logic;
+    const row = report.comparison.counterexample;
+    if (!reproduces(parsed.logic, actual, row)) throw Error('参考反例与导出不匹配');
+    const checked = traceDifference(data, parsed, actual, row);
+    data.verification = { ...report, ...checked };
+    if (!checked.changedInput) delete data.verification.changedInput;
+  }
   const generated = report.generated;
   if (generated?.counterexample) await checkCounterexample(data, reference);
-  if (!['PROVED', 'PARTIAL'].includes(generated?.status)) return;
+  if (!['PROVED', 'PARTIAL'].includes(generated?.status)) return data;
   const cert = generated.certificate;
   const cones = cert?.format === 'hdl-cones/1';
   const complete = generated.status === 'PROVED';
@@ -126,6 +146,7 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     cert.hashes['candidate.json'] !== (await hex(JSON.stringify(cert.candidate)))
   )
     throw Error('Lean 证书与本次图稿、导出或参考不匹配，请重新生成');
+  return data;
 }
 
 function line(message, failed = false) {
