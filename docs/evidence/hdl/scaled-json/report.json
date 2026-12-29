@@ -52,7 +52,7 @@
     "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
     "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
     "ScaledJSON.lean": "63592af82f2c5689970693d3d1a98f85ecfdcd2660d583540b730fbc7f47481c",
-    "ScaledParts.lean": "42a29f07ab5f7bbb31b5d91e62792e6557fbe493710d6a29640d4079213d9725",
+    "ScaledParts.lean": "f6f34eb790a267ed142a9028215ed10569117313c76ca90e40ae1e7ebb37dfbe",
     "ScaledCheck.lean": "dea6ff014de91fa8616a2f72364233adbe86d098245b93e821dcd33336b36689",
     "ScaledAudit.lean": "a21568c5fccd8ff5da3cf4180f4653b19186bf2ee79049cc7792bcd70c9ec4cd"
   }
