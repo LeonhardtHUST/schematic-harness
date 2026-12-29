@@ -7,50 +7,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import { parseUniqueJson } from '../core/json-text.js';
-import { topologicalNodes } from '../logic/index.js';
+import { compareLogic } from '../equivalence/index.js';
+import { evaluateLogic, topologicalNodes } from '../logic/index.js';
+import {
+  completeGoal,
+  coneGoals,
+  coneChecker,
+  frontend,
+  methodOf,
+  pinGoals,
+} from './cone-binding.js';
 import { candidate } from './proof.js';
 
 const run = promisify(execFile);
 const sha = (value) => createHash('sha256').update(value).digest('hex');
-const frontend = [
-  'Lexer',
-  'Grammar',
-  'Scalar',
-  'Equations',
-  'Equivalence',
-  'Validation',
-  'ReadArtifact',
-];
-const scaled = [
-  'ConeIndex',
-  'ConeSchedule',
-  'ConeTheory',
-  'ConeInputs',
-  'ConeCircuit',
-  'ConeAudit',
-  'ConeFull',
-];
-const targets = [
-  'HDL.accepted',
-  'HDL.parseScalar',
-  'HDL.total',
-  'HDL.uniqueOutputs',
-  'Scaled.expandEq',
-  'Scaled.scheduling',
-  'Scaled.readyEq',
-  'Scaled.localCorrect',
-  'Scaled.observations',
-  'Scaled.verified',
-  'Scaled.full',
-  'ConeInputs.base',
-  'ConeCircuit.evidence',
-  'ConeCircuit.correct',
-  'ConeAudit.binding',
-];
 const expected = (names) =>
   names.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
-const completeGoal = 'ConeCircuit.complete';
-const pinGoals = ['ConeBoard.checkEq', 'ConePins.correct', 'ConePins.binding'];
 const retryReasons = new Set(['LIMIT', 'CHECK_FAILED', 'RETRY_LIMIT']);
 const inputLimit = 16;
 const workLimit = 1_000_000;
@@ -68,7 +40,7 @@ function index(graph, gates) {
     const inputs = args.map((arg) => refs.get(arg));
     const key = JSON.stringify([op, ...inputs]);
     const existing = gates.get(key);
-    if (!existing) gates.set(key, { id: gates.size, inputs });
+    if (!existing) gates.set(key, { id: gates.size, op, inputs });
     refs.set(id, gates.get(key).id);
   }
   return new Map(
@@ -76,10 +48,36 @@ function index(graph, gates) {
   );
 }
 
-// Estimate work once for each output. Shared nodes are visited at most once
-// per cone. Structural equality needs no enumeration, even above the bound.
+// Estimate work once for each output. The support walk visits shared nodes
+// once per cone. Structural equality needs no enumeration above the bound.
 export function planCones(files, outputs) {
-  const input = parseUniqueJson(files['candidate.json'], 1_000_000);
+  return planning(parseUniqueJson(files['candidate.json'], 1_000_000), outputs).plan;
+}
+
+// Look for a conjunction of input levels that forces one outcome. Lean
+// independently checks every name and polarity on both expanded terms.
+function mask(nodes, root, high, visit, levels) {
+  const stack = [[root, high]];
+  while (stack.length) {
+    if (!visit()) return false;
+    const [id, wanted] = stack.pop();
+    if (typeof id === 'string') {
+      levels?.set(id, wanted);
+      continue;
+    }
+    const { op, inputs } = nodes[id];
+    if (op === 'not') stack.push([inputs[0], !wanted]);
+    else {
+      const inputsHigh = op === 'and' || op === 'nand';
+      if (!inputsHigh && op !== 'or' && op !== 'nor') return false;
+      if (wanted !== (op === 'and' || op === 'nor')) return false;
+      stack.push([inputs[0], inputsHigh], [inputs[1], inputsHigh]);
+    }
+  }
+  return true;
+}
+
+function planning(input, outputs, replayHashes) {
   const gates = new Map();
   const graphs = [input.actual.logic, input.diagram];
   if (input.reference !== null) graphs.push(input.reference.logic);
@@ -95,9 +93,16 @@ export function planCones(files, outputs) {
   )
     throw Error('Select distinct output names from the exported module');
   let visits = 0,
-    bytes = 0;
+    expanded = 0,
+    bytes = 0,
+    rows = 0;
+  const recorded = replayHashes && methodOf(replayHashes);
+  // An optional expansion of a shared graph can exhaust its own budget
+  // without preventing a later output's linear support walk.
+  const expand = () => ++expanded <= workLimit;
+  let literals = false;
   const requested = new Set(outputs ?? names);
-  return names
+  const plan = names
     .filter((name) => requested.has(name))
     .map((name) => {
       const ids = ports.map((p) => p.get(name));
@@ -117,9 +122,28 @@ export function planCones(files, outputs) {
       const support = [...inputs].sort();
       bytes += JSON.stringify(support).length;
       if (bytes > workLimit) return { name, support: [], reason: 'PLAN_LIMIT' };
-      const over = support.length > inputLimit && ids.some((id) => id !== ids[0]);
-      return { name, support, ...(over && { reason: 'SUPPORT_LIMIT' }) };
+      if (support.length <= inputLimit || ids.every((id) => id === ids[0]))
+        return { name, support };
+      if (ids[0] !== ids[1]) return { name, support, reason: 'SUPPORT_LIMIT' };
+      // Count every expanded term, including repeated references to
+      // shared subgraphs. The mask rule never enumerates assignments.
+      if (support.length > inputLimit + 1) {
+        // A failed expansion alone does not select ConeLiterals. Replay its
+        // cost even if the receipt used only the original checker.
+        const eligible = [true, false].some((v) => ids.every((id) => mask(nodes, id, v, expand)));
+        if (eligible && (!replayHashes || recorded === 'literals')) {
+          literals = true;
+          return { name, support };
+        }
+        return { name, support, reason: expanded > workLimit ? 'PLAN_LIMIT' : 'SUPPORT_LIMIT' };
+      }
+      // Only the independent comparison may fix one variable. Account
+      // for both branches at full cost, even if Lean prunes them early.
+      if (replayHashes && !recorded) return { name, support, reason: 'SUPPORT_LIMIT' };
+      rows += 2 * 2 ** inputLimit;
+      return { name, support, ...(rows > workLimit && { reason: 'PLAN_LIMIT' }) };
     });
+  return { plan, method: recorded ?? (literals ? 'literals' : rows > 0 ? 'split' : undefined) };
 }
 
 function failed(error) {
@@ -132,9 +156,99 @@ function failed(error) {
     : 'CHECK_FAILED';
 }
 
+// A failed Lean invocation is not a counterexample. Search the two
+// readbacks for a concrete row, then rerun that row on both full graphs.
+// This diagnostic can guide a split but can never certify an output.
+function mismatch(input, outputs) {
+  if (!input.reference || !outputs.length) return;
+  let remaining = workLimit;
+  function project(graph) {
+    const ports = new Map(graph.ports.map((p) => [p.name, p]));
+    const index = new Map(graph.nodes.map((n) => [n.id, n]));
+    return ({ name, support }) => {
+      const port = ports.get(name);
+      const nodes = [];
+      const ids = new Set([port.source]);
+      for (const id of ids) {
+        const node = index.get(id);
+        if (node) {
+          nodes.push(node);
+          for (const arg of node.args) ids.add(arg);
+        }
+      }
+      return { ...graph, nodes, ports: [...support.map((n) => ports.get(n)), port] };
+    };
+  }
+  const a = input.actual.logic;
+  const b = input.reference.logic;
+  function confirm(name, bits) {
+    const inputs = Object.fromEntries(
+      a.ports.filter((p) => p.direction === 'input').map((p) => [p.name, bits.get(p.name) ?? 0]),
+    );
+    const actual = evaluateLogic(a, inputs)[name];
+    const reference = evaluateLogic(b, inputs)[name];
+    if (actual !== reference) return { output: name, inputs, actual, reference };
+  }
+  function tryRow(name, bits) {
+    remaining -= a.ports.length + b.ports.length + a.nodes.length + b.nodes.length;
+    if (remaining >= 0) return confirm(name, bits);
+  }
+  // For each mask, try making it hold, setting unconstrained inputs
+  // first low, then high. This also catches a missing negative literal.
+  const wide = outputs.filter((p) => p.support.length > inputLimit);
+  if (wide.length) {
+    const gates = new Map();
+    const ports = [index(a, gates), index(b, gates)];
+    const nodes = [...gates.values()];
+    for (const { name, support } of wide) {
+      for (const v of [true, false]) {
+        const levels = [new Map(), new Map()];
+        if (!ports.every((p, i) => mask(nodes, p.get(name), v, () => --remaining >= 0, levels[i])))
+          continue;
+        for (const fixed of levels) {
+          for (const other of [false, true]) {
+            const bits = new Map(support.map((id) => [id, Number(fixed.get(id) ?? other)]));
+            const row = tryRow(name, bits);
+            if (row || remaining < 0) return row;
+          }
+        }
+        break;
+      }
+      if (remaining < 0) return;
+    }
+  }
+  // For a single cut, try sparse witnesses on both sides.
+  for (const { name, support } of outputs) {
+    if (support.length !== inputLimit + 1) continue;
+    const [pivot, ...rest] = support;
+    for (const value of [0, 1])
+      for (const high of [undefined, ...rest]) {
+        const bits = new Map([[pivot, value]]);
+        if (high !== undefined) bits.set(high, 1);
+        const row = tryRow(name, bits);
+        if (row || remaining < 0) return row;
+      }
+  }
+  const left = project(a);
+  const right = project(b);
+  for (const output of outputs) {
+    const { name, support } = output;
+    if (support.length > inputLimit) continue;
+    const x = left(output);
+    const y = right(output);
+    const cost = 2 ** support.length * (support.length + 2 + x.nodes.length + y.nodes.length);
+    if (cost > remaining) continue;
+    remaining -= cost;
+    const match = compareLogic(x, y);
+    if (match.status !== 'FAIL') continue;
+    const row = confirm(name, new Map(Object.entries(match.counterexample.inputs)));
+    if (row) return row;
+  }
+}
+
 // An unsuccessful batch grants no credit. On each retry also prove every
 // earlier success, keeping one audited Lean theorem for the final subset.
-export async function checkBatches(plan, check, signal, initialMs) {
+export async function checkBatches(plan, check, signal, initialMs, locate) {
   checkInitialLimit(initialMs);
   let accepted = [];
   let attempts = 0;
@@ -173,7 +287,9 @@ export async function checkBatches(plan, check, signal, initialMs) {
       batch[0].reason = reason;
       return;
     }
-    const mid = Math.floor(batch.length / 2);
+    const hint = reason === 'CHECK_FAILED' ? locate?.() : undefined;
+    const index = hint === undefined ? -1 : batch.findIndex((p) => p.name === hint);
+    const mid = index < 0 ? Math.floor(batch.length / 2) : Math.max(1, index);
     const before = accepted.length;
     await visit(batch.slice(0, mid));
     // If the left half passed, the new prefix plus the right half is
@@ -186,18 +302,9 @@ export async function checkBatches(plan, check, signal, initialMs) {
 
 // The first wired receipts predate ConeLookup. Only a replay can select
 // their frozen checker. File paths always come from this local list.
-async function modules(wired, legacy, chunked) {
+async function modules({ modules: groups, chunked }) {
   const sources = {};
-  const board = legacy ? 'scaled/legacy' : chunked ? 'scaled/wide' : 'scaled';
-  for (const [folder, list] of [
-    ['frontend', frontend],
-    ['scaled', scaled],
-    ['scaled', chunked ? ['ConeBytes'] : []],
-    ['physical', wired ? ['Encoded', 'PinLogic'] : []],
-    ['scaled', wired && !legacy ? ['ConeLookup'] : []],
-    [board, wired ? ['ConeBoard'] : []],
-    ['scaled', wired ? ['ConePins'] : []],
-  ])
+  for (const [folder, list] of groups)
     for (const name of list) {
       const file = name + '.lean';
       sources[file] = await readFile(
@@ -268,15 +375,23 @@ async function stage(dir, files, lean, signal, physical, sources) {
     if (name === 'ReadArtifact' && sources['ConeBytes.lean']) await compile('ConeBytes');
     await compile(name);
   }
+  if (sources['ConeActual.lean']) {
+    await compile('ConePrune');
+    if (sources['ConeSplit.lean']) await compile('ConeSplit');
+    if (sources['ConeLiterals.lean']) await compile('ConeLiterals');
+    await compile('ConeActual');
+  }
   if (wired) {
-    // Wait for both independent builds to exit before workspace cleanup,
-    // including when one branch fails or the caller cancels the request.
+    // Keep the kernel processes serial so their memory peaks do not overlap.
     await compile('Encoded');
-    const branches = await Promise.allSettled([compile('PinLogic'), compile('ConeInputs')]);
-    for (const result of branches) if (result.status === 'rejected') throw result.reason;
+    await compile('PinLogic');
+    await compile('ConeInputs');
     if (sources['ConeLookup.lean']) await compile('ConeLookup');
     await compile('ConeBoard');
   } else await compile('ConeInputs');
+  // Only the expanded schedules are shared. Each retry checks its own
+  // output subset, input supports, equality, bindings and axiom audit.
+  if (sources['ConePrepared.lean']) await compile('ConePrepared');
   return { hashes, compile };
 }
 
@@ -291,13 +406,7 @@ function certificate(files, input, plan, hashes, physical) {
   return {
     format: 'hdl-cones/1',
     lean: '4.8.0',
-    goals: chosen.length
-      ? [
-          ...targets,
-          ...(physical === undefined ? [] : pinGoals),
-          ...(complete ? [completeGoal] : []),
-        ]
-      : [],
+    goals: chosen.length ? coneGoals(methodOf(hashes), physical !== undefined, complete) : [],
     ...(physical === undefined ? {} : { physical }),
     axioms: [],
     hashes: binding,
@@ -309,16 +418,23 @@ function certificate(files, input, plan, hashes, physical) {
   };
 }
 
-function resultFor(record) {
+function resultFor(record, hint) {
   if (record.complete) return { status: 'PROVED', certificate: record };
   const unknown = record.outputs.filter((p) => p.reason);
-  const failure = unknown.find((p) => retryReasons.has(p.reason));
+  const unfinished = unknown.filter((p) => retryReasons.has(p.reason));
+  const failure = unfinished[0];
+  // A later retry can exhaust its budget before reaching the faulty
+  // bit. Keep its Lean status and the independently evaluated row.
+  const witness = hint === undefined && failure ? mismatch(record.candidate, unfinished) : hint;
+  const extra =
+    witness && unfinished.some((p) => p.name === witness.output) ? { counterexample: witness } : {};
   if (failure && unknown.length === record.outputs.length)
-    return { status: 'UNKNOWN', reason: failure.reason, outputs: record.outputs };
+    return { status: 'UNKNOWN', reason: failure.reason, outputs: record.outputs, ...extra };
   return {
     status: unknown.length === record.outputs.length ? 'UNKNOWN' : 'PARTIAL',
     reason: failure?.reason ?? (unknown.length ? 'CONE_LIMIT' : 'OUTPUT_SUBSET'),
     certificate: record,
+    ...extra,
   };
 }
 
@@ -342,16 +458,23 @@ async function verify(
   )
     throw Error('Proof input or binding changed');
   if (physical !== undefined) physical = structuredClone(physical);
-  const plan = planCones(files, outputs);
+  const { plan, method } = planning(input, outputs, replayHashes);
+  const goals = coneGoals(method);
   const wired = physical !== undefined;
-  const legacy = wired && replayHashes && !Object.hasOwn(replayHashes, 'ConeLookup.lean');
-  // Use bounded literals before the flat cons chain approaches the kernel
-  // recursion limit. A replay must reproduce the recorded reader exactly.
-  const chunked = replayHashes
-    ? Object.hasOwn(replayHashes, 'ConeBytes.lean')
-    : [files['actual.v'], files['reference.v']].some((s) => Buffer.byteLength(s) > 6 * 1024);
-  if (legacy && chunked) throw Error('Cone module binding changed');
-  const sources = await modules(wired, legacy, chunked);
+  // Two small files can still build a large joint proof. Charge both to
+  // the byte threshold and check the reference in its own kernel process.
+  const chunked =
+    !!method ||
+    Buffer.byteLength(files['actual.v']) + Buffer.byteLength(files['reference.v']) > 6 * 1024;
+  const checker = coneChecker({
+    wired,
+    reference: input.reference !== null,
+    hashes: replayHashes,
+    method,
+    chunked,
+  });
+  if (!checker) throw Error('Cone module binding changed');
+  const sources = await modules(checker);
   if (replayHashes) {
     const local = Object.fromEntries(
       Object.entries(sources).map(([file, bytes]) => [file, sha(bytes)]),
@@ -365,20 +488,29 @@ async function verify(
   try {
     const { hashes, compile } = await stage(dir, files, lean, signal, physical, sources);
     const count = input.actual.logic.ports.filter((p) => p.direction === 'output').length;
+    let hint;
+    function locate() {
+      if (hint === undefined) {
+        const pending = plan.filter((p) => !p.reason);
+        hint = mismatch(input, pending) ?? null;
+      }
+      return hint?.output;
+    }
     const chosen = await checkBatches(
       plan,
       async (selected, deadline) => {
         await writeFile(join(dir, 'cones.json'), JSON.stringify(selected));
         await compile('ConeCircuit', [], deadline);
-        await compile('ConeAudit', targets, deadline);
+        await compile('ConeAudit', goals, deadline);
         if (physical !== undefined) await compile('ConePins', pinGoals, deadline);
         if (selected.length === count) await compile('ConeFull', [completeGoal], deadline);
       },
       signal,
       initialMs,
+      locate,
     );
-    if (afterAudit && chosen.length) await afterAudit(dir, compile, targets);
-    return resultFor(certificate(files, input, plan, hashes, physical));
+    if (afterAudit && chosen.length) await afterAudit(dir, compile, goals);
+    return resultFor(certificate(files, input, plan, hashes, physical), hint);
   } catch (error) {
     if (signal?.aborted || error.code === 'ENOENT' || afterAudit) throw error;
     const reason = failed(error);
@@ -404,12 +536,12 @@ export async function replayCones(proof, { outputs, ...options } = {}) {
     throw Error('Expected hdl-cones/1');
   const files = candidate(proof.source, proof.candidate?.diagram, proof.reference ?? undefined);
   const recorded = proof.outputs.map((p) => p.name);
-  const plan = planCones(files, recorded);
+  const input = JSON.parse(files['candidate.json']);
+  const { plan } = planning(input, recorded, proof.hashes);
   for (const [i, p] of plan.entries()) {
     const reason = proof.outputs[i].reason;
     if (!p.reason && retryReasons.has(reason)) p.reason = reason;
   }
-  const input = JSON.parse(files['candidate.json']);
   if (
     (proof.physical === undefined
       ? proof.hashes?.['physical.json'] !== undefined
@@ -430,7 +562,10 @@ export async function replayCones(proof, { outputs, ...options } = {}) {
     undefined,
     proof.hashes,
   );
-  if (!result.certificate) throw Error('Cone verification did not finish: ' + result.reason);
+  if (!result.certificate)
+    throw Object.assign(Error('Cone verification did not finish: ' + result.reason), {
+      counterexample: result.counterexample,
+    });
   const fresh = certificate(files, input, plan, result.certificate.hashes, proof.physical);
   if (!isDeepStrictEqual(fresh, proof)) throw Error('Cone replay differs');
   if (outputs) return result;

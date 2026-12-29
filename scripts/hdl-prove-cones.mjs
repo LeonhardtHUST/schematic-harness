@@ -55,6 +55,7 @@ try {
     JSON.stringify({
       status,
       reason,
+      counterexample: result.counterexample,
       complete: !!certificate?.complete,
       outputs: certificate?.outputs ?? result.outputs,
       goals: certificate?.goals,
@@ -64,6 +65,12 @@ try {
   );
   if (status !== 'PROVED' && !(values.output && reason === 'OUTPUT_SUBSET')) process.exitCode = 2;
 } catch (error) {
-  console.error(JSON.stringify({ status: 'UNKNOWN', reason: error.message.slice(0, 1200) }));
+  console.error(
+    JSON.stringify({
+      status: 'UNKNOWN',
+      reason: error.message.slice(0, 1200),
+      counterexample: error.counterexample,
+    }),
+  );
   process.exitCode = 2;
 }

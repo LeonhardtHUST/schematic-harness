@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { importVerilog } from '../../packages/hdl/import.js';
+import { validConeAudit } from '../../packages/hdl/cone-binding.js';
 import { atInterface } from '../../packages/hdl/interface.js';
 import { createOperations } from '../../packages/protocol/operations.js';
 import { candidate } from '../../packages/hdl/proof.js';
@@ -321,6 +322,7 @@ test('a failed middle cone leaves two auditable observations over the original w
     hash(JSON.stringify([{ ...middle, reason: 'CHECK_FAILED' }])),
   );
   const proof = JSON.parse(text('mixed.proof.json'));
+  assert.ok(validConeAudit(proof));
   assert.deepEqual(proof, {
     format: 'hdl-cones/1',
     lean: '4.8.0',

@@ -235,14 +235,15 @@ export function bindVerilog({
         ? '，已省略 ' + data.omittedNodeIds.join('、')
         : '';
       $('Summary').textContent = '模块 ' + data.moduleName + omitted;
-      showVerification(data.verification, {
+      const actions = {
         download,
         locate,
         selectLine(n) {
           location.value = String(n);
           location.onchange();
         },
-      });
+      };
+      showVerification(data.verification, actions);
       $('Download').onclick = () => download('.' + style.value + '.v', data.source);
       $('Download').disabled = false;
       $('SaveContract').disabled = false;
@@ -255,11 +256,11 @@ export function bindVerilog({
         const result = await verify(options, proof.signal);
         if (id !== request || !dialog.open) return;
         if (result.source !== data.source) throw Error('导出已更改');
-        showProof(result.verification.generated, download);
+        showProof(result.verification.generated, actions, data);
       } catch (error) {
         if (id !== request || !dialog.open) return;
         if (error.code === 'REVISION_CONFLICT') invalidate();
-        else showProof({ status: 'UNKNOWN' }, download);
+        else showProof({ status: 'UNKNOWN' }, actions, data);
       }
     } catch (error) {
       if (id === request) $('Error').textContent = error.message;

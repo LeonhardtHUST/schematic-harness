@@ -1,3 +1,4 @@
+import { validConeAudit } from '../hdl/cone-binding.js';
 import { hex } from '../hdl/design-binding.js';
 import { atInterface } from '../hdl/interface.js';
 import { pinTable } from '../hdl/pin-table.js';
@@ -5,6 +6,31 @@ import { pinTable } from '../hdl/pin-table.js';
 export { hex };
 
 const $ = (id) => document.getElementById('hdl' + id);
+
+// The row is a diagnostic outside the Lean certificate. Replay it on the
+// bound sources, even if no output received a certificate.
+async function checkCounterexample(data, reference) {
+  const { generated, comparison } = data.verification;
+  const { output, inputs, actual, reference: expected } = generated.counterexample;
+  const results =
+    generated.status === 'PARTIAL' ? generated.certificate?.outputs : generated.outputs;
+  const { readVerilog } = await import('../hdl/read-verilog.js');
+  const { evaluateLogic } = await import('../logic/index.js');
+  if (
+    generated.scope !== 'diagram-export-reference' ||
+    !['PARTIAL', 'UNKNOWN'].includes(generated.status) ||
+    comparison?.status !== 'UNKNOWN' ||
+    reference === undefined ||
+    !results?.some((item) => item.name === output && item.status === 'UNKNOWN') ||
+    ![0, 1].includes(actual) ||
+    expected !== 1 - actual ||
+    evaluateLogic(readVerilog(data.source).logic, inputs)[output] !== actual ||
+    evaluateLogic(readVerilog(reference.replace(/^\uFEFF/, '')).logic, inputs)[output] !==
+      expected ||
+    evaluateLogic(atInterface(data), inputs)[output] !== actual
+  )
+    throw Error('回读反例与图稿、导出或参考不匹配');
+}
 
 // Verify the bytes going into the download, not the title or file name. The
 // document endpoint supplies its own revision. Draft and note views are local.
@@ -23,6 +49,7 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
   )
     throw Error('核验记录与图稿或导出不匹配，请重新生成');
   const generated = report.generated;
+  if (generated?.counterexample) await checkCounterexample(data, reference);
   if (!['PROVED', 'PARTIAL'].includes(generated?.status)) return;
   const cert = generated.certificate;
   const cones = cert?.format === 'hdl-cones/1';
@@ -52,10 +79,10 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     !Array.isArray(cert.axioms) ||
     cert.axioms.length !== 0 ||
     !Array.isArray(cert.goals) ||
-    !cert.goals.includes(cones ? 'ConeCircuit.correct' : 'UserCircuit.correct') ||
+    (!cones && !cert.goals.includes('UserCircuit.correct')) ||
     (cones &&
       (cert.complete !== complete ||
-        complete !== cert.goals.includes('ConeCircuit.complete') ||
+        !validConeAudit(cert) ||
         !Array.isArray(cert.outputs) ||
         cert.hashes?.['skipped.json'] !==
           (skipped.length ? await hex(JSON.stringify(skipped)) : undefined) ||
@@ -126,20 +153,75 @@ export function clearVerification() {
   $('ProofDownload').onclick = null;
 }
 
-export function showProof(result, download) {
+function showPin({ selectLine, locate }, pattern, component, number, driverLine, message) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const pin = component + '.' + number;
+  const text = document.createElement('span');
+  text.textContent = message;
+  const jump = document.createElement('button');
+  jump.textContent = '导出第 ' + driverLine + ' 行';
+  jump.onclick = () => selectLine(driverLine);
+  const focus = document.createElement('button');
+  focus.textContent = '定位引脚 ' + pin;
+  focus.onclick = () => {
+    $('').close();
+    locate(component, number, '反例 ' + pattern + '，' + message + '，引脚 ' + pin);
+  };
+  row.append(text);
+  if (driverLine !== undefined) row.append(jump);
+  if (number !== undefined) row.append(focus);
+  $('Differences').append(row);
+}
+
+function showCounterexample({ output, inputs, actual, reference }, actions, data) {
+  const driver = data.logic.ports.find(
+    (p) => p.direction === 'output' && data.ports[p.name].name === output,
+  ).source;
+  const { component, pins } = data.origins[driver];
+  const names = Object.keys(inputs);
+  const high = names.filter((name) => inputs[name] === 1);
+  const level = high.length > names.length / 2 ? 0 : 1;
+  const exceptions = level ? high : names.filter((name) => inputs[name] === 0);
+  let pattern = names.length ? '所有输入为 ' + (1 - level) : '无输入';
+  if (exceptions.length)
+    pattern = exceptions.join('、') + ' 为 ' + level + '，其余为 ' + (1 - level);
+  line('回读反例  ' + pattern, true);
+  showPin(
+    actions,
+    pattern,
+    component,
+    pins?.Y,
+    data.nodes[driver].line,
+    output + '  参考 ' + reference + '，导出 ' + actual + '，驱动 ' + driver,
+  );
+}
+
+function setReceipt(report, download) {
+  $('Receipt').onclick = () =>
+    download('.verification.json', JSON.stringify(report, null, 2) + '\n');
+}
+
+export function showProof(result, actions, data) {
+  const { download } = actions;
+  if (result?.counterexample) {
+    showCounterexample(result.counterexample, actions, data);
+    setReceipt({ ...data.verification, coneCounterexample: result.counterexample }, download);
+  }
   const label = $('ProofStatus');
   if (!['PROVED', 'PARTIAL'].includes(result?.status)) {
     label.textContent =
       result?.status === 'UNAVAILABLE'
         ? '本机未启用 Lean 证明'
         : '本次 Lean 核验未完成' + (result?.reason ? '，' + result.reason : '');
+    if (result?.counterexample) label.textContent += '，回读发现差异';
     for (const item of result?.outputs ?? result?.certificate?.outputs ?? [])
       if (item.status === 'UNKNOWN') line(item.name + ' 未完成，' + item.reason);
     return;
   }
   const partial = result.status === 'PARTIAL';
   label.textContent = partial
-    ? 'Lean 仅证明部分输出，整图等价尚未确定'
+    ? 'Lean 仅证明部分输出，' + (result.counterexample ? '回读发现差异' : '整图等价尚未确定')
     : result.scope === 'diagram-export-reference'
       ? 'Lean 已证明图稿、导出和参考等价'
       : 'Lean 已证明图稿与导出等价，未证明参考';
@@ -157,7 +239,7 @@ export function showProof(result, download) {
     download('.proof.json', JSON.stringify(result.certificate) + '\n');
 }
 
-export function showVerification(report, { download, locate, selectLine }) {
+export function showVerification(report, actions) {
   const { binding, proof, comparison, readback } = report;
   const { document: doc, view, sourceSha256 } = binding;
   const revision = doc
@@ -166,8 +248,7 @@ export function showVerification(report, { download, locate, selectLine }) {
       (view.draft ? '草稿 ' + view.draft.slice(0, 8) : '已打开版本');
   $('Binding').textContent = revision + '  SHA-256 ' + sourceSha256.slice(0, 16) + '…';
   $('Binding').title = sourceSha256;
-  $('Receipt').onclick = () =>
-    download('.verification.json', JSON.stringify(report, null, 2) + '\n');
+  setReceipt(report, actions.download);
   check('当前图稿与导出回读', readback);
   if (comparison) check('参考文件与导出回读', comparison);
   line(
@@ -181,28 +262,10 @@ export function showVerification(report, { download, locate, selectLine }) {
       .map(([name, bit]) => name + '=' + bit)
       .join('  ');
     line('首个反例  ' + (pattern || '无输入'), true);
-    function showPin(component, number, driverLine, message) {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const pin = component + '.' + number;
-      const text = document.createElement('span');
-      text.textContent = message;
-      const jump = document.createElement('button');
-      jump.textContent = '导出第 ' + driverLine + ' 行';
-      jump.onclick = () => selectLine(driverLine);
-      const focus = document.createElement('button');
-      focus.textContent = '定位引脚 ' + pin;
-      focus.onclick = () => {
-        $('').close();
-        locate(component, number, '反例 ' + pattern + '，' + message + '，引脚 ' + pin);
-      };
-      row.append(text);
-      if (driverLine !== undefined) row.append(jump);
-      row.append(focus);
-      $('Differences').append(row);
-    }
     for (const { output, component, pins, driverLine, reference, driver } of report.locations) {
       showPin(
+        actions,
+        pattern,
         component,
         pins.Y,
         driverLine,
@@ -221,6 +284,8 @@ export function showVerification(report, { download, locate, selectLine }) {
       const { component, pin, driverLine, expected, observed } = report.changedInput;
       const separate = report.locations.every((item) => item.driverLine !== driverLine);
       showPin(
+        actions,
+        pattern,
         component,
         pin,
         separate ? driverLine : undefined,

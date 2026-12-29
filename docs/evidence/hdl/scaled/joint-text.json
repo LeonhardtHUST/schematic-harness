@@ -1,0 +1,27 @@
+{
+  "lean": "4.8.0",
+  "goals": [
+    "ConeText.same",
+    "ConeText.step",
+    "ConeText.canonical",
+    "ConeText.joint",
+    "ConeText.binding"
+  ],
+  "axioms": [],
+  "hashes": {
+    "ConeText.lean": "1f758a0a2e04afdae6742c12391521824b4d46e46c8d092f383554fa422fcfc3",
+    "ConeRefText.lean": "e9f256277e4a0451b50a66bae3011b9bb56dca3ae22fb58daf3b6d1376239004",
+    "ConeExportText.lean": "989d4d2de9760c7a65b9b5e2791c83863a70dec37038ef220d83b33a218b57fd",
+    "ConeJoint.lean": "b1bd7f4734798ec3617ca5dcd90b0285426263462167c2d94cf313d78771a691"
+  },
+  "receipts": {
+    "pinch96.spec.proof.json": "7f9792a15dfd9972571fed95666bbe0a1e96d2662831e429d84078feb1efeafa",
+    "arbiter16.split.proof.json": "214e76ae2d10bf4877abf900f65321d2c43afd36d54174f06ee2d337c645b3a4",
+    "busy96.spec.proof.json": "1732f646de6cc941b376a685244589d0c92e689a85d026a1fd9bcccead847ec1"
+  },
+  "rejected": [
+    "pinch96: trailing space in candidate.json",
+    "arbiter16: trailing space in candidate.json",
+    "busy96: trailing space in candidate.json"
+  ]
+}
