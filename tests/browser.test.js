@@ -36,10 +36,21 @@ test(
     assert.equal((await page.locator('#canvas [data-part]').count()) >= 4, true);
     await page.click('#draw');
     await page.waitForFunction(() => document.querySelector('#title').value === 'LOWPASS');
+    const outlines = () =>
+      page
+        .locator('#canvas [data-part] path')
+        .evaluateAll((paths) => paths.map((p) => p.getAttribute('d')));
+    const original = await outlines();
+    assert.ok(original.some((d) => d.startsWith('M-28 -10L28 -10')));
     await page.selectOption('#preset', 'ieee-classic');
+    const classic = await outlines();
+    const zigzag = classic.find((d) => d.startsWith('M-28 0L-24 0L-20 -10L-12 10'));
+    assert.ok(zigzag);
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#svg')]);
     assert.match(download.suggestedFilename(), /svg$/);
-    assert.match(await readFile(await download.path(), 'utf8'), /L-20 -10L-12 10/);
+    assert.ok((await readFile(await download.path(), 'utf8')).includes('d="' + zigzag + '"'));
+    await page.selectOption('#preset', 'default');
+    assert.deepEqual(await outlines(), original);
     if (process.env.SCHEMATIC_SCREENSHOT)
       await page.screenshot({ path: process.env.SCHEMATIC_SCREENSHOT });
   },

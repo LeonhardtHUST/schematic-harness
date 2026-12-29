@@ -30,6 +30,8 @@
 
 ![G1 异或门与 G2 与门的左上角，左侧复现旧接缝，右侧为闭合轮廓](seams.png)
 
+[工作台预设测试](../../../tests/browser.test.js)切到 `ieee-classic`，核对编辑画布与下载 SVG 的电阻折线路径逐点一致。切回默认后，所有器件的原始路径恢复，工程中不保存该预设。
+
 本轮异或门的两条输入线均穿过附加弧并与主轮廓相接。六种矩形门的标记在 0° 和 180° 时向上移动 14 个画布单位，90° 和 270° 时向上移动 19 个画布单位，文字正立。此前按[标准审核](../../standards-audit/README.md)修正电感、两种直流源及运放两种显示状态。下图取自实际旋转后的 SVG。右侧四列是运放的两种外框和两种供电脚显示状态。正负输入随器件移动，无穷号和极性标记始终正立。此前兼容三角形画法旋转 90° 后，负号会变成竖线。严格预设仍未放行。
 
 ![电感、两种直流源及四种运放画法的四向对照](revised.png)
@@ -65,7 +67,7 @@
 ```sh
 vp exec node --test tests/render tests/canvas.test.js tests/multistage.test.js
 SCHEMATIC_EDITOR_BROWSER=/path/to/chrome vp exec node scripts/check-symbols.mjs ./check-symbols
-SCHEMATIC_EDITOR_BROWSER=/path/to/chrome vp exec node --test tests/render/svg-poses.test.js
+SCHEMATIC_EDITOR_BROWSER=/path/to/chrome vp exec node --test tests/render/svg-poses.test.js tests/render/review-symbols.test.js
 SCHEMATIC_TEST_PROOF=1 vp exec node --test tests/hdl/reader-review.test.js
 python3 docs/evidence/automatic/readback.py
 python3 docs/evidence/multistage/readback.py

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { scene } from '../../packages/editor/draw.js';
+import { prepare } from '../../packages/editor/model.js';
+import { gateStyles } from '../../packages/workbench/symbols.js';
 import { renderSchematic } from '../../packages/render/index.js';
 import { symbolCases } from '../../scripts/check-symbols.mjs';
 import { auditLibrary, inspectFeatures } from '../../scripts/check-standard-symbols.mjs';
@@ -10,6 +12,29 @@ test('each current shape and its rotated SVG and mechanical evidence have a reco
   const file = new URL('../../docs/standards-audit/report.json', import.meta.url);
   assert.deepEqual(auditLibrary(), JSON.parse(readFileSync(file)));
 });
+test('switching presets keeps passive, source and op amp body paths identical to SVG export', () => {
+  const paths = (html) =>
+    [...html.matchAll(/<g data-component="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)].map(([, id, body]) => [
+      id,
+      [...body.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d),
+    ]);
+  const preset = { value: 'default' };
+  let styles;
+  const panel = gateStyles({ replaceChildren() {} }, preset, (map) => (styles = map));
+  for (const name of ['rlc-series-parallel', 'opamp-inverting', 'current-source-preview']) {
+    const file = new URL('../fixtures/' + name + '.ir.json', import.meta.url);
+    const ir = JSON.parse(readFileSync(file));
+    const project = prepare({ ir });
+    for (const variant of ['default', 'ieee-classic', 'legacy-textbook', 'default']) {
+      preset.value = variant;
+      panel.refresh(ir);
+      const preview = paths(scene(project, undefined, styles).html);
+      assert.equal(preview.length, ir.components.length);
+      assert.deepEqual(preview, paths(renderSchematic(ir, panel.options()).svg));
+    }
+  }
+});
+
 test('neither strict preset releases any reviewed component on any backend', () => {
   const inputs = new Map(symbolCases().map((c) => [JSON.stringify(c.p.ir), c]));
   assert.equal(inputs.size, 30);

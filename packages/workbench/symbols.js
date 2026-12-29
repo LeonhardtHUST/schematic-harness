@@ -111,6 +111,7 @@ export function reviewGates(panel, ir) {
 }
 
 export function gateStyles(panel, preset, redraw) {
+  let components = [];
   function options() {
     if (preset.value !== 'custom') return { preset: preset.value };
     const entries = [...panel.querySelectorAll('select[data-gate]')].map((select) => [
@@ -120,6 +121,7 @@ export function gateStyles(panel, preset, redraw) {
     return { preset: 'custom', symbol_instance_overrides: Object.fromEntries(entries) };
   }
   function refresh(ir, retain = true) {
+    components = ir.components;
     panel.hidden = preset.value !== 'custom';
     const previous = retain ? options().symbol_instance_overrides : undefined;
     panel.replaceChildren();
@@ -146,6 +148,12 @@ export function gateStyles(panel, preset, redraw) {
     apply();
   }
   function apply() {
+    if (preset.value === 'ieee-classic') {
+      // Preview the same family as the export without adding overrides to the IR.
+      const style = { origin: { system: 'IEEE' } };
+      redraw(new Map(components.map(({ id }) => [id, style])));
+      return;
+    }
     const { symbol_instance_overrides: choices } = options();
     redraw(
       choices &&
