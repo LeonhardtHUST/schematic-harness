@@ -8,6 +8,7 @@ import { prepare } from '../../packages/editor/model.js';
 import { scene } from '../../packages/editor/draw.js';
 import { renderSchematic } from '../../packages/render/index.js';
 import { mixedGates } from '../../scripts/check-symbols.mjs';
+import { inspectCells } from '../../scripts/check-standard-symbols.mjs';
 import { mechanicalSheet, mixedSheet } from '../../scripts/check-mechanical-symbols.mjs';
 
 const archive = (name) =>
@@ -74,6 +75,33 @@ test('mixed gate styles put the junction at the visible T and keep the A/N3 cros
     { x: 410, y: 90 },
   ];
   assert.deepEqual(dots(), [[340, 90]]);
+});
+
+test('every cell of every compiled page rejects an omitted or out-of-tolerance readback', () => {
+  const report = JSON.parse(archive('report.json'));
+  const checked = new Set();
+  for (const page of report.pages) {
+    const sheet = mechanicalSheet(page.angle);
+    inspectCells(sheet, page);
+    for (const cell of page.cells) {
+      for (const [field, value] of [
+        ['maxSvgDelta', 0.001],
+        ['maxPdfDelta', 0.1],
+      ]) {
+        const previous = cell[field];
+        cell[field] = value;
+        assert.throws(() => inspectCells(sheet, page), {
+          code: 'ERR_ASSERTION',
+          message: cell.name,
+        });
+        cell[field] = previous;
+      }
+      checked.add(cell.name + '/' + page.angle);
+    }
+    page.cells.pop();
+    assert.throws(() => inspectCells(sheet, page), { code: 'ERR_ASSERTION' });
+  }
+  assert.equal(checked.size, 53 * 4);
 });
 
 test('all mechanical symbol sources and archived artifacts match their compiled readback', () => {

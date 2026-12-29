@@ -32,6 +32,34 @@ export function mixedGates() {
   return { ir, contract, options };
 }
 
+export function fanoutGates() {
+  const source = readFileSync(
+    new URL('../docs/evidence/hdl/examples/fanout.v', import.meta.url),
+    'utf8',
+  );
+  const { ir, contract } = importVerilog(source, 'gates');
+  const parts = [
+    [0, 0],
+    [360, -210],
+    [360, -70],
+    [360, 70],
+    [360, 210],
+  ].map(([x, y], i) => ({ id: 'G' + (i + 1), x, y, rotation: 0 }));
+  const layout = prepare({ ir, layout: { parts } }).layout;
+  // Route A and B across the four-way fan-out without joining it.
+  for (const w of layout.wires) {
+    const pin = JSON.parse(w.a)[2];
+    if (pin !== 'Y') w.bends = [{ x: -120, y: pin === 'A' ? -56 : 84 }];
+  }
+  const { ieee, iec, gbt } = LOGIC_STYLES;
+  const options = {
+    preset: 'custom',
+    layout,
+    symbol_instance_overrides: { G1: ieee, G2: iec, G3: ieee, G4: gbt, G5: iec },
+  };
+  return { ir, contract, options };
+}
+
 export function symbolCases() {
   const cases = [];
   const classic = [];
@@ -106,6 +134,11 @@ export function inspectSymbol({ p, styles, name }, view, interactive) {
   const pads = items.filter((item) => item.pin);
   const start = items.indexOf(pads[0]) - 1;
   const body = items.slice(0, start);
+  if (style.logic_shape === 'rectangular') {
+    const [mark] = body.filter((item) => item.kind === 'text');
+    const { x, y, rotation } = p.layout.parts[0];
+    assert.deepEqual([mark.x, mark.y, mark.angle], [x, y - (rotation % 180 ? 19 : 14), 0], name);
+  }
   const paths = items.filter((item) => item.kind === 'path');
   let expected =
     c.type === 'mixed_signal.adc' ||
@@ -155,15 +188,69 @@ export function inspectSymbol({ p, styles, name }, view, interactive) {
   return { name, type: c.type, pins: pads.length, closedPaths: expected };
 }
 
+// Compare the visible component body, pin labels, leads and pads with the
+// reviewed 0° drawing. Free captions outside the component are laid out anew.
+export function inspectPose({ p, styles, name }, reference, items, angle) {
+  const [chip] = p.ir.components;
+  const style = styles.get(chip.id);
+  const [part] = p.layout.parts;
+  const shape = (xs) => xs.slice(0, xs.findLastIndex((i) => i.pin) + 1);
+  const base = shape(reference);
+  const rotated = shape(items);
+  const message = name + ' ' + angle + '°';
+  assert.equal(rotated.length, base.length, message);
+  function rotate([a, b]) {
+    const x = a - part.x,
+      y = b - part.y;
+    const [u, v] = [
+      [x, y],
+      [-y, x],
+      [-x, -y],
+      [y, -x],
+    ][angle / 90];
+    return [part.x + u, part.y + v];
+  }
+  const lastBody = base.findIndex((i) => i.pin) - 2;
+  for (const [i, original] of base.entries()) {
+    const expected = { ...original };
+    if (original.points) {
+      let pts = original.points;
+      // The minus stays horizontal when the voltage source turns vertical.
+      if (i === lastBody && chip.type === 'energy.dc_voltage_source' && angle % 180) {
+        const [[a, y], [b]] = pts;
+        const x = (a + b) / 2;
+        pts = [
+          [x, y - 5],
+          [x, y + 5],
+        ];
+      }
+      expected.points = pts.map(rotate);
+    } else {
+      [expected.x, expected.y] = rotate([original.x, original.y]);
+      expected.angle += angle;
+      if (original.kind === 'text' && chip.type === 'analog.opamp') expected.angle = 0;
+      if (original.kind === 'text' && style.logic_shape === 'rectangular') {
+        Object.assign(expected, { x: part.x, y: part.y - (angle % 180 ? 19 : 14), angle: 0 });
+      }
+    }
+    // SVG and both mechanical backends serialize negative zero as zero.
+    assert.equal(JSON.stringify(rotated[i]), JSON.stringify(expected), message + ' item ' + i);
+  }
+}
+
 export function inspectLibrary(cases = symbolCases()) {
   const variants = cases.map((entry) => {
     const { p, styles } = entry;
     let result;
+    p.layout.parts[0].rotation = 0;
+    const reference = scene(p, undefined, styles);
     for (const angle of rotations) {
       p.layout.parts[0].rotation = angle;
+      const view = angle ? scene(p, undefined, styles) : reference;
+      inspectPose(entry, reference.items, view.items, angle);
       result = inspectSymbol(
         entry,
-        scene(p, undefined, styles),
+        view,
         scene(p, { selected: new Set([p.ir.components[0].id]) }, styles),
       );
     }
@@ -213,7 +300,15 @@ async function atlas(cases, target) {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(target, 'atlas.png') });
     // Compare the actual rotated components rather than rotating a screenshot.
-    const revised = ['电感', '直流电压源', '直流电流源', '运放', '运放 · signals'];
+    const revised = [
+      '电感',
+      '直流电压源',
+      '直流电流源',
+      '运放',
+      '运放 · signals',
+      '运放 · classic',
+      '运放 · classic signals',
+    ];
     const columns = revised.map((name, x) => {
       const entry = cases.find((c) => c.name === name);
       const rows = rotations.map((angle, y) => {
@@ -221,10 +316,13 @@ async function atlas(cases, target) {
         return `<g transform="translate(0 ${115 + 150 * y})">${component(entry)}</g>`;
       });
       entry.p.layout.parts[0].rotation = 0;
-      return `<g transform="translate(${168 + 188 * x} 0)"><text y="24" fill="#08796b">${name}</text>${rows.join('')}</g>`;
+      const title = name
+        .replace(' · classic', ' · 三角形')
+        .replace(/(?: ·)? signals$/, ' · 隐藏电源');
+      return `<g transform="translate(${168 + 188 * x} 0)"><text y="24" font-size="14" fill="#08796b">${title}</text>${rows.join('')}</g>`;
     });
     const headings = rotations.map((a, i) => `<text x="38" y="${120 + 150 * i}">${a}°</text>`);
-    await page.setViewportSize({ width: 1014, height: 640 });
+    await page.setViewportSize({ width: 94 + 188 * revised.length, height: 640 });
     await page.setContent(
       '<body style="margin:0">' +
         embedFonts(
@@ -275,6 +373,12 @@ async function atlas(cases, target) {
     await page.setContent('<body style="margin:0">' + diagram.svg + '</body>');
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(target, 'mixed.png') });
+    const fanout = fanoutGates();
+    const view = renderSchematic(fanout.ir, fanout.options);
+    await page.setViewportSize({ width: 720, height: 640 });
+    await page.setContent('<body style="margin:0">' + view.svg + '</body>');
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'fanout.png'), fullPage: true });
   } finally {
     await browser.close();
   }

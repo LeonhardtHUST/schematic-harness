@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>图元逐项核对 · Schematic Harness</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f7f7;
+        color: #173849;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        background: #123342;
+        color: #fff;
+        padding: 14px 24px;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      header strong {
+        font-size: 19px;
+      }
+      header span {
+        font-size: 13px;
+        color: #c0e8e1;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        max-width: 1580px;
+        margin: auto;
+      }
+      nav {
+        background: #fff;
+        border-right: 1px solid #d9e2e4;
+        padding: 20px 16px;
+      }
+      section {
+        padding: 24px 30px;
+        min-width: 0;
+      }
+      input,
+      button,
+      select,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      input {
+        border: 1px solid #cbd7dd;
+        background: white;
+        border-radius: 6px;
+        padding: 7px 12px;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      nav input,
+      nav select {
+        width: 100%;
+        margin-bottom: 9px;
+      }
+      button:hover {
+        background: #edf4f3;
+      }
+      button[aria-pressed='true'] {
+        background: #076d65;
+        color: white;
+        border-color: #076d65;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #d38816;
+        outline-offset: 2px;
+      }
+      #rows {
+        max-height: calc(100vh - 248px);
+        overflow: auto;
+        margin-top: 10px;
+        padding: 3px;
+      }
+      #rows button {
+        display: block;
+        width: 100%;
+        font-size: 14px;
+        text-align: left;
+        border: 0;
+        margin-bottom: 3px;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 14px 0 5px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+      }
+      #angles {
+        margin-right: auto;
+      }
+      #state {
+        font-weight: 500;
+        font-size: 13px;
+        color: #814203;
+        background: #fff2d4;
+        padding: 4px 9px;
+        border-radius: 5px;
+        margin-left: 8px;
+      }
+      #hint {
+        min-height: 24px;
+        margin: 8px 0 15px;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 16px 0 12px;
+      }
+      figure {
+        margin: 0;
+        background: white;
+        border: 1px solid #dbe4e6;
+        border-radius: 9px;
+        overflow: hidden;
+      }
+      figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #0e5a57;
+        font-weight: 600;
+        border-bottom: 1px solid #e3ecee;
+        padding: 10px 14px;
+      }
+      figcaption span,
+      small {
+        color: #49616d;
+        font-weight: 400;
+        font-size: 13px;
+      }
+      figure > svg,
+      figure > img {
+        display: block;
+        width: 100%;
+        height: clamp(260px, 38vh, 490px);
+        object-fit: contain;
+      }
+      #measures {
+        font-variant-numeric: tabular-nums;
+        margin-right: auto;
+        font-size: 14px;
+      }
+      a {
+        color: #05625c;
+        text-underline-offset: 0.2em;
+      }
+      .info {
+        margin-top: 15px;
+        padding: 0 18px 16px;
+        border: 1px solid #dbe4e6;
+        border-radius: 9px;
+        background: white;
+      }
+      .info p {
+        margin: 4px 0;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        font-size: 13px;
+        color: #5c5050;
+        margin-top: 13px;
+      }
+      @media (max-width: 790px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        #rows {
+          display: flex;
+          max-height: none;
+        }
+        #rows button {
+          white-space: nowrap;
+          width: auto;
+        }
+        nav,
+        section {
+          padding: 14px;
+        }
+        nav input,
+        nav select {
+          width: 49%;
+          font-size: 14px;
+        }
+        .compare {
+          grid-template-columns: 1fr;
+        }
+        figure > svg,
+        figure > img {
+          height: 280px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>图元逐项核对</strong
+      ><span>Schematic Harness　/　53 个样例　·　四向图册　·　6 类标记</span>
+    </header>
+    <main>
+      <nav aria-label="图元目录">
+        <input
+          id="query"
+          type="search"
+          aria-label="搜索图元和编号"
+          placeholder="搜索名称、型号或编号"
+        />
+        <select id="filter" aria-label="审核范围">
+          <option value="">全部核对范围</option>
+        </select>
+        <small id="count" aria-live="polite"></small>
+        <div id="rows"></div>
+      </nav>
+      <section id="detail">
+        <div class="actions">
+          <h1 id="name"></h1>
+          <span id="state"></span>
+        </div>
+        <p id="hint"></p>
+        <div class="actions">
+          <div class="actions" id="angles" role="group" aria-label="选择姿态或示例"></div>
+          <button id="prev">上一项</button><button id="next">下一项</button>
+        </div>
+        <div class="compare">
+          <figure>
+            <figcaption>项目 SVG <span id="angle"></span></figcaption>
+            <img id="source" alt="编辑器画布" />
+          </figure>
+          <figure>
+            <figcaption>Schemdraw <span id="sheet"></span></figcaption>
+            <svg id="crop" role="img" aria-label="实际编译的图册格">
+              <defs>
+                <clipPath id="cell"><rect id="frame" /></clipPath>
+              </defs>
+              <image id="rendered" clip-path="url(#cell)" />
+            </svg>
+          </figure>
+        </div>
+        <div class="actions">
+          <div id="measures"></div>
+          <a id="pdf">下载本页 CircuiTikZ PDF</a>
+        </div>
+        <div class="info">
+          <div id="pins"></div>
+          <h2>参考编号与 PDF 页码</h2>
+          <div id="refs"></div>
+        </div>
+        <footer>
+          数值为实际图稿回读与画布之间的最大坐标偏差，单位为画布单位。页码从 1 开始，IEC 采用
+          2025-06-03 快照。严格预设尚未放行。封装与功能条目的关联不能证明芯片引脚排列。
+        </footer>
+      </section>
+    </main>
+    <script type="text/plain" id="data">
+      <!--REVIEW_DATA-->
+    </script>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const { rows, plates, pages } = JSON.parse(get('data').textContent);
+      const states = {
+        partial: '部分对应',
+        compatibility: '兼容画法',
+        package: '封装核对',
+        state: '开关状态',
+        convention: '项目约定',
+      };
+      for (const [key, label] of Object.entries(states)) get('filter').add(new Option(label, key));
+      let current = rows.find((row) => row.name === 'XOR'),
+        slot = 0,
+        matches = [];
+      function node(tag, text) {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        return el;
+      }
+      function button(label, action, selected) {
+        const el = node('button', label);
+        el.onclick = action;
+        el.setAttribute('aria-pressed', String(selected));
+        return el;
+      }
+      function view(i) {
+        slot = i;
+        const { key, cell, label, svg, box } = current.poses[slot];
+        [...get('angles').children].forEach((el, index) =>
+          el.setAttribute('aria-pressed', String(index === slot)),
+        );
+        const page = plates[key],
+          result = page.cells[cell - 1];
+        get('source').src = svg;
+        get('angle').textContent = label;
+        get('sheet').textContent = '图册第 ' + cell + ' 格';
+        get('crop').setAttribute('viewBox', box.join(' '));
+        ['x', 'y', 'width', 'height'].forEach((name, j) => get('frame').setAttribute(name, box[j]));
+        const image = get('rendered');
+        image.setAttribute('width', page.width);
+        image.setAttribute('height', page.height);
+        image.setAttribute('href', page.svg);
+        get('pdf').download = 'circuitikz-' + key + '.pdf';
+        get('pdf').href = page.pdf;
+        get('measures').textContent =
+          '本格 ' +
+          result.items +
+          ' 个元素　·　SVG 偏差 ' +
+          result.maxSvgDelta +
+          '　·　PDF 偏差 ' +
+          result.maxPdfDelta;
+      }
+      function select(row) {
+        current = row;
+        const i = matches.indexOf(row);
+        [...get('rows').children].forEach((el, index) =>
+          el.setAttribute('aria-pressed', String(index === i)),
+        );
+        get('rows').children[i].scrollIntoView({
+          block: 'center',
+          inline: 'nearest',
+          container: 'nearest',
+        });
+        get('name').textContent = row.name;
+        get('state').textContent = states[row.status];
+        get('hint').textContent =
+          row.note ||
+          (row.status === 'package'
+            ? '核对封装外形、脚号和供电脚显示。'
+            : '核对输入数、门形、功能标记与输出反相圆。');
+        get('prev').disabled = i === 0;
+        get('next').disabled = i === matches.length - 1;
+        get('angles').replaceChildren(
+          ...row.poses.map((p, j) => button(p.label, () => view(j), false)),
+        );
+        get('pins').replaceChildren();
+        if (row.visible) {
+          get('pins').append(
+            node('h2', '可见引脚 · ' + row.visible.length),
+            node('p', row.visible.join('、')),
+          );
+          if (row.hidden.length)
+            get('pins').append(node('p', '仅隐藏显示　' + row.hidden.join('、')));
+        }
+        get('refs').replaceChildren(
+          ...row.refs.map((id) => {
+            const refs = pages[id];
+            return node(
+              'p',
+              id +
+                '　' +
+                (refs.length === 1
+                  ? '第 ' + refs[0] + ' 页'
+                  : 'GB/T 4728.' +
+                    refs[0] +
+                    ' 第 ' +
+                    refs[1] +
+                    ' 页　·　IEC 第 ' +
+                    refs[2] +
+                    ' 页'),
+            );
+          }),
+        );
+        if (!row.refs.length) get('refs').textContent = '未绑定匹配条目';
+        view(row.visible && slot < row.poses.length ? slot : 0);
+      }
+      function search() {
+        const query = get('query').value.toLowerCase().trim();
+        const kind = get('filter').value;
+        matches = rows.filter(
+          (r) =>
+            (!kind || r.status === kind) &&
+            [r.name, ...r.refs].join(' ').toLowerCase().includes(query),
+        );
+        get('rows').replaceChildren(
+          ...matches.map((row) =>
+            button(
+              String(rows.indexOf(row) + 1).padStart(2, '0') + '　' + row.name,
+              () => select(row),
+              false,
+            ),
+          ),
+        );
+        get('count').textContent = matches.length
+          ? '显示 ' + matches.length + ' 项，共 ' + rows.length + ' 项'
+          : '未找到图元，请更改名称或筛选范围';
+        get('detail').hidden = !matches.length;
+        if (matches.length) select(matches.includes(current) ? current : matches[0]);
+      }
+      get('query').oninput = search;
+      get('filter').onchange = search;
+      get('prev').onclick = () => select(matches[matches.indexOf(current) - 1]);
+      get('next').onclick = () => select(matches[matches.indexOf(current) + 1]);
+      search();
+    </script>
+  </body>
+</html>

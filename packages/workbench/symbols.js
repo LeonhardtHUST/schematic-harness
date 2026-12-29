@@ -2,17 +2,81 @@ import {
   LOGIC_STYLES,
   GATE_REFERENCES,
   canReviewAsGate,
-  familyQuestion,
+  familyGroups,
   needsGateReview,
+  observedSymbol,
   canonicalLogicType,
   standaloneGate,
 } from '../core/logic-styles.js';
 
 const name = (chip) => chip.id + ' ' + canonicalLogicType(chip.type).split('.')[1].toUpperCase();
 
+function details(title, ...lines) {
+  const box = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = title;
+  box.append(summary);
+  for (const text of lines) {
+    if (typeof text !== 'string' || !text) continue;
+    const line = document.createElement('p');
+    line.textContent = text;
+    box.append(line);
+  }
+  return box;
+}
+
+function position(values, length) {
+  return Array.isArray(values) && values.length === length && values.every(Number.isFinite)
+    ? ' (' + values.join(', ') + ')'
+    : '';
+}
+
+export function crossingDetails(c) {
+  const mark = (v) => (v === 'present' ? '有' : v === 'absent' ? '无' : '不明');
+  const point = ['T', 'X'].includes(c.geometry) ? c.geometry + ' 形' : '交点';
+  const touch = c.endpoint_touches_other_wire;
+  return details(
+    point + position(c.xy, 2) + ' · 圆点' + mark(c.dot) + ' · 跨线桥' + mark(c.bridge),
+    c.wire_a +
+      ' / ' +
+      c.wire_b +
+      (typeof touch === 'boolean' ? (touch ? '，端点相接' : '，未见端点相接') : ''),
+    c.reason,
+  );
+}
+
+function gateDetails(ir, chip) {
+  const seen = observedSymbol(ir, chip);
+  const ref = GATE_REFERENCES[canonicalLogicType(chip.type)];
+  const families = chip.symbol_origin?.candidate_families;
+  const candidates =
+    Array.isArray(families) && families.length && families.every((x) => typeof x === 'string')
+      ? '候选体系为 ' + families.join(' / ') + '。'
+      : '';
+  return details(
+    seen ? '读图记录 ' + seen.id + position(seen.bbox, 4) : '缺少可唯一对应的图元记录',
+    seen?.glyph,
+    candidates,
+    '核对 ' +
+      name(chip) +
+      ' 时，矩形门应标 “' +
+      ref.mark +
+      '”，输出端' +
+      (ref.bubble ? '有' : '无') +
+      '反相圆圈。可参照 IEC ' +
+      ref.id +
+      ' 或 IEEE 91 ' +
+      ref.outline +
+      ' 的轮廓。',
+  );
+}
+
 export function reviewGates(panel, ir) {
+  const questions = new Map();
+  for (const [question, chips] of familyGroups(ir))
+    for (const chip of chips) questions.set(chip, question);
   for (const chip of ir.components.filter(canReviewAsGate)) {
-    const question = familyQuestion(ir, chip);
+    const question = questions.get(chip);
     if (!question && !needsGateReview(chip)) continue;
     const box = document.createElement('input');
     box.type = 'checkbox';
@@ -31,12 +95,12 @@ export function reviewGates(panel, ir) {
         '）' +
         (missing ? '。图中未见 ' + missing + '，仅保留在复核记录中。' : '。'),
     );
-    panel.append(label);
+    panel.append(label, gateDetails(ir, chip));
     if (question) {
       const row = document.createElement('label');
       const keep = document.createElement('input');
       keep.type = 'checkbox';
-      keep.dataset.family = question.target;
+      keep.dataset.family = chip.symbol_observation;
       row.append(
         keep,
         ' ' + chip.id + ' 功能已核实，IEC 与 GB/T 均保留为候选。读图疑问为 ' + question.question,

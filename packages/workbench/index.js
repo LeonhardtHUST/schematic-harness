@@ -3,7 +3,7 @@ import { createClient } from '../client/index.js';
 import { mountEditor } from '../editor/index.js';
 import { prepare } from '../editor/model.js';
 import { parseUniqueJson } from '../core/json-text.js';
-import { gateStyles, reviewGates } from './symbols.js';
+import { crossingDetails, gateStyles, reviewGates } from './symbols.js';
 import { bindDesign } from './design.js';
 import { bindVerilog } from './verilog.js';
 import { checkBinding } from './verification.js';
@@ -281,6 +281,7 @@ function update(next, changed, options) {
   $('crossings').replaceChildren(
     ...list.map((c) => {
       const row = line(c.id + '  ' + c.resolution);
+      row.append(crossingDetails(c));
       for (const [choice, label] of [
         ['connected', '连接'],
         ['disconnected', '断开'],

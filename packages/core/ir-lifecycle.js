@@ -8,7 +8,7 @@ import { assertSafeData, requireRecord } from './data.js';
 import {
   canReviewAsGate,
   canonicalLogicType,
-  familyQuestion,
+  familyGroups,
   needsGateReview,
 } from './logic-styles.js';
 import { analyzeIR } from './topology.js';
@@ -254,16 +254,22 @@ export function applyReadingConfirmation(state, request) {
     fail('IR_PATCH_INVALID', 'Expected distinct symbol observation IDs');
   const pending = new Set(keep);
   const familyQuestions = [];
+  const groups = familyGroups(ir);
   for (const question of ir.uncertainties ?? []) {
     const { target, resolution_status } = question;
     const c = crossings.get(owners.get(target));
-    if (!owners.has(target) && pending.has(target)) {
-      const chip = ir.components.find((chip) => chip.symbol_observation === target);
-      if (chip && selected.includes(chip.id) && familyQuestion(ir, chip) === question) {
-        familyQuestions.push(question);
-        pending.delete(target);
-        continue;
-      }
+    const members = groups.get(question);
+    if (
+      members &&
+      !owners.has(target) &&
+      members.every(
+        ({ id, symbol_observation: symbol }) =>
+          selected.includes(id) && pending.has(symbol) && !owners.has(symbol),
+      )
+    ) {
+      familyQuestions.push(question);
+      for (const chip of members) pending.delete(chip.symbol_observation);
+      continue;
     }
     if (!c?.user_confirmation || c.resolution !== resolution_status)
       fail('IR_READING_INCOMPLETE', 'Resolve all open Reader questions first');
@@ -315,7 +321,7 @@ export function applyReadingConfirmation(state, request) {
         revision,
         action: 'reading-confirmation',
         ...(abstractGates.length && { abstractGates }),
-        ...(familyQuestions.length && { familyQuestions }),
+        ...(familyQuestions.length && { familyQuestions, keepFamilies: [...keep] }),
         previousHash: state.hash,
         hash,
         note: request.note.trim(),

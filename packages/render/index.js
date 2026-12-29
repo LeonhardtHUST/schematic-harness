@@ -46,18 +46,49 @@ function unsupported(message) {
   error.code = 'RENDER_UNSUPPORTED';
   return error;
 }
-function line(x1, y1, x2, y2, extra = '') {
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${extra}/>`;
-}
 function label(x, y, value, extra = '') {
   return `<text x="${x}" y="${y}" ${extra}>${xml(value)}</text>`;
 }
 const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
 const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
 
-function crossingSvg(cross, index, y, preset, compatibility) {
-  const x = 350,
-    markY = y + index * 84;
+function crossingLegend(
+  { cross, title, wires },
+  index,
+  preset,
+  compatibility,
+  items,
+  left,
+  top,
+  x,
+) {
+  const markY = index * 84;
+  function stroke(points) {
+    items.push({
+      kind: 'path',
+      stroke: COLORS.line,
+      fill: 'none',
+      width: 2,
+      points: points.map(([u, v]) => [left + u, top + v]),
+    });
+  }
+  function line(x1, y1, x2, y2) {
+    stroke([
+      [x1, y1],
+      [x2, y2],
+    ]);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+  }
+  // Use the same quadratic centerline as the SVG bridge. Mechanical
+  // backends accept polylines and sample the arch at 20 equal intervals.
+  function bridge() {
+    const arc = Array.from({ length: 21 }, (_, i) => {
+      const t = i / 20;
+      return [x + 40 * t * (1 - t), markY - 10 + i];
+    });
+    stroke([[x, markY - 30], ...arc, [x, markY + 30]]);
+    return `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`;
+  }
   // The observed geometry decides how many arms leave the junction: a T touch is
   // one conductor ending on another, while an X crossing is two through conductors.
   // This is a fixed-side legend, not a reconstruction of the source wire direction.
@@ -80,11 +111,21 @@ function crossingSvg(cross, index, y, preset, compatibility) {
       geometry === 'T'
         ? line(x, markY, x, markY + 30)
         : glyph?.glyph === 'jump_bridge'
-          ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
+          ? bridge()
           : line(x, markY - 30, x, markY + 30);
   }
-  if (glyph?.glyph === 'junction_dot')
+  if (glyph?.glyph === 'junction_dot') {
+    items.push({
+      kind: 'circle',
+      x: left + x,
+      y: top + markY,
+      r: 5,
+      fill: COLORS.line,
+      stroke: COLORS.line,
+      width: 2,
+    });
     drawing += `<circle cx="${x}" cy="${markY}" r="5" fill="${COLORS.line}"/>`;
+  }
   if (unresolved)
     drawing +=
       `<circle cx="${x}" cy="${markY}" r="15" fill="white" stroke="${COLORS.accent}" stroke-dasharray="3 3"/>` +
@@ -97,7 +138,27 @@ function crossingSvg(cross, index, y, preset, compatibility) {
   const description = depictArms
     ? (glyph?.glyph ?? 'UNRESOLVED')
     : `${unresolved ? 'UNRESOLVED' : 'GEOMETRY NOT DEPICTED'}: ${geometry}`;
-  return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, description, 'stroke="none" font-size="12"')}</g>`;
+  // The parent disables fill for the bridge. Give each caption its own
+  // ink and emit the same text and anchor for the two mechanical backends.
+  function caption(cx, dy, value) {
+    items.push({
+      kind: 'text',
+      text: value,
+      x: left + cx,
+      y: top + markY + dy,
+      size: 12,
+      angle: 0,
+      fill: COLORS.muted,
+    });
+    return label(
+      cx,
+      markY + dy,
+      value,
+      `text-anchor="middle" dominant-baseline="central" stroke="none" fill="${COLORS.muted}" font-size="12"`,
+    );
+  }
+  const center = (x - 50) / 2;
+  return `<g aria-label="${xml(title)}">${drawing}${caption(center, -10, title)}${caption(center, 10, wires)}${caption(x + 190, 0, description)}</g>`;
 }
 function referenceGroundLegend(rows, nets, warnings, omitted) {
   const references = Object.keys(nets).filter((net) => nets[net].spice_ground === true);
@@ -163,12 +224,24 @@ function supplement(view, rows, omitted, legend, analysis, preset, compatibility
       `data-omitted-pullup="${xml(b.resistor_id)}"`,
     ]);
   if (legend) notes.push([legend, `data-reference-ground="${xml(legend)}"`]);
-  const crosses = analysis.crossings;
+  let markX = 350;
+  const crosses = analysis.crossings.map((cross) => {
+    const title = text(`${cross.id}: ${cross.resolution}`);
+    const wires = text(`${cross.wire_a} / ${cross.wire_b}`);
+    for (const s of [title, wires]) {
+      const cells = s.replace(/[\u2e80-\uffff]/gu, 'xx').length;
+      markX = Math.max(markX, 100 + 8 * cells);
+    }
+    return { cross, title, wires };
+  });
   if (!notes.length && !crosses.length) return;
   const left = view.blocked.reduce((v, r) => Math.min(v, r.left), Infinity) - 32;
   const y = view.blocked.reduce((v, r) => Math.max(v, r.bottom), -Infinity) + 30;
   view.extraHeight = notes.length * 22 + crosses.length * 84;
-  const width = Math.max(crosses.length ? 760 : 0, ...notes.map(([s]) => s.length * 8 + 48));
+  const width = Math.max(
+    crosses.length ? markX + 410 : 0,
+    ...notes.map(([s]) => s.length * 8 + 48),
+  );
   view.blocked.push({ left: left + 32, right: left + width - 32, top: y - 30, bottom: y - 30 });
   const add = (s, attrs, dy) => {
     view.items.push({
@@ -185,20 +258,14 @@ function supplement(view, rows, omitted, legend, analysis, preset, compatibility
   notes.forEach(([s, attrs], i) => add(s, attrs, i * 22));
   if (crosses.length) {
     const offset = notes.length * 22 + 24;
-    view.html += `<g transform="translate(${left} ${y + offset})" fill="none" stroke="#253447" stroke-width="2">${crosses.map((c, i) => crossingSvg(c, i, 0, preset, compatibility)).join('')}</g>`;
-    for (const [i, c] of crosses.entries())
-      view.items.push({
-        kind: 'text',
-        text: c.id + ': ' + c.resolution,
-        x: left + 210,
-        y: y + offset + i * 84,
-        size: 12,
-        angle: 0,
-        fill: '#526174',
-      });
+    const groups = crosses.map((c, i) =>
+      crossingLegend(c, i, preset, compatibility, view.items, left, y + offset, markX),
+    );
+    view.html += `<g transform="translate(${left} ${y + offset})" fill="none" stroke="#253447" stroke-width="2">${groups.join('')}</g>`;
   }
 }
-export function renderSchematic(ir, options = {}) {
+// Keep the reviewed scene available to the mechanical readback checks.
+export function renderCanvas(ir, options = {}) {
   requireRecord(options, 'render options');
   const irRequest =
     ir.render_request && typeof ir.render_request === 'object' && !Array.isArray(ir.render_request)
@@ -599,8 +666,14 @@ export function renderSchematic(ir, options = {}) {
     uncertain,
   );
   const svg = colorSvg(snapshot(project, view), options.colorScheme);
+  const geometry =
+    backend === 'svg' ? null : colorDrawing(drawing(project, view), options.colorScheme);
+  return { svg, geometry, backend, report, warnings };
+}
+
+export function renderSchematic(ir, options = {}) {
+  const { svg, geometry, backend, report, warnings } = renderCanvas(ir, options);
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
-  const geometry = colorDrawing(drawing(project, view), options.colorScheme);
   const tex = backend === 'circuitikz';
   return {
     svg,

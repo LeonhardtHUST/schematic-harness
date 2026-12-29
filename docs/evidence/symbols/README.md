@@ -4,7 +4,7 @@
 
 ![三个矩形门和三个特征形门，N3 的分叉有圆点，G6 左侧的交叉无圆点](mixed.png)
 
-用 [mixed.v](../hdl/examples/mixed.v) 和[六个独立门形选项](../../../scripts/check-symbols.mjs)生成此图。G1、G4、G6 用特征形，G2、G5 选 GB/T，G3 选 IEC。此前 G3 输出的两条路径起初重合，接点圆落在引脚上。现在两条线从同一端点出发、共用第一段并在首个拐点向相反方向分开时，圆点落在实际分叉处。第三条无关导线经过该点时不移入圆点。仅凭相交不会改变网络。三条以上分支或更长的重叠路径仍需另查。
+用 [mixed.v](../hdl/examples/mixed.v) 和[六个独立门形选项](../../../scripts/check-symbols.mjs)生成此图。G1、G4、G6 用特征形，G2、G5 选 GB/T，G3 选 IEC。此前 G3 输出的两条路径起初重合，接点圆落在引脚上。现在两条线从同一端点出发、共用第一段并在首个拐点向相反方向分开时，圆点落在实际分叉处。第三条无关导线经过该点时不移入圆点。仅凭相交不会改变网络。[多路分叉](#一路输出驱动四个门)再核对共享多个拐点和途中分出的路径。
 
 [CircuiTikZ PDF](mechanical/mixed/diagram.pdf) 与 [Schemdraw SVG](mechanical/mixed/diagram.svg) 均回读通过。[记录](mechanical/mixed/report.json)含 25 条开放路径、6 条闭合轮廓、21 个圆和 19 项文字。分叉点为纯填充圆，PDF 最大坐标偏差为 0.01062 个画布单位。
 
@@ -14,15 +14,25 @@
 
 测试以生成图为依据模拟复核。先单独确认 X1 断开，再显式选择六个抽象门。三个问题只给出 IEC 与 GB/T 两种选项，且分别对应唯一的符号观察和器件。在 `readingConfirmation.keepFamilies` 中明确选择 S2、S3 和 S5 后，服务把原问题移到 `history[].familyQuestions`，器件上保留两种候选。缺少选择、指向交点、夹带其他候选或端子不全时仍拒绝。实测导出与原文件比较通过，Lean 也核验了引脚、导出与参考文件。该测试未经过人工复核或生产 Reader 网关，证明范围不含图像识别和标准符合性。
 
+## 一路输出驱动四个门
+
+![异或门 G1 的 N1 分到四个门。三处分叉带点，A 和 B 各自跨过 N1](fanout.png)
+
+[原始 Verilog](../hdl/examples/fanout.v)中，G1 的输出 N1 分别接入 G2 至 G5。画布[从共有端点追踪同一段路径](../../../packages/editor/branches.js)，合并直线上的冗余控制点，沿线在三处 T 接点画实心圆。反向保存导线、改变导线顺序或先经过多个拐点，都不应改变可见接点。若无关导线经过某个分叉，只抑制该处圆点。几何检查不会给原电路添加连接。
+
+[独立读图答卷](fanout-reader.txt)保留五个门、三处带点 T 接和两处无点交叉。答卷没有判定 `crossA`、`crossB` 的连通性，对三个矩形门提出了一个标准族疑问。[测试](../../../tests/hdl/reader-review.test.js)按原图分别确认两处断开，逐门确认五个抽象门，并为 G2、G4、G5 各保留 IEC 和 GB/T 两个候选。漏掉任一交点或候选确认都会被拒绝。标准族问题只记一次，三个器件上的候选均保留。
+
+[混合六门图证明](mixed.proof.json)和[多路分叉证明](fanout.proof.json)各有 23 项无公理目标，含 `Pins.bound`。两份证明核对复核后的实际端子、导出文本和原始参考。两张图都使用独立代理答卷和模拟复核。用户此前确认的接线只适用于[半加器原图](../hdl/reader/source.png)。
+
 ## 半加器和画布图册
 
 [修正后的半加器](half-adder.png)与[人工复核原图](../hdl/reader/source.png)使用同一份 [half.v](../hdl/examples/half.v)。原图保留作识图证据。下面按相同倍率对比两种收尾方式。左列重现旧代码用直线回到起点时的缺角，右列使用 SVG 的闭合命令 `Z`。
 
 ![G1 异或门与 G2 与门的左上角，左侧复现旧接缝，右侧为闭合轮廓](seams.png)
 
-本轮异或门的两条输入线均穿过附加弧并与主轮廓相接。六种矩形门的标记向上移动 14 个画布单位。此前按[标准审核](../../standards-audit/README.md)修正电感、两种直流源及运放两种显示状态。下图取自实际旋转后的 SVG。右两列的正负输入随器件移动，无穷号和极性标记始终正立。严格预设仍未放行。
+本轮异或门的两条输入线均穿过附加弧并与主轮廓相接。六种矩形门的标记在 0° 和 180° 时向上移动 14 个画布单位，90° 和 270° 时向上移动 19 个画布单位，文字正立。此前按[标准审核](../../standards-audit/README.md)修正电感、两种直流源及运放两种显示状态。下图取自实际旋转后的 SVG。右侧四列是运放的两种外框和两种供电脚显示状态。正负输入随器件移动，无穷号和极性标记始终正立。此前兼容三角形画法旋转 90° 后，负号会变成竖线。严格预设仍未放行。
 
-![五项修正的四向对照](revised.png)
+![电感、两种直流源及四种运放画法的四向对照](revised.png)
 
 ## 范围与结果
 
@@ -55,8 +65,12 @@
 ```sh
 vp exec node --test tests/render tests/canvas.test.js tests/multistage.test.js
 SCHEMATIC_EDITOR_BROWSER=/path/to/chrome vp exec node scripts/check-symbols.mjs ./check-symbols
+SCHEMATIC_EDITOR_BROWSER=/path/to/chrome vp exec node --test tests/render/svg-poses.test.js
+SCHEMATIC_TEST_PROOF=1 vp exec node --test tests/hdl/reader-review.test.js
 python3 docs/evidence/automatic/readback.py
 python3 docs/evidence/multistage/readback.py
 ```
+
+[浏览器检查](../../../tests/render/svg-poses.test.js)按屏幕变换矩阵回读普通 SVG 和选中状态的 SVG，核对文字朝向、线段、闭合轮廓和端子命中。每种状态都覆盖 212 种姿态、1,344 个可见引脚。另从 0° 的画法算出旋转后的坐标，在 212 种姿态各移动一个端子，并在 24 种电源及运放姿态破坏极性标记，均能检出。
 
 [回归测试](../../../tests/render/symbols.test.js)主动恢复两个缺角、闭合异或门外弧和移动输入端点，均应失败。机械后端的工具和复验步骤见[实图记录](mechanical/README.md)。这里核对的是现有图形与引脚几何。图元的标准编号、版本与授权仍按[标准审核记录](../../standards-audit/README.md)单独复核，严格模式继续拒绝未批准图元。

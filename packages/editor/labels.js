@@ -105,6 +105,14 @@ function placePair(part, fields, blocked) {
       }
     }
   }
+  // The register buses start 166 units from the package centre, on a
+  // 26-unit pitch. A rotated bank can use the gaps between those buses.
+  if (part.banked && part.vertical && fields.every((f) => f && !f.fixed)) {
+    for (const side of [-1, 1]) {
+      const pair = fields.map((f, i) => at(f, part.x, part.y + side * (166 + 13 + i * 26)));
+      if (pair.every((label) => !blocked.some((o) => hits(label, o)))) return pair;
+    }
+  }
   return fallback;
 }
 export function arrange(parts, nets, blocked) {
@@ -158,6 +166,29 @@ export function arrange(parts, nets, blocked) {
     for (const other of net.others ?? []) {
       if (free) break;
       free = freeSlot(f, other);
+    }
+    // Try beyond the escape lanes first. Between vertical leads the
+    // clear space is narrower than most names, so align text to the lead.
+    if (!free && net.compact && net.side) free = freeSlot(f, { ...net, x: net.x + net.side * 26 });
+    if (!free && net.compact) {
+      for (const size of [10, 9]) {
+        const small = field(net.text, size);
+        const options = net.side
+          ? [24, 10].flatMap((gap) =>
+              [0, 13, -13].map((dy) =>
+                at(small, net.x + net.side * (small.w / 2 + gap), net.y + dy),
+              ),
+            )
+          : [13, -13, 0].flatMap((dx) =>
+              // Long ADC names also fit beyond the pad, in line with the lead.
+              (dx ? [0, 6, -6] : [small.w / 2 + 36, -small.w / 2 - 36]).map((dy) =>
+                at({ ...small, w: small.h, h: small.w, angle: -90 }, net.x + dx, net.y + dy),
+              ),
+            );
+        free = options.find((b) => !blocked.some((o) => hits(o, b)));
+        if (!free && net.side) free = freeSlot(small, net);
+        if (free) break;
+      }
     }
     const visible = free ?? at(f, net.x, net.y + 18);
     blocked.push(visible);

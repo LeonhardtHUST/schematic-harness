@@ -67,8 +67,328 @@
         "text": 756
       },
       "maxPdfDelta": 0.03743,
+      "cells": [
+        {
+          "name": "电阻",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00398
+        },
+        {
+          "name": "电阻 · zigzag",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00798
+        },
+        {
+          "name": "电容",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01237
+        },
+        {
+          "name": "电感",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01734
+        },
+        {
+          "name": "直流电压源",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "直流电流源",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "开关",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "开关 · closed",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "端子",
+          "items": 7,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "运放",
+          "items": 23,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01237
+        },
+        {
+          "name": "运放 · signals",
+          "items": 17,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01734
+        },
+        {
+          "name": "AND",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "AND · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "AND · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "OR",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "OR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "OR · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "SN74HC00N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01758
+        },
+        {
+          "name": "SN74HC00N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02282
+        },
+        {
+          "name": "LM393P",
+          "items": 36,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02686
+        },
+        {
+          "name": "LM393P · signals",
+          "items": 28,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "ADS8681W",
+          "items": 68,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals",
+          "items": 48,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · no VREF",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals only",
+          "items": 44,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "XOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "XOR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "XOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "NOT",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NOT · rectangular",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NOT · alias",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "NOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "NOR · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "NOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC02N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC02N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC04N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC04N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC08N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "SN74HC08N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC32N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC32N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC86N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC86N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC74N",
+          "items": 74,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC74N · signals",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "直流电压源 · classic",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "直流电流源 · classic",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "运放 · classic",
+          "items": 21,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "运放 · classic signals",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        }
+      ],
       "hashes": {
-        "sheet.json": "776b4dce64296aa3940d07e26842e7c0b66c1c120d4df448dac79cbb11700891",
+        "sheet.json": "df46f8d7eca828fc0a4003307cc936663006a874f6798221afea157d39edf98a",
         "diagram.tex": "6bfac8245799e58db096843927885d6a22a0c469ee46561136f3305fd8861e64",
         "diagram.py": "4e2f21556c2655eaa3e22d2d4f32b66d31635517e88a0e24c87784e2dcd4a58d",
         "diagram.pdf": "ef904262f31fc995f9e7addc78c7276ed6e2b9b8e1bf4117b22cc9e050122b19",
@@ -87,12 +407,332 @@
         "text": 756
       },
       "maxPdfDelta": 0.03874,
+      "cells": [
+        {
+          "name": "电阻",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00399
+        },
+        {
+          "name": "电阻 · zigzag",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00798
+        },
+        {
+          "name": "电容",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01213
+        },
+        {
+          "name": "电感",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01743
+        },
+        {
+          "name": "直流电压源",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02264
+        },
+        {
+          "name": "直流电流源",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02702
+        },
+        {
+          "name": "开关",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "开关 · closed",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "端子",
+          "items": 7,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "运放",
+          "items": 23,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01335
+        },
+        {
+          "name": "运放 · signals",
+          "items": 17,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01746
+        },
+        {
+          "name": "AND",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02264
+        },
+        {
+          "name": "AND · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02702
+        },
+        {
+          "name": "AND · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "OR",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "OR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "OR · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "SN74HC00N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01774
+        },
+        {
+          "name": "SN74HC00N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02282
+        },
+        {
+          "name": "LM393P",
+          "items": 36,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02718
+        },
+        {
+          "name": "LM393P · signals",
+          "items": 28,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "ADS8681W",
+          "items": 68,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals",
+          "items": 48,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · no VREF",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals only",
+          "items": 44,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01873
+        },
+        {
+          "name": "XOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02264
+        },
+        {
+          "name": "XOR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02702
+        },
+        {
+          "name": "XOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "NOT",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NOT · rectangular",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NOT · alias",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02702
+        },
+        {
+          "name": "NOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "NOR · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "NOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC02N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC02N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC04N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC04N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC08N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03239
+        },
+        {
+          "name": "SN74HC08N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC32N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC32N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC86N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC86N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC74N",
+          "items": 74,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC74N · signals",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "直流电压源 · classic",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "直流电流源 · classic",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "运放 · classic",
+          "items": 21,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "运放 · classic signals",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        }
+      ],
       "hashes": {
-        "sheet.json": "5e7ce329a2e20cf3d17c886f365e3c8ea68bd1960ae92a9e301d52a996539d1a",
-        "diagram.tex": "788a3a252f95a9f2cda3ce76fb6cea9d6a4bfe6a2a2613e66a8436b80cddb63e",
-        "diagram.py": "8c37aca7cece7da644d305281f581946655af5c6a6f8633b55e22ce1eeddba4d",
-        "diagram.pdf": "a73fa1210a00c281dac54f0de777c0bd731d2ef19a595695db09dbb067f5b85b",
-        "diagram.svg": "f86fc82d80ea9ebac2a314190e20949be1f18b9068a774241362c6986e8b349e"
+        "sheet.json": "52ad525e97712e1231becbfc724457ccaa0a25253ec08fb921c63e95d56e1503",
+        "diagram.tex": "c675f0cdcba80f93a43b3867189c44717022585f2f9e0fd6d943857c731cde97",
+        "diagram.py": "2f15bf2322e74bb64ab773f595330344f4632ee53f9f82b3be969f4b3edbac45",
+        "diagram.pdf": "cb8797fe59039b03ff9bb026430e223cc1e11fa6cc0e9c0427edcf7b59f8f73d",
+        "diagram.svg": "dd9ed551da93196fbf53ee83df1e375ce770242b9a32897593377ea9d6f75b35"
       }
     },
     {
@@ -107,12 +747,332 @@
         "text": 756
       },
       "maxPdfDelta": 0.03743,
+      "cells": [
+        {
+          "name": "电阻",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00398
+        },
+        {
+          "name": "电阻 · zigzag",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00798
+        },
+        {
+          "name": "电容",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01237
+        },
+        {
+          "name": "电感",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01734
+        },
+        {
+          "name": "直流电压源",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "直流电流源",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "开关",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "开关 · closed",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "端子",
+          "items": 7,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "运放",
+          "items": 23,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01237
+        },
+        {
+          "name": "运放 · signals",
+          "items": 17,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01734
+        },
+        {
+          "name": "AND",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "AND · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "AND · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "OR",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "OR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "OR · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01331
+        },
+        {
+          "name": "SN74HC00N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01758
+        },
+        {
+          "name": "SN74HC00N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02282
+        },
+        {
+          "name": "LM393P",
+          "items": 36,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02686
+        },
+        {
+          "name": "LM393P · signals",
+          "items": 28,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "ADS8681W",
+          "items": 68,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals",
+          "items": 48,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · no VREF",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals only",
+          "items": 44,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "XOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02165
+        },
+        {
+          "name": "XOR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "XOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "NOT",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NOT · rectangular",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NOT · alias",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02271
+        },
+        {
+          "name": "NAND · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02673
+        },
+        {
+          "name": "NOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03092
+        },
+        {
+          "name": "NOR · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "NOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC02N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC02N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC04N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC04N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02808
+        },
+        {
+          "name": "SN74HC08N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "SN74HC08N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC32N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC32N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC86N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC86N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC74N",
+          "items": 74,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03198
+        },
+        {
+          "name": "SN74HC74N · signals",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0321
+        },
+        {
+          "name": "直流电压源 · classic",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "直流电流源 · classic",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "运放 · classic",
+          "items": 21,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        },
+        {
+          "name": "运放 · classic signals",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03743
+        }
+      ],
       "hashes": {
-        "sheet.json": "d2c24611d37709fb0b50c509a6521c572f10f2c0195a2e748e17b7852f2eaf39",
-        "diagram.tex": "31d05f5402efc9672a5a143cfd6498a6a699dcd48bfe9cd8d9cedc26c65c4edf",
-        "diagram.py": "45837584b71eebb2746f9b86f46b5d4da420b072ec2877707945b215bbbdbb86",
-        "diagram.pdf": "f063990a35a36fecdb931a45fb535f8196b173543ae9a6c09f9dcaf159e218ac",
-        "diagram.svg": "7cd652658ae630304a2ece68f6fef11ccd95e63203312a845bf6613841acb69c"
+        "sheet.json": "99f5bf58bfcf21e911a37997e1b751cb3f0e5c298d37270d2493796a8d4d0bfe",
+        "diagram.tex": "95299004ddf38fcc23a1ca736bd7986b399b51d825eb145100f29b61e9e7118e",
+        "diagram.py": "94ca179610fffc3314d5d8ba1ffb70aaf174b8827e88974adbc2a18055a48e0f",
+        "diagram.pdf": "354012afeee04a09420dbb782bcc02be4dca9612528278c56070a23865e23568",
+        "diagram.svg": "1ee79884b8146decbeceaddfd5506c77e5120230a3a8607183d343e9a5f3504b"
       }
     },
     {
@@ -127,12 +1087,332 @@
         "text": 756
       },
       "maxPdfDelta": 0.03874,
+      "cells": [
+        {
+          "name": "电阻",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00399
+        },
+        {
+          "name": "电阻 · zigzag",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00794
+        },
+        {
+          "name": "电容",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01336
+        },
+        {
+          "name": "电感",
+          "items": 9,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01755
+        },
+        {
+          "name": "直流电压源",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02282
+        },
+        {
+          "name": "直流电流源",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02803
+        },
+        {
+          "name": "开关",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03338
+        },
+        {
+          "name": "开关 · closed",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "端子",
+          "items": 7,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.00932
+        },
+        {
+          "name": "运放",
+          "items": 23,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01343
+        },
+        {
+          "name": "运放 · signals",
+          "items": 17,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01873
+        },
+        {
+          "name": "AND",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02297
+        },
+        {
+          "name": "AND · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02803
+        },
+        {
+          "name": "AND · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0334
+        },
+        {
+          "name": "OR",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "OR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "OR · alias",
+          "items": 12,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01469
+        },
+        {
+          "name": "SN74HC00N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0188
+        },
+        {
+          "name": "SN74HC00N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0241
+        },
+        {
+          "name": "LM393P",
+          "items": 36,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02816
+        },
+        {
+          "name": "LM393P · signals",
+          "items": 28,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "ADS8681W",
+          "items": 68,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals",
+          "items": 48,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · no VREF",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.01864
+        },
+        {
+          "name": "ADS8681W · signals only",
+          "items": 44,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0188
+        },
+        {
+          "name": "XOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02295
+        },
+        {
+          "name": "XOR · rectangular",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02803
+        },
+        {
+          "name": "XOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0334
+        },
+        {
+          "name": "NOT",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NOT · rectangular",
+          "items": 11,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NOT · alias",
+          "items": 10,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02401
+        },
+        {
+          "name": "NAND · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02816
+        },
+        {
+          "name": "NOR",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.0334
+        },
+        {
+          "name": "NOR · rectangular",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "NOR · alias",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC02N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC02N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC04N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC04N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.02938
+        },
+        {
+          "name": "SN74HC08N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03353
+        },
+        {
+          "name": "SN74HC08N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC32N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC32N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC86N",
+          "items": 60,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC86N · signals",
+          "items": 52,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC74N",
+          "items": 74,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03345
+        },
+        {
+          "name": "SN74HC74N · signals",
+          "items": 64,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03353
+        },
+        {
+          "name": "直流电压源 · classic",
+          "items": 14,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "直流电流源 · classic",
+          "items": 13,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "运放 · classic",
+          "items": 21,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        },
+        {
+          "name": "运放 · classic signals",
+          "items": 15,
+          "maxSvgDelta": 0,
+          "maxPdfDelta": 0.03874
+        }
+      ],
       "hashes": {
-        "sheet.json": "00f85ba70c06468ba0a20176ed2ca7b7839bdecc2ba459a5c0a4575b19810362",
-        "diagram.tex": "fadd7572e23610d503bf799f96fd6cbb03c14ac10ed3470a9907dbf7e1df3852",
-        "diagram.py": "7db58fd26c02248f12708efba78c6a76456071b32b39bff4a131eda8aa3ccd97",
-        "diagram.pdf": "e2b25d63ec34effb0da6222d5991ebef6417faf88e9596f5e7884d2add7cdb8d",
-        "diagram.svg": "c018a29bbc05ddc06983fc6ac3798ee1600349cd08c586ab2828c909fbac37bf"
+        "sheet.json": "389bb4463f646b5ff20e2f5d9a0f216af98789cc2401a7d80a96476a3831ec45",
+        "diagram.tex": "d63c92b0a119bcbb58d104c44e280b633dfbac601986c1ae4aa7c7b417f274b7",
+        "diagram.py": "d73385b09d151731c07a8d1f6a04bd2aa3d8b1aff9a0919118701605433c067f",
+        "diagram.pdf": "b0e1be996ae62b3e048d233b9f449d51a465553e01f42bd1f18abc3e75cbdafa",
+        "diagram.svg": "b09151caa03c397984523f258fa7ab93fe69c578738925ea072c3ace0477d81f"
       }
     }
   ]

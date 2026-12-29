@@ -1,0 +1,478 @@
+{
+  "format": "hdl-proof/1",
+  "lean": "4.8.0",
+  "goals": [
+    "HDL.accepted",
+    "HDL.complete",
+    "HDL.unique",
+    "HDL.recognizes",
+    "HDL.deterministic",
+    "HDL.parseScalar",
+    "HDL.total",
+    "HDL.uniqueOutputs",
+    "HDL.buildEq",
+    "HDL.sameCorrect",
+    "HDL.validateTokens",
+    "HDL.validate",
+    "HDL.verified",
+    "UserCircuit.evidence",
+    "UserCircuit.correct",
+    "FrontendAudit.binding",
+    "Pins.exactText",
+    "Pins.solutions",
+    "Pins.physical",
+    "Pins.json",
+    "Pins.wiring",
+    "Pins.bound",
+    "Pins.binding"
+  ],
+  "physical": [
+    ["mixed", "GND", "VCC"],
+    ["A", "B", "C"],
+    ["Y", "Z"],
+    [],
+    ["A", "B", "C", "N1", "N2", "N3", "N4", "Y", "Z"],
+    [],
+    ["A", "A", "B", "B", "C", "C", "Y", "Y", "Z", "Z"],
+    ["G1", "logic_basic.nand", "logic_gate", "", ""],
+    ["A", "A", "B", "B", "Y", "N1"],
+    [],
+    [],
+    [],
+    ["G2", "logic_basic.nor", "logic_gate", "", ""],
+    ["A", "B", "B", "C", "Y", "N2"],
+    [],
+    [],
+    [],
+    ["G3", "logic_basic.xor", "logic_gate", "", ""],
+    ["A", "N1", "B", "N2", "Y", "N3"],
+    [],
+    [],
+    [],
+    ["G4", "logic_basic.not", "logic_gate", "", ""],
+    ["A", "C", "Y", "N4"],
+    [],
+    [],
+    [],
+    ["G5", "logic_basic.and", "logic_gate", "", ""],
+    ["A", "N3", "B", "N4", "Y", "Y"],
+    [],
+    [],
+    [],
+    ["G6", "logic_basic.or", "logic_gate", "", ""],
+    ["A", "N3", "B", "A", "Y", "Z"],
+    [],
+    [],
+    []
+  ],
+  "axioms": [],
+  "hashes": {
+    "candidate.json": "bb64770b31a7ec759771522e94f4f7837f1978105e4345fae8354a64b3e1c8d8",
+    "actual.v": "0634caee243e26622d446e525dea8ed508845c9b909fb11e9a506fd9e202b10f",
+    "reference.v": "3efba7fb627ddc1b7f22fdfa222d58cbd3e93412e0b96145f92b1b5d082d1f75",
+    "physical.json": "dd6e1399faf889405bad001a7459e0b8d2ab6e039a7111280fba40de6ad44ca7",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "Prove.lean": "ee406ca67cdd7d9f7e97e4fe9339bd87a3d80c24a102fd46aeeb23f6ecc3ef05",
+    "Audit.lean": "fb03613d5ca4c63b3ad7d45ee828b6fe9ab4a03538b54b2fbb3d1be77543201c",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "PinProof.lean": "534e13b75e629f89e0e4ae5db523380712d4d65ce99deeb54d0285d0407828c1",
+    "PinAudit.lean": "bfafd2d288289e13bfc56ff4bb0260a32eea67ec7494d4ad6a46246616d19abc"
+  },
+  "candidate": {
+    "diagram": {
+      "ir_version": "logic-ir/1.0",
+      "module": "mixed",
+      "ports": [
+        {
+          "name": "A",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "B",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "C",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "Y",
+          "direction": "output",
+          "width": 1,
+          "source": "@G5"
+        },
+        {
+          "name": "Z",
+          "direction": "output",
+          "width": 1,
+          "source": "@G6"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "@G1",
+          "op": "nand",
+          "args": ["A", "B"]
+        },
+        {
+          "id": "@G2",
+          "op": "nor",
+          "args": ["B", "C"]
+        },
+        {
+          "id": "@G3",
+          "op": "xor",
+          "args": ["@G1", "@G2"]
+        },
+        {
+          "id": "@G4",
+          "op": "not",
+          "args": ["C"]
+        },
+        {
+          "id": "@G5",
+          "op": "and",
+          "args": ["@G3", "@G4"]
+        },
+        {
+          "id": "@G6",
+          "op": "or",
+          "args": ["@G3", "A"]
+        }
+      ]
+    },
+    "actual": {
+      "tokens": [
+        "module",
+        "mixed",
+        "(",
+        "input",
+        "wire",
+        "A",
+        ",",
+        "input",
+        "wire",
+        "B",
+        ",",
+        "input",
+        "wire",
+        "C",
+        ",",
+        "output",
+        "wire",
+        "Y",
+        ",",
+        "output",
+        "wire",
+        "Z",
+        ")",
+        ";",
+        "wire",
+        "G1",
+        ";",
+        "wire",
+        "G2",
+        ";",
+        "wire",
+        "G3",
+        ";",
+        "wire",
+        "G4",
+        ";",
+        "wire",
+        "G5",
+        ";",
+        "wire",
+        "G6",
+        ";",
+        "nand",
+        "(",
+        "G1",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "nor",
+        "(",
+        "G2",
+        ",",
+        "B",
+        ",",
+        "C",
+        ")",
+        ";",
+        "xor",
+        "(",
+        "G3",
+        ",",
+        "G1",
+        ",",
+        "G2",
+        ")",
+        ";",
+        "not",
+        "(",
+        "G4",
+        ",",
+        "C",
+        ")",
+        ";",
+        "and",
+        "(",
+        "G5",
+        ",",
+        "G3",
+        ",",
+        "G4",
+        ")",
+        ";",
+        "or",
+        "(",
+        "G6",
+        ",",
+        "G3",
+        ",",
+        "A",
+        ")",
+        ";",
+        "assign",
+        "Y",
+        "=",
+        "G5",
+        ";",
+        "assign",
+        "Z",
+        "=",
+        "G6",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "mixed",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "C",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "Y",
+            "direction": "output",
+            "width": 1,
+            "source": "G5"
+          },
+          {
+            "name": "Z",
+            "direction": "output",
+            "width": 1,
+            "source": "G6"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "G1",
+            "op": "nand",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "G2",
+            "op": "nor",
+            "args": ["B", "C"]
+          },
+          {
+            "id": "G3",
+            "op": "xor",
+            "args": ["G1", "G2"]
+          },
+          {
+            "id": "G4",
+            "op": "not",
+            "args": ["C"]
+          },
+          {
+            "id": "G5",
+            "op": "and",
+            "args": ["G3", "G4"]
+          },
+          {
+            "id": "G6",
+            "op": "or",
+            "args": ["G3", "A"]
+          }
+        ]
+      }
+    },
+    "reference": {
+      "tokens": [
+        "module",
+        "mixed",
+        "(",
+        "input",
+        "A",
+        ",",
+        "B",
+        ",",
+        "C",
+        ",",
+        "output",
+        "Y",
+        ",",
+        "Z",
+        ")",
+        ";",
+        "wire",
+        "p",
+        ",",
+        "q",
+        ",",
+        "r",
+        ",",
+        "s",
+        ";",
+        "nand",
+        "(",
+        "p",
+        ",",
+        "A",
+        ",",
+        "B",
+        ")",
+        ";",
+        "nor",
+        "(",
+        "q",
+        ",",
+        "B",
+        ",",
+        "C",
+        ")",
+        ";",
+        "xor",
+        "(",
+        "r",
+        ",",
+        "p",
+        ",",
+        "q",
+        ")",
+        ";",
+        "not",
+        "(",
+        "s",
+        ",",
+        "C",
+        ")",
+        ";",
+        "and",
+        "(",
+        "Y",
+        ",",
+        "r",
+        ",",
+        "s",
+        ")",
+        ";",
+        "or",
+        "(",
+        "Z",
+        ",",
+        "r",
+        ",",
+        "A",
+        ")",
+        ";",
+        "endmodule"
+      ],
+      "logic": {
+        "ir_version": "logic-ir/1.0",
+        "module": "mixed",
+        "ports": [
+          {
+            "name": "A",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "B",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "C",
+            "direction": "input",
+            "width": 1
+          },
+          {
+            "name": "Y",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr4"
+          },
+          {
+            "name": "Z",
+            "direction": "output",
+            "width": 1,
+            "source": "$expr5"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "p",
+            "op": "nand",
+            "args": ["A", "B"]
+          },
+          {
+            "id": "q",
+            "op": "nor",
+            "args": ["B", "C"]
+          },
+          {
+            "id": "r",
+            "op": "xor",
+            "args": ["p", "q"]
+          },
+          {
+            "id": "s",
+            "op": "not",
+            "args": ["C"]
+          },
+          {
+            "id": "$expr4",
+            "op": "and",
+            "args": ["r", "s"]
+          },
+          {
+            "id": "$expr5",
+            "op": "or",
+            "args": ["r", "A"]
+          }
+        ]
+      }
+    }
+  },
+  "source": "module mixed(\n  input wire A,\n  input wire B,\n  input wire C,\n  output wire Y,\n  output wire Z\n);\n  wire G1;\n  wire G2;\n  wire G3;\n  wire G4;\n  wire G5;\n  wire G6;\n  nand (G1, A, B);\n  nor (G2, B, C);\n  xor (G3, G1, G2);\n  not (G4, C);\n  and (G5, G3, G4);\n  or (G6, G3, A);\n  assign Y = G5;\n  assign Z = G6;\nendmodule\n",
+  "reference": "module mixed(input A,B,C, output Y,Z);\n  wire p,q,r,s;\n  nand (p,A,B);\n  nor (q,B,C);\n  xor (r,p,q);\n  not (s,C);\n  and (Y,r,s);\n  or (Z,r,A);\nendmodule\n"
+}

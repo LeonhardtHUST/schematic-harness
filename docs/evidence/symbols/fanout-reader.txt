@@ -1,0 +1,106 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "drawing-g1-g5",
+  "read_status": "provisional",
+  "source": {
+    "kind": "screenshot",
+    "file": "drawing.png",
+    "image_width": 720,
+    "image_height": 706
+  },
+  "interpretation": {
+    "detected_families": ["IEEE", "IEC", "GB/T"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "One drawing contains five labelled gates. Boxes use [left, top, right, bottom] in approximate image pixels.",
+      "Three filled dots mark branch contacts on the vertical conductor. Two horizontal lines cross it without dots or bridges. The terminal assignments follow the continuous labelled strokes, with the two possible ties left open for review.",
+      "Filled circles at gate lead ends mark terminals. Hollow circles attached to G4 and G5 mark output inversion.",
+      "The rectangular gate artwork is shared by IEC and GB/T. No package pin numbers or power connections are shown."
+    ]
+  },
+  "components": [
+    {
+      "id": "G1",
+      "type": "logic_basic.xor",
+      "terminals": {"A": "A", "B": "B", "Y": "N1"},
+      "symbol_observation": "s1",
+      "symbol_origin": {"candidate_families": ["IEEE"], "reference": "IEEE 91 5.1-11", "confidence": 0.99}
+    },
+    {
+      "id": "G2",
+      "type": "logic_basic.and",
+      "terminals": {"A": "N1", "B": "C", "Y": "X"},
+      "symbol_observation": "s2",
+      "symbol_origin": {"candidate_families": ["IEC", "GB/T"], "reference": "S01567", "confidence": 0.99}
+    },
+    {
+      "id": "G3",
+      "type": "logic_basic.or",
+      "terminals": {"A": "N1", "B": "A", "Y": "Y"},
+      "symbol_observation": "s3",
+      "symbol_origin": {"candidate_families": ["IEEE"], "reference": null, "confidence": 0.99}
+    },
+    {
+      "id": "G4",
+      "type": "logic_basic.nand",
+      "terminals": {"A": "N1", "B": "B", "Y": "Z"},
+      "symbol_observation": "s4",
+      "symbol_origin": {"candidate_families": ["IEC", "GB/T"], "reference": "S01579", "confidence": 0.99}
+    },
+    {
+      "id": "G5",
+      "type": "logic_basic.nor",
+      "terminals": {"A": "N1", "B": "F", "Y": "T"},
+      "symbol_observation": "s5",
+      "symbol_origin": {"candidate_families": ["IEC", "GB/T"], "reference": "S01580", "confidence": 0.99}
+    }
+  ],
+  "nets": {
+    "A": {"origin": "observed", "confidence": 0.97},
+    "B": {"origin": "observed", "confidence": 0.97},
+    "N1": {"origin": "observed", "confidence": 0.97},
+    "C": {"origin": "observed", "confidence": 0.99},
+    "F": {"origin": "observed", "confidence": 0.99},
+    "X": {"origin": "observed", "confidence": 0.99},
+    "Y": {"origin": "observed", "confidence": 0.99},
+    "Z": {"origin": "observed", "confidence": 0.99},
+    "T": {"origin": "observed", "confidence": 0.99}
+  },
+  "observations": {
+    "symbols": [
+      {"id": "s1", "bbox": [126, 311, 226, 380], "glyph": "Distinctive curved OR outline with a second open input arc, no literal mark, two left inputs crossing the extra arc to the body, no output bubble.", "source_fragment": "G1"},
+      {"id": "s2", "bbox": [559, 64, 651, 132], "glyph": "Rectangular outline, literal mark &, two left inputs, no output bubble.", "source_fragment": "G2"},
+      {"id": "s3", "bbox": [559, 229, 651, 298], "glyph": "Distinctive curved OR outline with a single concave input edge, no literal mark, two left inputs, no output bubble.", "source_fragment": "G3"},
+      {"id": "s4", "bbox": [559, 394, 665, 463], "glyph": "Rectangular outline, literal mark &, two left inputs, hollow right output bubble.", "source_fragment": "G4"},
+      {"id": "s5", "bbox": [559, 559, 665, 628], "glyph": "Rectangular outline, literal mark ≥1, two left inputs, hollow right output bubble.", "source_fragment": "G5"}
+    ],
+    "wires": [
+      {"id": "wA", "points": [[110, 329], [39, 329], [39, 280], [393, 280], [535, 280]], "pins": ["G1.A", "G3.B"], "net_labels": ["A"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wB", "points": [[110, 362], [39, 362], [39, 445], [393, 445], [535, 445]], "pins": ["G1.B", "G4.B"], "net_labels": ["B"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wN1", "points": [[251, 346], [393, 346]], "pins": ["G1.Y"], "net_labels": ["N1"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wVertical", "points": [[535, 81], [393, 81], [393, 247], [393, 280], [393, 346], [393, 412], [393, 445], [393, 577], [535, 577]], "pins": ["G2.A", "G5.A"], "net_labels": [], "confidence": 0.99},
+      {"id": "wG3", "points": [[393, 247], [535, 247]], "pins": ["G3.A"], "net_labels": [], "confidence": 0.99},
+      {"id": "wG4", "points": [[393, 412], [535, 412]], "pins": ["G4.A"], "net_labels": [], "confidence": 0.99},
+      {"id": "wC", "points": [[535, 114], [560, 114]], "pins": ["G2.B"], "net_labels": ["C"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wF", "points": [[535, 610], [560, 610]], "pins": ["G5.B"], "net_labels": ["F"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wX", "points": [[650, 98], [676, 98]], "pins": ["G2.Y"], "net_labels": ["X"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wY", "points": [[650, 263], [676, 263]], "pins": ["G3.Y"], "net_labels": ["Y"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wZ", "points": [[665, 429], [676, 429]], "pins": ["G4.Y"], "net_labels": ["Z"], "label_scope": "drawing", "confidence": 0.99},
+      {"id": "wT", "points": [[665, 594], [676, 594]], "pins": ["G5.Y"], "net_labels": ["T"], "label_scope": "drawing", "confidence": 0.99}
+    ],
+    "crossings": [
+      {"id": "jG3", "wire_a": "wG3", "wire_b": "wVertical", "xy": [393, 247], "geometry": "T", "dot": "present", "bridge": "absent", "endpoint_touches_other_wire": true, "resolution": "connected", "reason": "The branch to the upper G3 input ends on a dark filled dot on the vertical line.", "confidence": 0.99},
+      {"id": "crossA", "wire_a": "wA", "wire_b": "wVertical", "xy": [393, 280], "geometry": "X", "dot": "absent", "bridge": "absent", "endpoint_touches_other_wire": false, "resolution": "ambiguous", "reason": "The horizontal A stroke and the vertical stroke both continue through this plain crossing. Dots elsewhere mark T contacts, with no explicit rule for a bare X."},
+      {"id": "jN1", "wire_a": "wN1", "wire_b": "wVertical", "xy": [393, 346], "geometry": "T", "dot": "present", "bridge": "absent", "endpoint_touches_other_wire": true, "resolution": "connected", "reason": "The horizontal line from G1's N1 terminal ends at a dark filled dot on the continuous vertical stroke.", "confidence": 0.99},
+      {"id": "jG4", "wire_a": "wG4", "wire_b": "wVertical", "xy": [393, 412], "geometry": "T", "dot": "present", "bridge": "absent", "endpoint_touches_other_wire": true, "resolution": "connected", "reason": "The branch to the upper G4 input ends at a dark filled dot on the vertical stroke.", "confidence": 0.99},
+      {"id": "crossB", "wire_a": "wB", "wire_b": "wVertical", "xy": [393, 445], "geometry": "X", "dot": "absent", "bridge": "absent", "endpoint_touches_other_wire": false, "resolution": "ambiguous", "reason": "The B stroke to the lower G4 input passes across the vertical line. Both strokes continue without a dot or bridge and the bare X convention is unspecified."}
+    ],
+    "other_text": ["Draft: symbols pending verification"]
+  },
+  "uncertainties": [
+    {"target": "crossA", "question": "Does the plain crossing near (393, 280) tie A to N1? The drawing's crossing convention or a local connection annotation would settle this.", "alternatives": ["disconnected", "connected"]},
+    {"target": "crossB", "question": "Does the plain crossing near (393, 445) tie B to N1? The drawing's crossing convention or a local connection annotation would settle this.", "alternatives": ["disconnected", "connected"]},
+    {"target": "interpretation.detected_families", "question": "Which family or edition does the source specify for the shared rectangular symbols G2, G4 and G5?", "alternatives": ["IEC", "GB/T"]}
+  ]
+}

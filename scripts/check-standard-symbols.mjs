@@ -8,6 +8,7 @@ import { symbolReference } from '../packages/render/symbol-reference.js';
 import { drawing, scene, snapshot } from '../packages/editor/draw.js';
 import { canvasPython } from '../packages/render/canvas-python.js';
 import { canvasTex } from '../packages/render/canvas-tex.js';
+import { markCases, markSheet, mechanicalSheet } from './check-mechanical-symbols.mjs';
 import { symbolCases, inspectLibrary } from './check-symbols.mjs';
 
 const read = (name) =>
@@ -392,6 +393,137 @@ export function inspectFeatures(name, items) {
   return [classic ? [] : [ref], result];
 }
 
+// Check actual output geometry before recording its hash. The fixed-side
+// legends carry the observation and never change the routed netlist.
+export function inspectMark(name, { geometry: { items }, svg, report }) {
+  if (name === 'show' || name === 'hide') {
+    const show = name === 'show';
+    const rails = items.filter((i) => i.pin === 'V_PLUS' || i.pin === 'V_MINUS');
+    assert.deepEqual(
+      rails.map((i) => [i.pin, i.net]),
+      show
+        ? [
+            ['V_PLUS', 'VCC'],
+            ['V_MINUS', 'VEE'],
+          ]
+        : [],
+    );
+    assert.equal(
+      items.some((i) => i.text?.startsWith('Supply pins hidden')),
+      !show,
+    );
+    assert.equal(svg.includes('Supply pins hidden'), !show);
+    const dots = items.filter((i) => i.kind === 'circle' && i.r === 5 && i.fill === '#08796b');
+    assert.equal(dots.length, 1);
+    const { x, y } = dots[0];
+    assert.equal(
+      items.filter((i) => i.stroke === '#08796b' && i.points?.some(([u, v]) => u === x && v === y))
+        .length,
+      3,
+    );
+    return;
+  }
+  const ground = 'Reference ground (SPICE node 0): GND';
+  assert.equal(report.reference_ground, ground);
+  assert.ok(svg.includes('data-reference-ground="' + ground + '"'));
+  assert.equal(items.filter((i) => i.text === ground).length, 1);
+  const connected = name === 'tee' || name === 'cross';
+  const state = connected ? 'connected' : 'disconnected';
+  assert.equal(report.crossings[0].resolution, state);
+  const glyph = connected ? 'junction_dot' : name === 'bridge' ? 'jump_bridge' : 'plain_cross';
+  assert.ok(svg.includes('>' + glyph + '</text>'));
+  const [h, v, ...dots] = items.filter((i) => i.stroke === '#253447');
+  const title = items.find((i) => i.text === 'x1: ' + state);
+  const wires = items.find((i) => i.text === 'w1 / w2');
+  const key = items.find((i) => i.text === glyph);
+  const { x, y } = key;
+  const mid = x - 190;
+  assert.deepEqual([title.x, title.y, wires.x, wires.y], [mid - 200, y - 10, mid - 200, y + 10]);
+  for (const label of [title, wires, key]) {
+    assert.equal(label.fill, '#526174');
+    assert.ok(
+      svg.includes(
+        'stroke="none" fill="' + label.fill + '" font-size="12">' + label.text + '</text>',
+      ),
+    );
+  }
+  assert.deepEqual(h.points, [
+    [mid - 45, y],
+    [mid + 45, y],
+  ]);
+  assert.deepEqual(v.points[0], [mid, name === 'tee' ? y : y - 30]);
+  assert.deepEqual(v.points.at(-1), [mid, y + 30]);
+  assert.equal(v.points.length, name === 'bridge' ? 23 : 2);
+  if (name === 'bridge') assert.deepEqual(v.points[11], [mid + 10, y]);
+  assert.deepEqual(
+    dots.map((i) => [i.kind, i.x, i.y, i.r, i.fill]),
+    connected ? [['circle', mid, y, 5, '#253447']] : [],
+  );
+}
+
+// A page-wide maximum alone cannot tell which sample was actually checked.
+export function inspectCells(sheet, report) {
+  assert.equal(report.hashes['sheet.json'], hash(JSON.stringify(sheet)));
+  assert.deepEqual(
+    report.cells.map((c) => c.name),
+    sheet.names,
+  );
+  assert.deepEqual(
+    report.cells.map((c) => c.items),
+    sheet.cellSizes,
+  );
+  assert.equal(
+    sheet.cellSizes.reduce((a, b) => a + b),
+    sheet.items.length,
+  );
+  for (const { name, maxSvgDelta, maxPdfDelta } of report.cells) {
+    assert.ok(Number.isFinite(maxSvgDelta) && maxSvgDelta >= 0 && maxSvgDelta < 0.001, name);
+    assert.ok(Number.isFinite(maxPdfDelta) && maxPdfDelta >= 0 && maxPdfDelta < 0.1, name);
+  }
+  assert.equal(Math.max(...report.cells.map((c) => c.maxPdfDelta)), report.maxPdfDelta);
+}
+
+function auditMarks() {
+  const cases = markCases();
+  const sampleNames = {
+    junction: ['show', 'hide'],
+    tee: ['tee'],
+    cross: ['cross'],
+    crossover: ['crossover', 'bridge'],
+    spice_ground: ['tee', 'cross', 'crossover', 'bridge'],
+    supply: ['show', 'hide'],
+  };
+  assert.deepEqual(Object.keys(sampleNames), Object.keys(rules.marks));
+  const evidence = readFileSync(
+    new URL('../docs/evidence/symbols/mechanical/marks/report.json', import.meta.url),
+  );
+  inspectCells(markSheet(), JSON.parse(evidence));
+  const samples = Object.entries(cases).map(([name, sample], index) => {
+    inspectMark(name, sample);
+    return {
+      name,
+      cell: index + 1,
+      geometry: hash(JSON.stringify(sample.geometry)),
+      svg: hash(sample.svg),
+      circuitikz: hash(canvasTex(sample.geometry)),
+      schemdraw: hash(canvasPython(sample.geometry)),
+    };
+  });
+  const entries = Object.entries(sampleNames).map(([name, names]) => {
+    const rule = rules.marks[name];
+    const refs = rule.slice(0, -2);
+    for (const ref of refs)
+      assert.ok(Object.hasOwn(rules.references, ref) || Object.hasOwn(rules.ieee, ref), ref);
+    return {
+      name,
+      refs,
+      status: rule.at(-2),
+      cells: names.map((key) => samples.find((sample) => sample.name === key).cell),
+    };
+  });
+  return { mechanical: hash(evidence), samples, entries };
+}
+
 export function auditLibrary() {
   const entries = symbolCases();
   const { rotations, devices, poses, pins } = inspectLibrary(entries);
@@ -412,6 +544,7 @@ export function auditLibrary() {
     sheet.pages.map((p) => p.angle),
     rotations,
   );
+  for (const page of sheet.pages) inspectCells(mechanicalSheet(page.angle), page);
   const cases = entries.map(({ name, p, styles }, index) => {
     const [refs, status] = inspectFeatures(name, scene(p, undefined, styles).items);
     const [component] = p.ir.components;
@@ -461,6 +594,7 @@ export function auditLibrary() {
     ),
     rules: hash(read('current.yaml')),
     mechanical: hash(mechanical),
+    marks: auditMarks(),
     devices,
     poses,
     pins,

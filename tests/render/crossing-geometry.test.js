@@ -6,7 +6,7 @@ import {
   topologyFingerprint,
   validateIRLifecycle,
 } from '../../packages/core/index.js';
-import { renderSchematic } from '../../packages/render/index.js';
+import { renderCanvas, renderSchematic } from '../../packages/render/index.js';
 
 // Report entries also disclose geometry, marks, evidence strength and human
 // confirmation; the resolution mapping stays the contract asserted here.
@@ -114,6 +114,35 @@ function renderWithoutMutation(ir, options) {
   assert.equal(result.report.electrical_netlist_unchanged, true);
   return result;
 }
+
+test('long crossing names reserve space before the legend in all three outputs', () => {
+  const id = 'junction_' + 'A'.repeat(80);
+  const ir = tJunction({ id });
+  const { geometry, svg } = renderCanvas(ir, { backend: 'schemdraw' });
+  const labels = geometry.items.filter((i) =>
+    [id + ': connected', 'w1 / w2', 'junction_dot'].includes(i.text),
+  );
+  assert.equal(labels.length, 3);
+  const [title, wires, key] = labels;
+  const dot = geometry.items.find(
+    (i) => i.kind === 'circle' && i.r === 5 && i.fill === COLORS.line,
+  );
+  assert.ok(title.x - title.text.length * 3.6 > 0);
+  assert.ok(title.x + title.text.length * 3.6 < dot.x - 45);
+  assert.ok(key.x + key.text.length * 3.6 < geometry.width);
+  assert.equal(title.y + 10, dot.y);
+  assert.equal(wires.y - 10, dot.y);
+  assert.equal(key.y, dot.y);
+  for (const { text, fill } of labels) {
+    assert.equal(fill, '#526174');
+    assert.ok(svg.includes('fill="' + fill + '" font-size="12">' + text + '</text>'));
+  }
+  for (const backend of ['circuitikz', 'schemdraw']) {
+    const output = renderWithoutMutation(ir, { backend });
+    assert.match(output.source, /w1 \/ w2/);
+    assert.ok(output.source.includes('A'.repeat(80)));
+  }
+});
 
 test('a connected T touch draws one fixed-side arm and the junction dot without touching the IR', () => {
   const ir = tJunction();
@@ -539,7 +568,26 @@ test('explicit non-X/T geometry keeps the declared state, not an invented crossi
       assert.deepEqual(mark.circles, []);
       assert.doesNotMatch(mark.body, /<path\b|>\?<\/text>/u);
       assert.ok(mark.body.includes(`GEOMETRY NOT DEPICTED: ${geometry}`));
-      assert.equal(result.source, renderSchematic(explicitX, { backend }).source);
+      if (backend !== 'svg') {
+        const normal = renderCanvas(explicitX, { backend }).geometry;
+        const muted = renderCanvas(ir, { backend }).geometry;
+        const strokes = normal.items.filter((i) => i.stroke === COLORS.line);
+        assert.deepEqual(
+          strokes.map((i) => i.kind),
+          resolution === 'connected' ? ['path', 'path', 'circle'] : ['path', 'path'],
+        );
+        assert.deepEqual(
+          muted.items,
+          normal.items
+            .filter((i) => i.stroke !== COLORS.line)
+            .map((i) =>
+              i.text === (resolution === 'connected' ? 'junction_dot' : 'plain_cross')
+                ? { ...i, text: 'GEOMETRY NOT DEPICTED: ' + geometry }
+                : i,
+            ),
+        );
+        assert.notEqual(result.source, renderSchematic(explicitX, { backend }).source);
+      }
     }
     assert.deepEqual(ir, before);
     for (const preset of ['gbt-strict', 'iec-standard']) {

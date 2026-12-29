@@ -6,10 +6,11 @@ import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { createService } from '../../apps/server/index.js';
 import { createClient } from '../../packages/client/index.js';
-import { mixedGates } from '../../scripts/check-symbols.mjs';
+import { fanoutGates, mixedGates } from '../../scripts/check-symbols.mjs';
 import { readerPrompt, parseReaderResult } from '../../packages/reader/index.js';
 import { validateIRRevision } from '../../packages/core/ir-lifecycle.js';
 import { checkBinding } from '../../packages/workbench/verification.js';
+import { familyGroups, observedSymbol } from '../../packages/core/logic-styles.js';
 
 const file = (path) => new URL('../../docs/evidence/hdl/reader/' + path, import.meta.url);
 const read = (path) => readFileSync(file(path), 'utf8');
@@ -98,6 +99,119 @@ async function review(client, ir, action, options = {}) {
   return { ...result.ir, revision_state: result.revision_state };
 }
 
+async function verifyGateReading(name, client, reviewed, contract) {
+  const path = '../../symbols/' + name + '.proof.json';
+  const reference = read('../examples/' + name + '.v');
+  const options = { style, contract, reference };
+  const result = await client.prove(reviewed, options);
+  const { comparison, generated } = result.verification;
+  assert.equal(comparison.status, 'PASS');
+  if (proof) {
+    assert.equal(generated.status, 'PROVED');
+    assert.equal(generated.scope, 'diagram-export-reference');
+    assert.deepEqual(generated.certificate.axioms, []);
+    assert.ok(generated.certificate.goals.includes('Pins.bound'));
+    await checkBinding(result, reviewed, options);
+    if (process.env.SCHEMATIC_READER_EVIDENCE === '1')
+      writeFileSync(file(path), JSON.stringify(generated.certificate, null, 2) + '\n');
+  }
+  const archived = JSON.parse(read(path));
+  assert.equal(result.source, archived.source);
+  assert.equal(reference, archived.reference);
+  if (proof) assert.deepEqual(generated.certificate, archived);
+}
+
+const fanoutAnswer = () =>
+  parseReaderResult(read('../../symbols/fanout-reader.txt'), 'isolated-codex-agent');
+const fanoutNote = 'Generated fixture only. A and B cross N1 without a connection in fanout.v.';
+const fanoutDecisions = {
+  abstractGates: ['G1', 'G2', 'G3', 'G4', 'G5'],
+  keepFamilies: ['s2', 's4', 's5'],
+  note: fanoutNote,
+};
+
+test('an unedited reading of four-way fanout needs two crossing decisions and three explicit family acknowledgements', async (t) => {
+  const raw = fanoutAnswer();
+  const client = await session(t);
+  const { ir: expected, options, contract } = fanoutGates();
+  assert.equal(
+    sha('../../symbols/fanout.png'),
+    '5eff79aa3628e8dc52eac3d6eb5eb682a30e06b410794c36d780c9ecc35c3f84',
+  );
+  assert.equal(
+    sha('../../symbols/fanout-reader.txt'),
+    'fb51feee0b5094879746f216856067e6ad3554653794e48fca2a7e69f68faa4b',
+  );
+  const electrical = (ir) =>
+    ir.components.map(({ id, type, terminals }) => ({ id, type, terminals }));
+  assert.deepEqual(electrical(raw), electrical(expected));
+  assert.deepEqual(
+    raw.observations.crossings.map((x) => [x.id, x.geometry, x.dot, x.resolution]),
+    [
+      ['jG3', 'T', 'present', 'connected'],
+      ['crossA', 'X', 'absent', 'ambiguous'],
+      ['jN1', 'T', 'present', 'connected'],
+      ['jG4', 'T', 'present', 'connected'],
+      ['crossB', 'X', 'absent', 'ambiguous'],
+    ],
+  );
+  const decide = (ir, crossingId) =>
+    review(client, ir, 'confirm_crossing', {
+      crossingId,
+      note: fanoutNote,
+      evidence: { kind: 'user-confirmation', note: fanoutNote },
+    });
+  const accept = (ir, patch) =>
+    review(client, ir, 'confirm_reading', { ...fanoutDecisions, ...patch });
+  assert.deepEqual((await client.operate('render', raw, options)).report.unresolved_crossings, [
+    'crossA',
+    'crossB',
+  ]);
+  const one = await decide(raw, 'crossB');
+  await assert.rejects(accept(one), { code: 'IR_READING_INCOMPLETE' });
+  const resolved = await decide(one, 'crossA');
+  for (const change of [
+    { keepFamilies: ['s2', 's4'] },
+    { keepFamilies: ['interpretation.detected_families'] },
+    { abstractGates: ['G1', 'G2', 'G3', 'G4'] },
+  ])
+    await assert.rejects(accept(resolved, change), { code: 'IR_READING_INCOMPLETE' });
+  const reviewed = await accept(resolved);
+  const history = validateIRRevision(reviewed.revision_state).history;
+  assert.equal(history.length, 3);
+  assert.deepEqual(history.at(-1).familyQuestions, [raw.uncertainties.at(-1)]);
+  assert.deepEqual(history.at(-1).keepFamilies, fanoutDecisions.keepFamilies);
+  assert.deepEqual(reviewed.interpretation, raw.interpretation);
+  assert.deepEqual(reviewed.observations.symbols, raw.observations.symbols);
+  assert.deepEqual(
+    reviewed.components.map((c) => c.symbol_origin),
+    raw.components.map((c) => c.symbol_origin),
+  );
+  assert.deepEqual(electrical(reviewed), electrical(expected));
+  await verifyGateReading('fanout', client, reviewed, contract);
+});
+
+test('a sheet-wide family question must cover only unambiguous gate-to-observation links', () => {
+  const sheet = fanoutAnswer();
+  const group = (ir) => [...familyGroups(ir).values()].flat().map((c) => c.id);
+  assert.deepEqual(group(sheet), ['G2', 'G4', 'G5']);
+  for (const change of [
+    (ir) => ir.observations.symbols.pop(),
+    (ir) => ir.observations.symbols.push({ id: 'other' }),
+    (ir) => (ir.components[0].symbol_observation = 's2'),
+    (ir) => (ir.components[0].model = 'SN74HC86N'),
+    (ir) => (ir.components[1].symbol_origin.candidate_families = ['IEC', 'IEEE']),
+    (ir) => (ir.interpretation.detected_families = ['IEC', 'IEC', 'GB/T']),
+    (ir) => (ir.uncertainties.at(-1).alternatives = ['NAND', 'AND']),
+    (ir) => ir.uncertainties.push({ ...ir.uncertainties.at(-1), target: 's4' }),
+    (ir) => ir.uncertainties.push({ ...ir.uncertainties.at(-1) }),
+  ]) {
+    const ir = structuredClone(sheet);
+    change(ir);
+    assert.deepEqual(group(ir), []);
+  }
+});
+
 const mixedAnswer = () =>
   parseReaderResult(read('../../symbols/mixed-reader.txt'), 'isolated-codex-agent');
 const mixedNote = 'Generated test oracle only. A and N3 are separate in mixed.v.';
@@ -159,13 +273,7 @@ test('a blind six-gate reading preserves the visible branch and separates family
     raw.components.map((g) => g.symbol_origin),
   );
   assert.deepEqual(electrical(reviewed), electrical(expected));
-  const reference = read('../examples/mixed.v');
-  const result = await c.prove(reviewed, { style, contract, reference });
-  if (proof) {
-    assert.equal(result.verification.generated.status, 'PROVED');
-    await checkBinding(result, reviewed, { style, contract, reference });
-  }
-  assert.equal(result.verification.comparison.status, 'PASS');
+  await verifyGateReading('mixed', c, reviewed, contract);
   for (const alternatives of [
     ['or', 'and'],
     ['IEC', 'GB/T', 'other'],
@@ -491,6 +599,83 @@ test(
     });
     await page.waitForFunction(() => document.getElementById('title').value === 'other');
     assert.equal(await select.inputValue(), 'ieee');
+  },
+);
+
+test(
+  'the workbench retains three independent IEC/GB/T choices for a single sheet question',
+  browserOptions,
+  async (t) => {
+    const page = await openReader(t, fanoutAnswer());
+    page.on('dialog', (dialog) => dialog.accept(fanoutNote));
+    const panel = page.locator('#crossings');
+    for (const id of ['crossA', 'crossB']) {
+      const row = panel.locator('div').filter({ hasText: id });
+      await row.getByRole('button', { name: '断开' }).click();
+      await row.filter({ hasText: 'disconnected' }).waitFor();
+    }
+    assert.deepEqual(
+      await panel
+        .locator('input[data-family]')
+        .evaluateAll((boxes) => boxes.map((box) => box.dataset.family)),
+      fanoutDecisions.keepFamilies,
+    );
+    assert.equal(await panel.getByRole('checkbox').count(), 8);
+    for (const box of await panel.getByRole('checkbox').all()) await box.check();
+    await panel.getByRole('button', { name: /Confirm reading/ }).click();
+    await panel.locator('input[data-family]').first().waitFor({ state: 'detached' });
+    await preview(page, fanoutGates().contract);
+    await page.waitForSelector('#hdlDownload:enabled');
+    const text = await page.inputValue('#hdlSource');
+    assert.equal(text.match(/^  (xor|or|nor|and|nand) \(/gm)?.length, 5);
+  },
+);
+
+test('a Reader glyph needs a unique symbol and a single gate owner', () => {
+  const raw = mixedAnswer();
+  const chip = raw.components[0];
+  const match = () => observedSymbol(raw, chip);
+  assert.equal(match(), raw.observations.symbols[0]);
+  raw.observations.symbols.push({ id: chip.symbol_observation, glyph: 'different' });
+  assert.equal(match(), undefined);
+  raw.observations.symbols.pop();
+  raw.components[1].symbol_observation = chip.symbol_observation;
+  assert.equal(match(), undefined);
+  delete chip.symbol_observation;
+  assert.equal(match(), undefined);
+});
+
+test(
+  'the workbench separates Reader observations from function checks and treats them as text',
+  browserOptions,
+  async (t) => {
+    const input = mixedAnswer();
+    const rawText = '<img src=x onerror="alert(1)">';
+    input.observations.symbols[0].glyph = rawText;
+    const page = await openReader(t, input);
+    const panel = page.locator('#crossings');
+    const cross = panel.locator('div').filter({ hasText: 'X1' });
+    await cross.locator('summary').click();
+    assert.match(await cross.innerText(), /X 形 \(1282, 306\).*圆点无.*跨线桥无/);
+    assert.match(await cross.innerText(), /WA \/ Wbranch/);
+    assert.ok((await cross.innerText()).includes(input.observations.crossings[1].reason));
+    const tee = panel.locator('div').filter({ hasText: 'T1' });
+    assert.match(await tee.innerText(), /T 形.*圆点有.*跨线桥无/);
+    const items = panel.locator('label + details');
+    assert.equal(await items.count(), 6);
+    for (const [i, id] of ['S01579', 'S01580', 'S01574', 'S01576', 'S01567', 'S01566'].entries()) {
+      const item = items.nth(i);
+      await item.locator('summary').click();
+      const text = await item.innerText();
+      assert.ok(text.includes(input.observations.symbols[i].glyph));
+      assert.ok(text.includes('IEC ' + id));
+      assert.ok(text.includes([0, 1, 3].includes(i) ? '输出端有反相圆圈' : '输出端无反相圆圈'));
+      assert.ok(
+        text.includes(i === 0 || i === 3 || i === 5 ? '候选体系为 IEEE' : '候选体系为 IEC / GB/T'),
+      );
+    }
+    assert.equal(await panel.locator('img').count(), 0);
+    assert.equal(await panel.locator('input:checked').count(), 0);
   },
 );
 

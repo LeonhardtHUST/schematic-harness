@@ -229,6 +229,19 @@ p {
   margin: 8px 0;
   line-height: 1.5;
 }
+#crossings summary {
+  cursor: pointer;
+  line-height: 1.6;
+  padding-block: 3px;
+}
+#crossings details[open] {
+  border-left: 2px solid var(--line);
+  padding-left: 8px;
+  margin-bottom: 8px;
+}
+#crossings details p {
+  margin-top: 4px;
+}
 #gateStyles p {
   margin: 0 0 10px;
 }

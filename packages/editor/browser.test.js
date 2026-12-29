@@ -64,7 +64,9 @@ test('Browser: edit, connect, branch, drag bend and undo', { skip: !browser }, a
       res.setHeader('Content-Type', 'text/javascript');
       res.end(readFileSync(new URL('../logic-devices/sn74hc.js', import.meta.url)));
     } else if (
-      /^\/(index|draw|model|stages|router|labels|fonts\/index|fonts\/core)\.js$/.test(req.url)
+      /^\/(index|draw|branches|model|stages|router|labels|fonts\/index|fonts\/core)\.js$/.test(
+        req.url,
+      )
     ) {
       res.setHeader('Content-Type', 'text/javascript');
       res.end(readFileSync(new URL('.' + req.url, import.meta.url)));

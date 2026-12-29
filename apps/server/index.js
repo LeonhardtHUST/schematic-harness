@@ -37,6 +37,7 @@ const files = new Map([
     'editor/labels',
     'editor/fonts/core',
     'editor/draw',
+    'editor/branches',
     'editor/index',
   ].map((p) => ['/' + p + '.js', '../../packages/' + p + '.js']),
 ]);

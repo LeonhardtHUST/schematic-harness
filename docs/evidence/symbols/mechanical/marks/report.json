@@ -1,0 +1,57 @@
+{
+  "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+  "schemdraw": "0.23",
+  "pymupdf": "2.3",
+  "counts": {
+    "path": 50,
+    "closed": 16,
+    "circle": 38,
+    "text": 79
+  },
+  "maxPdfDelta": 0.01725,
+  "cells": [
+    {
+      "name": "tee",
+      "items": 26,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.0067
+    },
+    {
+      "name": "cross",
+      "items": 26,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.01606
+    },
+    {
+      "name": "crossover",
+      "items": 25,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.00802
+    },
+    {
+      "name": "bridge",
+      "items": 25,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.01608
+    },
+    {
+      "name": "show",
+      "items": 43,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.01331
+    },
+    {
+      "name": "hide",
+      "items": 38,
+      "maxSvgDelta": 0,
+      "maxPdfDelta": 0.01725
+    }
+  ],
+  "hashes": {
+    "sheet.json": "5de679b081390b69800ffb31f7b5451abbc4e496228d0b0a76d4d1a650f35ba8",
+    "diagram.tex": "bb2645e5bcc7946dae556c80e7aa8c49efccacdd661c7496718a2322e445b5f6",
+    "diagram.py": "086a5cb207652f298d505ad657d2838374b33e7c726d2e73420c28f82997753d",
+    "diagram.pdf": "77ef5f18943f4803edf5785532ff9fe4708c8684883e38326691dd39fb9cb149",
+    "diagram.svg": "e6de10ba2fe54a1f94fa00ab2ecedc31f2344e95d66b7780bf2bf7bd0f2e1611"
+  }
+}

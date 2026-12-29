@@ -189,7 +189,128 @@
     ]
   },
   "rules": "2c3a58d0ab8efd391427dd733898b6c25ac2da995476c367086d27c4c518577c",
-  "mechanical": "a6a00f1ff19f0a73d54041703f3ee83faec680045fb673b9ac9423339ef68ee6",
+  "mechanical": "7d8782f7cf46dec74b039c222f3835b8a728a5143661c57ad889983984f52724",
+  "marks": {
+    "mechanical": "540555b966b55f2dfaf196dc0e5fa91e73cc9ac9be052957904a969397be9675",
+    "samples": [
+      {
+        "name": "tee",
+        "cell": 1,
+        "geometry": "3b676eaec2b89336837096bfebbdac15ffc7f739e3bbbb47847c9819a3c8dc53",
+        "svg": "cc5c6495e7d4154b9ad9d5e110a727fe529a103b82757c3b9b4694758c2a3a24",
+        "circuitikz": "7a0ed5fd622100f919ff4e2813cf4b1a63b35c03515d6e31de3fbeed0cf496b8",
+        "schemdraw": "3c6be05dd21842b4498e169e61432096a80c158aa5fcacf618293b3217906cee"
+      },
+      {
+        "name": "cross",
+        "cell": 2,
+        "geometry": "68c8caa138367c68d3457dcaa318935140d2aa8eb96550d6f3f2ae82383cd070",
+        "svg": "04430f0b0e0e9d265fc3e0f4bc4bf7650cf52107612e77fa51f03e4bb17ee6ff",
+        "circuitikz": "85a48c23a6caf314cf1cf8b039c08d60d37d052fbc6f33f126481cb38bbc6fef",
+        "schemdraw": "02bfb28476f6ca932af75b4cdc3e228d95a5217f9273e63915be645c80d23d8a"
+      },
+      {
+        "name": "crossover",
+        "cell": 3,
+        "geometry": "606d4860830880e37d50aff5abc848eab7cb911cfbf2e85f14d06231b92df35f",
+        "svg": "e1ca4b102a7798f0e2c414dc7a62850fca587eccee321d8b59c824a10ba6cde9",
+        "circuitikz": "54e515ee075c82943dbb30574fa0b013e055aadabb9b8830d1a40e30b6198fdf",
+        "schemdraw": "809177f9e75fa04eed93b5ce6f67de06293a20e8534f0b370fa9f037633a3cde"
+      },
+      {
+        "name": "bridge",
+        "cell": 4,
+        "geometry": "e074f483e97c9df9c7379fa2694d015d69ce9f8f53aa5cd444162428f70822bf",
+        "svg": "a1167ab11714493c5cfb83f25db5d43c99fd339ac44c573e2211f1016a896684",
+        "circuitikz": "a7135ed061a10815fe5a4fcdfdcbdb1d19b7961d40e2e8c8fcaf0b493d5acdca",
+        "schemdraw": "320a437b1949e516ac058cba57a62bee15048b9919ac1b629513efdc07dd35c4"
+      },
+      {
+        "name": "show",
+        "cell": 5,
+        "geometry": "c66a7b10a7fb49dee527e811a8010db3a620ec863d4b4c6ad69839fff0c3db8c",
+        "svg": "2ebdbd3747f607df6e64c9add2721863aa9f97dacefa1f4ecb792f67181f20f6",
+        "circuitikz": "1f02c6b50ae5a3856ea3803504035cfdc89ebe8f262d50cce0e29ba85305f447",
+        "schemdraw": "3cd72c3ed951429d590beb064f149a8ed66e825a5f8e328f109ffdfc43986b68"
+      },
+      {
+        "name": "hide",
+        "cell": 6,
+        "geometry": "c3ed87db24a01dd0ff0bad5373723e545d3443658338f45c68aa1769148422ef",
+        "svg": "748249c86840b8fc2634d80993b817adee6ac1a3f30ed707d2d48b1d60622f9e",
+        "circuitikz": "88b0c024da506bc81f0f6dc1cf162b586aba472216972beb73bfbde3abf78c4e",
+        "schemdraw": "b2400098c3ef2673e91fd32432fe79d7e62746dd1f7fbdf4efb04df00846f087"
+      }
+    ],
+    "entries": [
+      {
+        "name": "junction",
+        "refs": [
+          "S00016",
+          "IEEE315:3.1.6"
+        ],
+        "status": "partial",
+        "cells": [
+          5,
+          6
+        ]
+      },
+      {
+        "name": "tee",
+        "refs": [
+          "S00019",
+          "S00020"
+        ],
+        "status": "partial",
+        "cells": [
+          1
+        ]
+      },
+      {
+        "name": "cross",
+        "refs": [
+          "S00022"
+        ],
+        "status": "partial",
+        "cells": [
+          2
+        ]
+      },
+      {
+        "name": "crossover",
+        "refs": [
+          "IEEE315:3.1.5"
+        ],
+        "status": "convention",
+        "cells": [
+          3,
+          4
+        ]
+      },
+      {
+        "name": "spice_ground",
+        "refs": [
+          "S00200"
+        ],
+        "status": "convention",
+        "cells": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "name": "supply",
+        "refs": [],
+        "status": "convention",
+        "cells": [
+          5,
+          6
+        ]
+      }
+    ]
+  },
   "devices": 23,
   "poses": 212,
   "pins": 1344,
@@ -376,11 +497,11 @@
       ],
       "status": "partial",
       "cell": 13,
-      "geometry": "047bb0f7de7bd72dccd597db3d99f6344ee57908fba0040ed056c75f17eca801",
+      "geometry": "f328791fc627e6538e9acceab5a3998a0dae689ea95d1e1075575622a10d0c96",
       "outputs": {
-        "svg": "5ae497151868f0f345f8776fca6bca78ab601ce3c7d76fdfbddf2ce1a17cd339",
-        "circuitikz": "401ed2e1c5476061e7b2295fbd36b60d2d3583fb53eba04d79dd1edbca4d3d65",
-        "schemdraw": "0ca50afd327d4a28e2c203580ed52ed7af5da520f2e16c2ad099e871232c1c31"
+        "svg": "a2fd7123ea4a51944d3f6d16c8e3dc5a73a6b87315227c98e25871e705460956",
+        "circuitikz": "3987681eaa84e4184994f9f15c77d651696a41b2f3dcf220e10882fa45b6d325",
+        "schemdraw": "0582ed1605ef47ceb0835cf4f3326c71a32991c9daf4d0f3f62c533f9414702f"
       }
     },
     {
@@ -420,11 +541,11 @@
       ],
       "status": "partial",
       "cell": 16,
-      "geometry": "06b232433c7ad6bcf07b9b62f2c24ee8e6d445f21535260a922ed76cb0a01269",
+      "geometry": "ccbf14d6ed7a0c5c8a9d0c16f411c55f42ca4d3c256b2fdcb56d89252d466252",
       "outputs": {
-        "svg": "b7e60a87405eadbe50b1b5b2f34497924580b3aab2395b5ee6808ee9785c76ce",
-        "circuitikz": "42b61470f503a4b722c5f6faee69a42b09a392de3ee468cc274aacf6e93a7572",
-        "schemdraw": "00cc0ce3849441f2a34b3257bb010846c3c0576f34b90bf61babe289b704f2d6"
+        "svg": "2cee990e9d048d6f1b50754014a8612e94189eb435a1ce350b331f7eabe76296",
+        "circuitikz": "c7f4bad910ff131a5a6466df0f3ed115af3169de9d7c51f1c5a535d2c7edbfd7",
+        "schemdraw": "2fd60ba1c1dd790d1d816d4f77e5d1517edd5ad737632995f93fb24cfefa0d07"
       }
     },
     {
@@ -576,11 +697,11 @@
       ],
       "status": "partial",
       "cell": 27,
-      "geometry": "4fdfece20f0727757f2b3870f7ed34bb73b3ca048b0fc47434a9e48ae14c4db5",
+      "geometry": "8fc6043c810eb51a930dd19a9bb5df1e20407cf6983af3419ccf50260b01271b",
       "outputs": {
-        "svg": "5a1ed54b345f920aaf2cd63311f40fc4ea93d64a620cacb8484ae214c7e7a0ad",
-        "circuitikz": "d0bc3be7fe88109860220b03815b0b3e5ea1ffeefaa0ad29ae4d381c3c163de7",
-        "schemdraw": "000e8709e8e5e089120d369796c9b5a08c369ef755940b3709e4820bcfb6fed1"
+        "svg": "0397b3ebae0ed5ba2749d991068a8576e630599f6b35cc24fcdd3312cc91d191",
+        "circuitikz": "e84043f56bc4d3ef7190a57800cc5b60f8f7b6de8469e2ea9dbebab8a721e380",
+        "schemdraw": "5066213bc1954e4e9bde6436980299330111765d0d9f792a3989b6047acd39ad"
       }
     },
     {
@@ -622,11 +743,11 @@
       ],
       "status": "partial",
       "cell": 30,
-      "geometry": "3c38a932beeb6e2a76a40b96bdb6e99b277679961d72c36a1bfdf692d5c69541",
+      "geometry": "a42d0a91c0c93acbf2d73d542d1b85d52d2bb82b820f6afdc177936e0bdbc1ef",
       "outputs": {
-        "svg": "e60b9514a4c9142ff6684c08c64e79b22ce1a1772a6a2cd21075d84bd8aa494b",
-        "circuitikz": "ea3e7156d690af682bd94c1228461e2f2d2f5981c84e02258eb578fa64d79f35",
-        "schemdraw": "9bd5f0ffd3210639f20fb199c1c869464c07ec79652bab812a95aeee1a6d55ed"
+        "svg": "bd3136f9484dd64b3929e3b0fb76c3e4ef6eeb80cd18578380da633774069848",
+        "circuitikz": "5954b60832a0afaa2791dc284dded63ccce94c60f5da09c23278260407ab0664",
+        "schemdraw": "b9ec0a8577649e8b3135ec0c5d10b4222405d1d51c26d260b3dc908f0a52bc45"
       }
     },
     {
@@ -669,11 +790,11 @@
       ],
       "status": "partial",
       "cell": 33,
-      "geometry": "ac9ee266d9ef5b4bd744933361d59932d0f64be62e2074f81dd88e25eb7509ec",
+      "geometry": "b9742b07f6ebe62e008e22ebbb5de20f7c3b8906e394c0d787dc34cf115c49a1",
       "outputs": {
-        "svg": "2c17fe415382c4adf033e23240f80544dca9b9e9d883667069c0514c0100f192",
-        "circuitikz": "0873dc7ca0958539d9c29aa374d132c84b334212304857828e1ac75b3ba58b62",
-        "schemdraw": "784464b86e3849895acb0c13be7b0c58edcebc5a5ec24e6b995d175e1d28096f"
+        "svg": "c3fe3c14a641ddd4b82a61fa3162b59bdd5e9d2a8ad59c888b73ddde16f2f4a9",
+        "circuitikz": "c663f8c2d39852e6dffe3856e2d3b7031e2ddd3857d649d2988448d0ef9ec940",
+        "schemdraw": "d89a0cbd97cc48f0d37cb220d11640794e4b76fd61b9e8dbfaec9fa6be6947c3"
       }
     },
     {
@@ -716,11 +837,11 @@
       ],
       "status": "partial",
       "cell": 36,
-      "geometry": "d558c446184ea2c02ca7c582139d7fddee788f79325408416fa4fb8c2d81d414",
+      "geometry": "1b66f9e5b7455052979e99347ade76cf5b44a77695a40e4bc3da3bcae8643b18",
       "outputs": {
-        "svg": "5547e8508126ec78fb30fd32fc70834c9df96987752247568f1139dfbc0ba255",
-        "circuitikz": "35f3a11401349ca7752e8420710ca48c991b64b9f053963a2282f03c7d3039a8",
-        "schemdraw": "c6f2375f12ecf29d652a8dbb1cf696c8ea1ae2bde4b91331339e8aa3bcb85360"
+        "svg": "f0aead7c253e309ee46e39a2e832f566f0ac0b233b2b00e7b3d7e58d69786fa1",
+        "circuitikz": "9b680d251ae3fa77ed6accc6096f1eeb627f4ae1d31c880636efd622611d9132",
+        "schemdraw": "03c1454d0d1a544e022fff2be74a1bab429be8bbe77dae756c875ac70abfd277"
       }
     },
     {
@@ -936,11 +1057,11 @@
       "refs": [],
       "status": "compatibility",
       "cell": 52,
-      "geometry": "300405b1be0075b750ca8831f4d29f1f6986e247b4974083d349fd6670ad48ab",
+      "geometry": "7fce8a8bd42bb53e415b600909f33341dde42f7088087db9abe784f595214be7",
       "outputs": {
-        "svg": "792c8e26010a362831359e219e642a6437c9016c89b3b48182f5f299412a8c91",
-        "circuitikz": "1a499db24d235b3180c8958b280d633d5b2edea287d186047fefdc725eec9ee1",
-        "schemdraw": "4214421baac9a8301d414c3f608c9045f413dcc0492b83398eb6b735df892d4b"
+        "svg": "73c84a72d8eb58c1eb6d0826387f7de6363a9b6dd2a5d4f28cc69d8c14b8c887",
+        "circuitikz": "eea0021aef2418b66e7d149593fe2cde3680ff1d6e4b7b2da45c318aa3484bee",
+        "schemdraw": "a3e61dd5c8cc880320228357a3f8b303983f3846858db72236881aa18a1dea95"
       }
     },
     {
@@ -948,11 +1069,11 @@
       "refs": [],
       "status": "compatibility",
       "cell": 53,
-      "geometry": "a43e5d3f0118682da5414237cf88066d90bb3fc08e40c9a4898ef35826519237",
+      "geometry": "9bda9317d3c1db05a8b6cd5d948a09ee8f111505844a288d841cfdc081958e53",
       "outputs": {
-        "svg": "84ce079dda045ca609065dab8c29b2a7782eb29d40edd70ce685c1b2c6b4f742",
-        "circuitikz": "7f963317700b995cfb59c58a4d04df1b958962a792cab960a6b61298815968c9",
-        "schemdraw": "34171f52bde6af60e66902b008c4b66323623fcf1b298e83f607c8436758ab8b"
+        "svg": "fcdaed6a1005127ce695964b50f96a37c106a8fb3e3ea35aff8c9d3bfd81e549",
+        "circuitikz": "707ad2d92021022bb16fd2bb8a29353b707408382d3f4d9baa1395cb2735f27a",
+        "schemdraw": "84ffb7f4d9b6f41f97daf65930a85d5e2dd989a01e0d872ba952542ee3aaecc5"
       }
     }
   ]

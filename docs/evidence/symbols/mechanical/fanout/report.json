@@ -1,0 +1,19 @@
+{
+  "tex": "This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian)",
+  "schemdraw": "0.23",
+  "pymupdf": "2.3",
+  "counts": {
+    "path": 22,
+    "closed": 5,
+    "circle": 20,
+    "text": 18
+  },
+  "maxPdfDelta": 0.00802,
+  "hashes": {
+    "sheet.json": "8e94ed20945cc30d874328bbc852c503a032c41657023ebf7537d5005193e981",
+    "diagram.tex": "ee247d7d5dfc7b0c09f52bd27fd1733680dfb5abdb8267630af6e537ad87c970",
+    "diagram.py": "d1d602b6763c8f50772b17dffd31902b2d00451010b8e6b465d05b4ec8eeee71",
+    "diagram.pdf": "c68f3017914c97154c84b69e15d77a02acc8fdc5c5723ffba2dd5885c133c3e3",
+    "diagram.svg": "b74977d5225c28c8ad8cba8311907cae789a45b57e2f5caa52374c9131be215b"
+  }
+}
