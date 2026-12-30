@@ -515,7 +515,8 @@ export function scene(p, ui, styles = new Map()) {
         .join('');
       let meta = `data-component="${escape(c.id)}" `;
       if (!ic && ps.length === 2) {
-        const pair = ps[0].name === '-' ? [ps[1], ps[0]] : ps;
+        const reverse = ps[0].name === '-' || (type === 'logic_basic.not' && ps[0].name === 'Y');
+        const pair = reverse ? [ps[1], ps[0]] : ps;
         meta += `data-net-1="${escape(pair[0].net)}" data-net-2="${escape(pair[1].net)}" `;
         if (pair[0].name === '+') meta += 'data-pin-1="+" data-pin-2="-" ';
       }

@@ -10,6 +10,7 @@ import {
   canonicalLogicType,
   familyGroups,
   needsGateReview,
+  standaloneGate,
 } from './logic-styles.js';
 import { analyzeIR } from './topology.js';
 
@@ -299,7 +300,8 @@ export function applyReadingConfirmation(state, request) {
   for (const chip of ir.components) {
     const pins = { ...chip.terminals, ...chip.power_terminals, ...chip.power_unit_connections };
     if (
-      (canReviewAsGate(chip) && needsGateReview(chip)) ||
+      ((chip.device_class === 'logic_gate' || standaloneGate(chip)) &&
+        (!canReviewAsGate(chip) || needsGateReview(chip))) ||
       chip.pins_unobserved?.length ||
       !Object.keys(pins).length ||
       Object.entries(pins).some(([pin, net]) => !pin.trim() || !net?.trim()) ||

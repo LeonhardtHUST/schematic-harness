@@ -68,6 +68,7 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
   if (
     (component.device_class !== undefined &&
       !['logic', 'logic_gate'].includes(component.device_class)) ||
+    component.device_kind !== undefined ||
     component.package_id !== undefined ||
     component.spice_value !== undefined ||
     (component.value !== undefined && component.value !== null && component.value !== '') ||
@@ -97,7 +98,7 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
     power_presentation: resolvePower({
       ...powerPresentation,
       device_class: 'supply_isolation_special',
-      device_kind: component.device_kind ?? null,
+      device_kind: null,
     }),
   };
 }

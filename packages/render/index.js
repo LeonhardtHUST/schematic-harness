@@ -546,6 +546,10 @@ export function renderCanvas(ir, options = {}) {
     }
   }
   const omitted = planPullupOmissions(rows, { readStatus: ir.read_status, uncertain });
+  if (rows.some((row) => row.kind === 'logic-gate' && row.origin.system === 'IEC'))
+    warnings.push(
+      'IEC 60617 logic gate symbols were checked against the June 2025 snapshot. The 2026 edition remains unverified.',
+    );
   for (const row of rows) {
     if (row.kind === 'logic-gate')
       warnings.push(

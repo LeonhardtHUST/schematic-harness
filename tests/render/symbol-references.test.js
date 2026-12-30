@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { applyReadingConfirmation, createIRRevision } from '../../packages/core/ir-lifecycle.js';
 import { LOGIC_STYLES } from '../../packages/core/logic-styles.js';
-import { readerPrompt } from '../../packages/reader/index.js';
+import { parseReaderResult, readerPrompt } from '../../packages/reader/index.js';
 import { renderSchematic } from '../../packages/render/index.js';
 import { symbolCases } from '../../scripts/check-symbols.mjs';
 
@@ -72,6 +73,10 @@ test('Reader cues and all six short aliases follow the actual rendered shape on 
           style.style === 'rectangular' ? rectangular : report.cases.find((c) => c.name === gate);
         assert.equal(row.logic_shape, style.style);
         assert.equal(row.symbol_origin.system, style.system);
+        assert.equal(
+          result.warnings.some((warning) => /IEC 60617.*2025.*2026/.test(warning)),
+          style.system === 'IEC',
+        );
         assert.deepEqual(row.symbol_reference, { status: 'partial', refs: expected.refs });
         assert.equal(result.report.requires_standards_audit, true);
         if (style.style === 'rectangular')
@@ -79,6 +84,69 @@ test('Reader cues and all six short aliases follow the actual rendered shape on 
       }
     }
     assert.deepEqual(ir, before);
+  }
+});
+
+function review(ir, abstractGates = []) {
+  const input = JSON.stringify({ ...ir, source: { kind: 'screenshot' } });
+  const state = createIRRevision(parseReaderResult(input, 'fixture'));
+  return applyReadingConfirmation(state, {
+    expectedRevision: state.revision,
+    expectedHash: state.hash,
+    abstractGates,
+    note: 'Synthetic pin review',
+  });
+}
+
+test('a gate needs exactly its signal pins even when the Reader lists no wires', () => {
+  for (const name of ['XOR', 'XOR · alias', 'NOT', 'NOT · alias']) {
+    const ir = circuit(name);
+    const [gate] = ir.components;
+    const alias = name.endsWith('alias');
+    if (alias) delete gate.device_class;
+    assert.equal(review(ir, alias ? [gate.id] : []).ir.read_status, 'author-confirmed');
+    const pins = gate.terminals;
+    for (const pin of Object.keys(pins).concat('extra')) {
+      gate.terminals = { ...pins };
+      if (pin === 'extra') gate.terminals.extra = pins.A;
+      else delete gate.terminals[pin];
+      assert.throws(() => review(ir), { code: 'IR_READING_INCOMPLETE' }, name + ' ' + pin);
+      assert.throws(() => review(ir, [gate.id]), { code: 'IR_PATCH_INVALID' });
+      assert.throws(() => renderSchematic(ir), { code: 'RENDER_UNSUPPORTED' });
+    }
+  }
+});
+
+test('a chip cannot be drawn or confirmed as a bare gate', () => {
+  const ir = circuit('XOR');
+  const [gate] = ir.components;
+  gate.device_kind = 'chip';
+  assert.throws(() => review(ir), { code: 'IR_READING_INCOMPLETE' });
+  assert.throws(() => review(ir, [gate.id]), { code: 'IR_PATCH_INVALID' });
+  assert.throws(() => renderSchematic(ir), { code: 'RENDER_UNSUPPORTED' });
+  const nand = circuit('SN74HC00N');
+  assert.deepEqual(review(nand).ir.components, nand.components);
+  assert.throws(() => review(nand, [nand.components[0].id]), { code: 'IR_PATCH_INVALID' });
+});
+
+test('inverter SVG nets follow A and Y regardless of terminal order and rotation', () => {
+  for (const name of ['NOT', 'NOT · alias']) {
+    const ir = circuit(name);
+    const [gate] = ir.components;
+    const { A, Y } = gate.terminals;
+    for (const terminals of [
+      { A, Y },
+      { Y, A },
+    ]) {
+      gate.terminals = terminals;
+      for (const rotation of [0, 90, 180, 270]) {
+        const layout = { parts: [{ id: gate.id, x: 0, y: 0, rotation }] };
+        const { svg } = renderSchematic(ir, { layout });
+        assert.ok(svg.includes(`data-component="${gate.id}" data-net-1="${A}" data-net-2="${Y}"`));
+        assert.ok(svg.includes(`data-pin="A" data-net="${A}"`));
+        assert.ok(svg.includes(`data-pin="Y" data-net="${Y}"`));
+      }
+    }
   }
 });
 

@@ -9,6 +9,8 @@
 3. [三个后端](../../packages/render/index.js)用同一画布。可见器件的 `report.components[].symbol_reference` 按实际画法返回 `status` 和 `refs`。用每个编号在 `report.json` 的 `pages` 中查页。S 和 A 编号依次给出 GB/T 分册、GB/T 页、IEC 快照页，IEEE 条款给出该版 PDF 页。页码从 1 开始。省略的上拉电阻保留电气数据，不列图形引用。旧字段 `audit_records` 仍按器件类型关联历史记录。
 4. 工作台的快速 SVG 下载与思源附件都采用服务返回的 SVG。自定义样式可按六种单门的类别、规范类型或位号选择，不能覆盖实体封装。输入 IR 自报的审核结论无效。
 
+[读写回归](../../tests/render/symbol-references.test.js)覆盖规范类型和旧别名。即使读图答卷没有列出任何导线，确认抽象门时也会逐个检查端子。反相器只收 A、Y，另外五类门只收 A、B、Y。少一个、多一个，或把实体芯片作为裸门提交，均无法通过复核。反相器旋转后，SVG 中的两个网络仍按 A 输入、Y 输出排列，与原始键顺序无关。采用 IEC 矩形门时，导出结果的 `warnings` 会注明已核对 2025 年 6 月快照，2026 版待核对。
+
 ## 怎样复查单个样例
 
 运行 `vp exec node scripts/review-symbols.mjs /tmp/symbols.html`，在浏览器中打开生成文件。命令只写新文件。可按图元名、型号、标准编号或审核结论筛选，逐个切换方向，按相同缩放比例对照画布 SVG 和已编译的 Schemdraw 图册。每格附可见与隐藏引脚、PDF 页码、最大坐标偏差和对应的自绘 CircuiTikZ PDF。页面支持离线查看，生成时会核对归档和当前实现，未读取标准原件。
