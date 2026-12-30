@@ -1,0 +1,622 @@
+{
+  "schemaVersion": "design-logical/1.0",
+  "projectId": "schematic-harness",
+  "designId": "nand-full-adder",
+  "revision": "1",
+  "source": {
+    "ir": {
+      "file": "input.ir.json",
+      "sha256": "32816b0012cbfe4965f82976dbfa46500161ff1967d8db521645b1039219af84",
+      "bytes": 7808
+    },
+    "interface": {
+      "file": "interface.json",
+      "sha256": "6ee03d31ed8280637e6ca1937d9080771b88f080a9b380348d85ec3bbb50cb59",
+      "bytes": 160
+    },
+    "identity": {
+      "file": "identity.json",
+      "sha256": "64504df8b794089ffcb851e2cf0fd56ccfe21db6a396283601cc8ab62b78f3e8",
+      "bytes": 1683
+    }
+  },
+  "packages": [
+    {
+      "id": "pkg-1",
+      "sheetInstanceId": "sheet-1",
+      "componentId": "U1",
+      "population": "fitted",
+      "partNumber": "SN74HC00N",
+      "units": [
+        {
+          "id": "pkg-1.A",
+          "name": "A",
+          "unused": false
+        },
+        {
+          "id": "pkg-1.B",
+          "name": "B",
+          "unused": false
+        },
+        {
+          "id": "pkg-1.C",
+          "name": "C",
+          "unused": false
+        },
+        {
+          "id": "pkg-1.D",
+          "name": "D",
+          "unused": false
+        }
+      ]
+    },
+    {
+      "id": "pkg-2",
+      "sheetInstanceId": "sheet-1",
+      "componentId": "U2",
+      "population": "fitted",
+      "partNumber": "SN74HC00N",
+      "units": [
+        {
+          "id": "pkg-2.A",
+          "name": "A",
+          "unused": false
+        },
+        {
+          "id": "pkg-2.B",
+          "name": "B",
+          "unused": false
+        },
+        {
+          "id": "pkg-2.C",
+          "name": "C",
+          "unused": false
+        },
+        {
+          "id": "pkg-2.D",
+          "name": "D",
+          "unused": false
+        }
+      ]
+    },
+    {
+      "id": "pkg-3",
+      "sheetInstanceId": "sheet-1",
+      "componentId": "U3",
+      "population": "fitted",
+      "partNumber": "SN74HC00N",
+      "units": [
+        {
+          "id": "pkg-3.A",
+          "name": "A",
+          "unused": false
+        },
+        {
+          "id": "pkg-3.B",
+          "name": "B",
+          "unused": true
+        },
+        {
+          "id": "pkg-3.C",
+          "name": "C",
+          "unused": true
+        },
+        {
+          "id": "pkg-3.D",
+          "name": "D",
+          "unused": true
+        }
+      ]
+    }
+  ],
+  "terminals": [
+    {
+      "id": "pkg-1.1",
+      "packageId": "pkg-1",
+      "pinNumber": "1",
+      "unitId": "pkg-1.A",
+      "role": "A",
+      "netId": "net-1",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.2",
+      "packageId": "pkg-1",
+      "pinNumber": "2",
+      "unitId": "pkg-1.A",
+      "role": "B",
+      "netId": "net-2",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.3",
+      "packageId": "pkg-1",
+      "pinNumber": "3",
+      "unitId": "pkg-1.A",
+      "role": "Y",
+      "netId": "net-3",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.4",
+      "packageId": "pkg-1",
+      "pinNumber": "4",
+      "unitId": "pkg-1.B",
+      "role": "A",
+      "netId": "net-1",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.5",
+      "packageId": "pkg-1",
+      "pinNumber": "5",
+      "unitId": "pkg-1.B",
+      "role": "B",
+      "netId": "net-3",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.6",
+      "packageId": "pkg-1",
+      "pinNumber": "6",
+      "unitId": "pkg-1.B",
+      "role": "Y",
+      "netId": "net-4",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.9",
+      "packageId": "pkg-1",
+      "pinNumber": "9",
+      "unitId": "pkg-1.C",
+      "role": "A",
+      "netId": "net-3",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.10",
+      "packageId": "pkg-1",
+      "pinNumber": "10",
+      "unitId": "pkg-1.C",
+      "role": "B",
+      "netId": "net-2",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.8",
+      "packageId": "pkg-1",
+      "pinNumber": "8",
+      "unitId": "pkg-1.C",
+      "role": "Y",
+      "netId": "net-5",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.12",
+      "packageId": "pkg-1",
+      "pinNumber": "12",
+      "unitId": "pkg-1.D",
+      "role": "A",
+      "netId": "net-4",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.13",
+      "packageId": "pkg-1",
+      "pinNumber": "13",
+      "unitId": "pkg-1.D",
+      "role": "B",
+      "netId": "net-5",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.11",
+      "packageId": "pkg-1",
+      "pinNumber": "11",
+      "unitId": "pkg-1.D",
+      "role": "Y",
+      "netId": "net-6",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.7",
+      "packageId": "pkg-1",
+      "pinNumber": "7",
+      "unitId": null,
+      "role": "GND",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-1.14",
+      "packageId": "pkg-1",
+      "pinNumber": "14",
+      "unitId": null,
+      "role": "VCC",
+      "netId": "net-8",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.1",
+      "packageId": "pkg-2",
+      "pinNumber": "1",
+      "unitId": "pkg-2.A",
+      "role": "A",
+      "netId": "net-6",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.2",
+      "packageId": "pkg-2",
+      "pinNumber": "2",
+      "unitId": "pkg-2.A",
+      "role": "B",
+      "netId": "net-9",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.3",
+      "packageId": "pkg-2",
+      "pinNumber": "3",
+      "unitId": "pkg-2.A",
+      "role": "Y",
+      "netId": "net-10",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.4",
+      "packageId": "pkg-2",
+      "pinNumber": "4",
+      "unitId": "pkg-2.B",
+      "role": "A",
+      "netId": "net-6",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.5",
+      "packageId": "pkg-2",
+      "pinNumber": "5",
+      "unitId": "pkg-2.B",
+      "role": "B",
+      "netId": "net-10",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.6",
+      "packageId": "pkg-2",
+      "pinNumber": "6",
+      "unitId": "pkg-2.B",
+      "role": "Y",
+      "netId": "net-11",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.9",
+      "packageId": "pkg-2",
+      "pinNumber": "9",
+      "unitId": "pkg-2.C",
+      "role": "A",
+      "netId": "net-10",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.10",
+      "packageId": "pkg-2",
+      "pinNumber": "10",
+      "unitId": "pkg-2.C",
+      "role": "B",
+      "netId": "net-9",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.8",
+      "packageId": "pkg-2",
+      "pinNumber": "8",
+      "unitId": "pkg-2.C",
+      "role": "Y",
+      "netId": "net-12",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.12",
+      "packageId": "pkg-2",
+      "pinNumber": "12",
+      "unitId": "pkg-2.D",
+      "role": "A",
+      "netId": "net-11",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.13",
+      "packageId": "pkg-2",
+      "pinNumber": "13",
+      "unitId": "pkg-2.D",
+      "role": "B",
+      "netId": "net-12",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.11",
+      "packageId": "pkg-2",
+      "pinNumber": "11",
+      "unitId": "pkg-2.D",
+      "role": "Y",
+      "netId": "net-13",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.7",
+      "packageId": "pkg-2",
+      "pinNumber": "7",
+      "unitId": null,
+      "role": "GND",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-2.14",
+      "packageId": "pkg-2",
+      "pinNumber": "14",
+      "unitId": null,
+      "role": "VCC",
+      "netId": "net-8",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.1",
+      "packageId": "pkg-3",
+      "pinNumber": "1",
+      "unitId": "pkg-3.A",
+      "role": "A",
+      "netId": "net-3",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.2",
+      "packageId": "pkg-3",
+      "pinNumber": "2",
+      "unitId": "pkg-3.A",
+      "role": "B",
+      "netId": "net-10",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.3",
+      "packageId": "pkg-3",
+      "pinNumber": "3",
+      "unitId": "pkg-3.A",
+      "role": "Y",
+      "netId": "net-14",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.4",
+      "packageId": "pkg-3",
+      "pinNumber": "4",
+      "unitId": "pkg-3.B",
+      "role": "A",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.5",
+      "packageId": "pkg-3",
+      "pinNumber": "5",
+      "unitId": "pkg-3.B",
+      "role": "B",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.6",
+      "packageId": "pkg-3",
+      "pinNumber": "6",
+      "unitId": "pkg-3.B",
+      "role": "Y",
+      "netId": "net-15",
+      "intent": "unusedOutput",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.9",
+      "packageId": "pkg-3",
+      "pinNumber": "9",
+      "unitId": "pkg-3.C",
+      "role": "A",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.10",
+      "packageId": "pkg-3",
+      "pinNumber": "10",
+      "unitId": "pkg-3.C",
+      "role": "B",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.8",
+      "packageId": "pkg-3",
+      "pinNumber": "8",
+      "unitId": "pkg-3.C",
+      "role": "Y",
+      "netId": "net-16",
+      "intent": "unusedOutput",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.12",
+      "packageId": "pkg-3",
+      "pinNumber": "12",
+      "unitId": "pkg-3.D",
+      "role": "A",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.13",
+      "packageId": "pkg-3",
+      "pinNumber": "13",
+      "unitId": "pkg-3.D",
+      "role": "B",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.11",
+      "packageId": "pkg-3",
+      "pinNumber": "11",
+      "unitId": "pkg-3.D",
+      "role": "Y",
+      "netId": "net-17",
+      "intent": "unusedOutput",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.7",
+      "packageId": "pkg-3",
+      "pinNumber": "7",
+      "unitId": null,
+      "role": "GND",
+      "netId": "net-7",
+      "intent": "connected",
+      "visibility": "unspecified"
+    },
+    {
+      "id": "pkg-3.14",
+      "packageId": "pkg-3",
+      "pinNumber": "14",
+      "unitId": null,
+      "role": "VCC",
+      "netId": "net-8",
+      "intent": "connected",
+      "visibility": "unspecified"
+    }
+  ],
+  "nets": [
+    {
+      "id": "net-1",
+      "name": "A",
+      "kind": "input"
+    },
+    {
+      "id": "net-2",
+      "name": "B",
+      "kind": "input"
+    },
+    {
+      "id": "net-3",
+      "name": "NAB",
+      "kind": "internal"
+    },
+    {
+      "id": "net-4",
+      "name": "N1",
+      "kind": "internal"
+    },
+    {
+      "id": "net-5",
+      "name": "N2",
+      "kind": "internal"
+    },
+    {
+      "id": "net-6",
+      "name": "X",
+      "kind": "internal"
+    },
+    {
+      "id": "net-7",
+      "name": "GND",
+      "kind": "ground"
+    },
+    {
+      "id": "net-8",
+      "name": "VCC",
+      "kind": "power"
+    },
+    {
+      "id": "net-9",
+      "name": "CIN",
+      "kind": "input"
+    },
+    {
+      "id": "net-10",
+      "name": "NXC",
+      "kind": "internal"
+    },
+    {
+      "id": "net-11",
+      "name": "N3",
+      "kind": "internal"
+    },
+    {
+      "id": "net-12",
+      "name": "N4",
+      "kind": "internal"
+    },
+    {
+      "id": "net-13",
+      "name": "SUM",
+      "kind": "output"
+    },
+    {
+      "id": "net-14",
+      "name": "COUT",
+      "kind": "output"
+    },
+    {
+      "id": "net-15",
+      "name": "NC1",
+      "kind": "internal"
+    },
+    {
+      "id": "net-16",
+      "name": "NC2",
+      "kind": "internal"
+    },
+    {
+      "id": "net-17",
+      "name": "NC3",
+      "kind": "internal"
+    }
+  ],
+  "proofs": []
+}

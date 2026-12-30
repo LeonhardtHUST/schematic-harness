@@ -7,6 +7,7 @@ export default defineConfig({
       '**/dist/**',
       'docs/standards-audit/**',
       'tests/fixtures/**',
+      'examples/design-exchange/adder/**',
       'docs/evidence/automatic/*/input.ir.json',
       'docs/evidence/multistage/*/input.ir.json',
       'docs/evidence/hdl/adder/*.yosys.json',
