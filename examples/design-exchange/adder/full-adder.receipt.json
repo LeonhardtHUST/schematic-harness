@@ -1,0 +1,217 @@
+{
+  "format": "hdl-adder-replay/1",
+  "status": "PROVED",
+  "goals": [
+    "parseCorrect",
+    "fullAdder",
+    "unusedGrounded",
+    "extractionExact",
+    "logicSpec",
+    "parsedSpec",
+    "equivalent",
+    "readbackSpec",
+    "Audit.artifacts",
+    "Audit.emitted",
+    "Audit.rebuiltExact",
+    "Audit.roundtripSpec"
+  ],
+  "goalModules": {
+    "parseCorrect": "Program.lean",
+    "fullAdder": "Adder.lean",
+    "unusedGrounded": "Adder.lean",
+    "extractionExact": "Extraction.lean",
+    "logicSpec": "Extraction.lean",
+    "parsedSpec": "Readback.lean",
+    "equivalent": "Readback.lean",
+    "readbackSpec": "Readback.lean",
+    "Audit.artifacts": "Audit.lean",
+    "Audit.emitted": "Audit.lean",
+    "Audit.rebuiltExact": "Audit.lean",
+    "Audit.roundtripSpec": "Audit.lean"
+  },
+  "axioms": [],
+  "unproved": [
+    "schematic-json-decoding",
+    "verilog-frontend",
+    "pcb-realization",
+    "timing",
+    "analog-behavior"
+  ],
+  "versions": {
+    "lean": "4.8.0+df668f00e6c0",
+    "iverilog": "12.0",
+    "vvp": "12.0",
+    "yosys": "0.72+fef57373c"
+  },
+  "modules": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Program.lean": "e3546f0c7a7f39ca2520ccabbbfd7e47e597a643e87eecb9d5b553a477a409a3",
+    "Adder.lean": "20b8e02be5e581f1e36a7206f92960bbba4e3cd293faca860d8f9e6cca099e5d",
+    "Readback.lean": "65846fa93908aa546127d60ac9a1752021136e97be1b256b5f61f4a5c483bbb0",
+    "Extraction.lean": "00e9b7e5aced821664e5873d2dbf1dd506120f9cc429dd7410f6aa667482f64b",
+    "Audit.lean": "ca0456e324832d67393cc65eb0768342a7e70a9a61014c56e8cdedf3ad7bdb4c"
+  },
+  "runners": {
+    "replay.mjs": "48c9fadcec61435d3c9840dbfbce06d795d324d6bdf7810cf9288d9d4940b5ee",
+    "probe.mjs": "0ed27c996a95878581037a00589bb562ac337455d45c1b2f368ff250188f2c97",
+    "hdl-export.mjs": "ebe5a1633b4f4afed48c8bc20bd57a34831354ac180a49f25dbe5021888103f4",
+    "hdl-import.mjs": "b03ca8202295d58c77f8153d904cfa0d8dec58e0cf8e32058e6bda1158e09a0b",
+    "hdl-sim.mjs": "27cfbca715836b8929b26bad959d46482a11b68cbfb9fa13218d1420d850892b"
+  },
+  "inputs": {
+    "input.ir.json": {
+      "sha256": "32816b0012cbfe4965f82976dbfa46500161ff1967d8db521645b1039219af84",
+      "bytes": 7808
+    },
+    "interface.json": {
+      "sha256": "6ee03d31ed8280637e6ca1937d9080771b88f080a9b380348d85ec3bbb50cb59",
+      "bytes": 160
+    },
+    "logic.json": {
+      "sha256": "379c945de60450ec26b0d80e2956f5307a24ef34bc6040d6fd858c1ef85353b2",
+      "bytes": 1877
+    },
+    "origins.json": {
+      "sha256": "9bb7a59a2b0dada6cf9ebd78fb1d795a12a8ab942ddf0ba67a7f94946ec6b05f",
+      "bytes": 2667
+    }
+  },
+  "exports": {
+    "assign.v": {
+      "sha256": "64cb6d655c6ab08f2dfbf3dc8cfebac8c46c2cb65ed50f1a22aeffb70d5dbab1",
+      "bytes": 549,
+      "netlist": {
+        "sha256": "865990941c54ad23387396d97dad5ad457dc9aa5474d89154b33ea2f4d5e9283",
+        "bytes": 18020
+      },
+      "vectors": 8,
+      "failures": [],
+      "map": {
+        "sha256": "c498f4423c48213181c40dfa6f5640f53a8941d7af9daf67011023f51c1ca7f9",
+        "bytes": 1492
+      },
+      "rebuilt": {
+        "sha256": "103eddb71f55cb3f7675eb0c793de4a0e01b78174d7fab0eb4c508841fb0eb9e",
+        "bytes": 3577
+      },
+      "goals": [
+        "parseCorrect",
+        "fullAdder",
+        "unusedGrounded",
+        "extractionExact",
+        "logicSpec",
+        "parsedSpec",
+        "equivalent",
+        "readbackSpec",
+        "Audit.artifacts",
+        "Audit.emitted",
+        "Audit.rebuiltExact",
+        "Audit.roundtripSpec"
+      ],
+      "axioms": [],
+      "mutant": {
+        "sha256": "563e8f2abce1dc7f67e3bef53d91169ba821e526cca0c8d47d2584f1bf49e11a",
+        "bytes": 549,
+        "netlist": {
+          "sha256": "ef3ec86bddd7d43b0f2bfd00c065eefcef453ab796ac9adbbc2aa9757cd57de5",
+          "bytes": 18019
+        },
+        "vectors": 8,
+        "failures": [
+          "011",
+          "101"
+        ]
+      }
+    },
+    "structural.v": {
+      "sha256": "95e07027b5c03eb58c8942c9d13231c50234b0752c1369ee9403d3c1f2f4bd1b",
+      "bytes": 504,
+      "netlist": {
+        "sha256": "59c15644b381759058125a5105af6394d0b1237d4f9ba5aa818fb7f32f0401ec",
+        "bytes": 17984
+      },
+      "vectors": 8,
+      "failures": [],
+      "map": {
+        "sha256": "c498f4423c48213181c40dfa6f5640f53a8941d7af9daf67011023f51c1ca7f9",
+        "bytes": 1492
+      },
+      "rebuilt": {
+        "sha256": "103eddb71f55cb3f7675eb0c793de4a0e01b78174d7fab0eb4c508841fb0eb9e",
+        "bytes": 3577
+      },
+      "goals": [
+        "parseCorrect",
+        "fullAdder",
+        "unusedGrounded",
+        "extractionExact",
+        "logicSpec",
+        "parsedSpec",
+        "equivalent",
+        "readbackSpec",
+        "Audit.artifacts",
+        "Audit.emitted",
+        "Audit.rebuiltExact",
+        "Audit.roundtripSpec"
+      ],
+      "axioms": [],
+      "mutant": {
+        "sha256": "3576eebf996784efde6d165a0a61edad79bc0fc941adb641d6507674600d3bf6",
+        "bytes": 504,
+        "netlist": {
+          "sha256": "f1bd33762072e99f6d110cb3a606f95cbe98fd834fddd8c424fd077186d56522",
+          "bytes": 17983
+        },
+        "vectors": 8,
+        "failures": [
+          "011",
+          "101"
+        ]
+      }
+    }
+  },
+  "rejected": [
+    {
+      "kind": "stale-readback",
+      "goal": "Audit.artifacts",
+      "file": "assign.v"
+    },
+    {
+      "kind": "U3.A-carry",
+      "goal": "equivalent",
+      "file": "assign.v"
+    },
+    {
+      "kind": "stale-readback",
+      "goal": "Audit.artifacts",
+      "file": "structural.v"
+    },
+    {
+      "kind": "U3.A-carry",
+      "goal": "equivalent",
+      "file": "structural.v"
+    },
+    {
+      "kind": "weakened-statement",
+      "goal": "parsedSpec"
+    },
+    {
+      "kind": "U1.A-input-order",
+      "goal": "extractionExact"
+    },
+    {
+      "kind": "U3.2-NAB",
+      "goal": "fullAdder",
+      "failures": [
+        "011",
+        "101"
+      ],
+      "unaffected": "unusedGrounded"
+    },
+    {
+      "kind": "U3.4-VCC",
+      "goal": "unusedGrounded",
+      "unaffected": "fullAdder"
+    }
+  ]
+}

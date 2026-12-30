@@ -27,3 +27,25 @@ node scripts/hdl-exchange.mjs --check examples/design-exchange/adder
 当前接收原生数字图稿、直接命名的标量端口和[六种组合逻辑器件](../../docs/HDL-DEVICES.md)。需要复核的图像、存在修订状态的草稿、概念门、寄存器和输出别名都不进入此版本。跨页、DNP 和隐藏电源属于测试变体，原件三片均装配在同一页。
 
 Connect 管理 `design-exchange/1.0` 外层清单，核实项目、设计、修订及逻辑文件原始摘要，再处理器件库、封装、一脚多焊盘、核网、写入和回读。仅接收逻辑包时保持 `logical_only`。候选布线、装配后的可用性和实板测量均需独立证据。
+
+## 带证明的全加器
+
+[带证据的投影](adder/logical.verified.json)只改动 `proofs`。同一包中的 `logical.json` 保持冻结。以下命令只处理这一版全加器。使用[固定工具链](../../docs/evidence/hdl/ci.md#环境与复现)，将 `lean`、`iverilog` 和 `vvp` 放入 PATH，设置 `YOSYS`。
+
+```sh
+node scripts/hdl-exchange.mjs --prove-adder adder-run
+node scripts/hdl-exchange.mjs --replay adder-run
+node scripts/hdl-exchange.mjs --replay examples/design-exchange/adder
+```
+
+`--replay` 先核实原始输入和端子表，再在空目录中重建证明，最后逐字节核对包内七个固定文件。它只调用仓库中的验收程序。删除目标、伪造状态、改写引脚后重算摘要，或缺少工具，都不能得到 `PROVED`。`--check` 始终只核对基础投影，不能用于验收证明。
+
+| 证据                                                        | 核对的命题和输入                                                                                                                                                                                                                                                                                         | 仍需信任或单独验收的部分                                                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [全加器回读](adder/full-adder.receipt.json)                 | [12 项目标](../../docs/evidence/hdl/README.md#lean-验收目标)对每组布尔输入证明和位与进位符合自然数加法，三组闲置输入接地，抽取与回读相符。连续赋值、结构级 Verilog 各自仿真和回读。                                                                                                                      | 原件、Logic IR、Yosys 和回读图稿的 JSON 解码与编号。外部工具怎样把 Verilog 变成网表仍需信任。`parseCorrect` 只说明内部指令与表达式的求值一致。 |
+| [端子证明](adder/pins.proof.json)                           | [23 项目标](../../formal/lean/physical/PinAudit.lean)含 `Pins.bound`。核对 22 行电气表和候选文本，按引脚重建全部单元。对实际 [assign.v](../../docs/evidence/hdl/adder/assign.v) 和[独立参考](../../docs/evidence/hdl/adder/majority.v)的字节做词法、标量语法与方程检查，证明对任意输入都有解且输出相同。 | 从 Schematic IR 取出电气字段的 [JS 投影](../../packages/hdl/pin-table.js)与器件真值表。此项没有读取结构级文件或证明 PCB 封装。                 |
+| [时序图稿](../../docs/evidence/hdl/artifact-json/README.md) | 单独的 `ArtifactProof.correct` 绑定源码、参数、时序 IR、可选实例表和图稿原文。对同时带有图稿的样例，任意初态及有限事件序列的源码历史与端子恢复出的状态机相符。[独立规约](../../docs/evidence/hdl/nested/README.md)再核对指定功能。                                                                       | 时序样例有各自的版本与输入，不能把这些目标计入组合全加器。语义限于明确的单时钟二值子集。                                                       |
+
+两条全加器证明链逐项检查公理依赖。空列表只适用于列出的定理，不能替代对数学规约、验收脚本、元程序、文件读取、工具链和 Lean 内核的信任。摘要绑定输入字节。Lean 没有直接解释 `logical.json`。身份表、页面归属、图形几何、PCB 实现、实际传播延时、电压及模拟行为均无此证明。
+
+将进位驱动的第二个输入接到错误网络时，两个导出各在 `011` 和 `101` 失败。只改 U3.4 的接地会触发 `unusedGrounded`，全加功能仍成立。只对调 U1.A 的两个输入时，功能保持不变，`extractionExact` 能辨别顺序变化。另有过期回读和把命题改为 `True` 的拒绝对照，详见[测试](../../tests/hdl/adder-receipt.test.js)。

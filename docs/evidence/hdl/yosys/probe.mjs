@@ -12,6 +12,23 @@ const probes = vectors.map(
 );
 const digest = (s) => createHash('sha256').update(s).digest('hex');
 
+export function readEvaluations(log) {
+  // Count every observation, including malformed or unknown outputs that the
+  // two-state parser would otherwise skip.
+  assert.equal((log.match(/Eval result:/g) ?? []).length, vectors.length * 2);
+  const results = [
+    ...log.matchAll(
+      /^[ \t]*Eval result: \\SUM = 1'([01])\.\s+Eval result: \\COUT = 1'([01])\.[ \t]*\r?$/gm,
+    ),
+  ];
+  assert.equal(results.length, vectors.length);
+  const failures = vectors.filter(([a, b, c], i) => {
+    const [, sum, carry] = results[i];
+    return Number(sum) !== (a + b + c) % 2 || Number(carry) !== Math.floor((a + b + c) / 2);
+  });
+  return failures.map((v) => v.join(''));
+}
+
 export function probe(cwd, expected) {
   const verilog = readFileSync(join(cwd, 'adder.v'));
   const run = (script) =>
@@ -40,19 +57,9 @@ export function probe(cwd, expected) {
     [...Array(9).fill('$and'), ...Array(9).fill('$not')],
   );
   const log = run(['read_json adder.json', ...probes].join('; '));
-  const results = [
-    ...log.matchAll(/Eval result: \\SUM = 1'([01])\.\s+Eval result: \\COUT = 1'([01])\./g),
-  ];
-  assert.equal(results.length, vectors.length);
-  const failures = vectors.filter(([a, b, c], i) => {
-    const [, sum, carry] = results[i];
-    return Number(sum) !== (a + b + c) % 2 || Number(carry) !== Math.floor((a + b + c) / 2);
-  });
-  assert.deepEqual(
-    failures.map((v) => v.join('')),
-    expected,
-  );
-  return { creator, source: digest(verilog), netlist: digest(json), failures: expected };
+  const failures = readEvaluations(log);
+  assert.deepEqual(failures, expected);
+  return { creator, source: digest(verilog), netlist: digest(json), failures };
 }
 
 // M0 hand-written control. Production probes use the actual exported bytes.

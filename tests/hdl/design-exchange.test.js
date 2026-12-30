@@ -6,8 +6,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { atInterface } from '../../packages/hdl/interface.js';
+import { candidate } from '../../packages/hdl/proof.js';
+import { pinTable } from '../../packages/hdl/pin-table.js';
 import { importVerilog } from '../../packages/hdl/import.js';
-import { checkLogical, projectLogical } from '../../packages/hdl/design-exchange.js';
+import { checkLogical, fileReference, projectLogical } from '../../packages/hdl/design-exchange.js';
 
 const path = (file) => fileURLToPath(new URL('../../' + file, import.meta.url));
 const root = path('examples/design-exchange/adder/');
@@ -184,6 +187,27 @@ test('power, idle output and signal roles come from physical wiring, not spellin
   assert.equal(logical.terminals.find((t) => t.id === 'pkg-3.6').intent, 'unusedOutput');
 });
 
+test('revision text must survive UTF-8 exchange and references count bytes', async () => {
+  const revision = '修订 𠮷';
+  const ref = fileReference('example.json', revision);
+  assert.equal(ref.bytes, 11);
+  assert.deepEqual(ref, fileReference('example.json', Buffer.from(revision)));
+  const files = changed((_ir, _ports, ids) => {
+    ids.revision = revision;
+  });
+  assert.equal((await projectLogical(files)).logical.revision, revision);
+  for (const value of ['R\u0000x', 'R\ud800', '\udc00', 'R\t2', ' A', 'X\n']) {
+    await assert.rejects(
+      projectLogical(
+        changed((_ir, _ports, ids) => {
+          ids.revision = value;
+        }),
+      ),
+      /pattern/,
+    );
+  }
+});
+
 test('stale bytes, duplicate keys, missing pins, ambiguous and unreviewed sources cannot be exchanged', async () => {
   for (const name of ['input.ir.json', 'interface.json']) {
     const files = sample();
@@ -306,10 +330,11 @@ test('a syntactically plausible edit cannot change the referenced terminal, asse
   }
 });
 
-function run(args) {
+function run(args, env = process.env) {
   const result = spawnSync(process.execPath, [path('scripts/hdl-exchange.mjs'), ...args], {
     encoding: 'utf8',
     timeout: 30000,
+    env,
     windowsHide: true,
   });
   if (result.error) throw result.error;
@@ -335,4 +360,119 @@ test('exchange CLI rechecks the package locally, rejects stale copies and never 
   const rejected = run(['--check', out]);
   assert.equal(rejected.status, 2);
   assert.equal(JSON.parse(rejected.stderr).status, 'UNKNOWN');
+});
+
+test('verified projection adds exactly two receipts to the frozen adder, including the independent reference', async () => {
+  const { ir, contract, exported } = await projectLogical(sample());
+  const envelope = json('logical.verified.json');
+  assert.deepEqual({ ...envelope, proofs: [] }, json('logical.json'));
+  assert.equal(envelope.proofs.length, 2);
+  const [roundtrip, pins] = envelope.proofs;
+  const full = json('full-adder.receipt.json');
+  const proof = json('pins.proof.json');
+  for (const [entry, id, file, record, count] of [
+    [roundtrip, 'adder-roundtrip', 'full-adder.receipt.json', full, 12],
+    [pins, 'adder-pins', 'pins.proof.json', proof, 23],
+  ]) {
+    const bytes = readFileSync(join(root, file));
+    assert.deepEqual(bytes, encode(record));
+    assert.equal(entry.id, id);
+    assert.equal(entry.kind, record.format);
+    assert.equal(entry.status, 'verified');
+    assert.deepEqual(entry.receipt, { file, sha256: sha(bytes), bytes: bytes.length });
+    assert.deepEqual(entry.goals, record.goals);
+    assert.equal(entry.goals.length, count);
+    assert.deepEqual(entry.axioms, []);
+    assert.deepEqual(record.axioms, []);
+    assert.ok(entry.unproved.includes('pcb-realization'));
+  }
+  assert.equal(proof.format, 'hdl-proof/1');
+  assert.equal(proof.lean, '4.8.0');
+  assert.ok(proof.goals.includes('Pins.bound'));
+  assert.ok(proof.goals.includes('UserCircuit.correct'));
+  assert.deepEqual(roundtrip.unproved, full.unproved);
+  assert.ok(pins.unproved.includes('pin-table-projection'));
+  assert.equal(proof.hashes['actual.v'], full.exports['assign.v'].sha256);
+  assert.equal(proof.source, exported.source);
+  const reference = readFileSync(path('docs/evidence/hdl/adder/majority.v'), 'utf8');
+  assert.equal(proof.reference, reference);
+  const data = candidate(exported.source, atInterface(exported), reference);
+  assert.deepEqual(proof.candidate, JSON.parse(data['candidate.json']));
+  const physical = pinTable(ir, contract, exported.ports);
+  assert.equal(physical.length, 22);
+  assert.deepEqual(proof.physical, physical);
+  for (const [file, body] of Object.entries({ ...data, 'physical.json': JSON.stringify(physical) }))
+    assert.equal(proof.hashes[file], sha(body));
+  for (const [file, digest] of Object.entries(proof.hashes)) {
+    if (!file.endsWith('.lean')) continue;
+    const folder = ['Encoded.lean', 'PinLogic.lean', 'PinProof.lean', 'PinAudit.lean'].includes(
+      file,
+    )
+      ? 'physical'
+      : 'frontend';
+    assert.equal(digest, sha(readFileSync(path('formal/lean/' + folder + '/' + file))));
+  }
+});
+
+test('stale inputs, edited receipts, substituted pin tables and unavailable tools fail closed', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'exchange-replay-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const verified = 'logical.verified.json',
+    pins = 'pins.proof.json';
+  const failed = (pattern) => {
+    const result = run(['--replay', temp], { ...process.env, PATH: '' });
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, '');
+    const response = JSON.parse(result.stderr);
+    assert.equal(response.status, 'UNKNOWN');
+    assert.match(response.reason, pattern);
+  };
+  const restore = (name) => writeFileSync(join(temp, name), readFileSync(join(root, name)));
+  for (const name of [...names, 'logical.json', verified, pins, 'full-adder.receipt.json'])
+    restore(name);
+  const alter = (name, fn) => {
+    const obj = json(name);
+    fn(obj);
+    const data = encode(obj);
+    writeFileSync(join(temp, name), data);
+    return data;
+  };
+  alter('identity.json', (s) => {
+    s.revision = '2';
+  });
+  failed(/Stale adder input/);
+  restore('identity.json');
+  for (const fn of [
+    (s) => {
+      s.proofs = [];
+    },
+    (s) => {
+      s.proofs[0].goals.pop();
+    },
+    (s) => {
+      s.proofs[1].receipt.file = 'outside.json';
+    },
+    (s) => {
+      s.proofs[1].status = 'partial';
+    },
+    (s) => {
+      s.proofs[1].unproved = [];
+    },
+  ]) {
+    alter(verified, fn);
+    failed(/projection or evidence/);
+  }
+  restore(verified);
+  const bytes = alter(pins, (p) => {
+    p.physical[8][1] = 'B';
+    p.hashes['physical.json'] = sha(JSON.stringify(p.physical));
+  });
+  failed(/projection or evidence/);
+  alter(verified, (s) => {
+    Object.assign(s.proofs[1].receipt, { sha256: sha(bytes), bytes: bytes.length });
+  });
+  failed(/Pin table differs/);
+  restore(pins);
+  restore(verified);
+  failed(/Command failed/);
 });

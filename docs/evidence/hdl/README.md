@@ -23,6 +23,10 @@ node formal/lean/replay.mjs --full
 
 [脚本](../../../formal/lean/replay.mjs)为每次执行新建临时目录，重新导出并记录摘要。开启 HDL 回读时检查生成字节与归档一致。Icarus 和 Yosys 从同一份落盘源码工作，脚本核对摘要。各阶段不复用旧证明缓存。运行结束清理临时副本。需要保留文件时使用[导出说明](../../HDL-EXPORT.md)和[逆向映射](../../HDL-NAND-MAPPING.md)的独立命令。
 
+要取得机器可读回执，使用 `node formal/lean/replay.mjs --full --json`。只有两种导出、回读、12 项目标和 8 项拒绝对照全部通过，才会输出一份 JSON。Icarus 与 Yosys 各自必须返回八组完整的二值输出。多余观测、未知值和错误的输出名会使检查失败。
+
+[逻辑交换包](../../../examples/design-exchange/README.md)另用工作台的标量前端证明实际 `assign.v`、[多数表决参考](adder/majority.v)和全部引脚的电气投影。两份回执绑定同一个 `assign.v`。下列固定网表定理与通用引脚证明分开验收。
+
 ## Lean 验收目标
 
 两种输出各重放以下 12 条具名目标，均无公理依赖。表中后七条需要开启 HDL 回读。只验证[固定的接口和数学规约](../../../spec/logic-ir/README.md)，不引入第三方 HDL 库。选型依据见[三个库的兼容性试验](lean-libraries.md)。
@@ -45,4 +49,4 @@ node formal/lean/replay.mjs --full
 
 ## 信任边界
 
-证明从已解码的数据开始。尚需信任原始规约、器件引脚表、JSON 解码与编号、Yosys 的 Verilog 前端、验收脚本和 Lean 工具链。parseCorrect 只覆盖内部指令到布尔表达式的转换。它没有证明第三方 Verilog 解析器正确。摘要用于绑定本次输入，不能推出语义。Audit 面向受审的仓库代码，不能隔离恶意 Lean 元程序或阻止同时篡改规约和验收器。原图接线由 terminals 决定，几何、实际时延、电压和模拟特性均在这些定理之外。
+上表的 12 项证明从已解码的数据开始。尚需信任原始规约、器件引脚表、JSON 解码与编号、Yosys 的 Verilog 前端、验收脚本和 Lean 工具链。parseCorrect 只覆盖内部指令到布尔表达式的转换。它没有证明第三方 Verilog 解析器正确。摘要用于绑定本次输入，不能推出语义。Audit 面向受审的仓库代码，不能隔离恶意 Lean 元程序或阻止同时篡改规约和验收器。原图接线由 terminals 决定，几何、实际时延、电压和模拟特性均在这些定理之外。

@@ -82,7 +82,7 @@
     },
     "text": {
       "type": "string",
-      "pattern": "^\\S(?:[^\\r\\n]*\\S)?$",
+      "pattern": "^(?!.*[\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff])\\S(?:.*\\S)?$",
       "maxLength": 256
     },
     "sha256": {
