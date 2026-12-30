@@ -173,7 +173,7 @@ test('power, idle output and signal roles come from physical wiring, not spellin
   const { logical } = await projectLogical(
     changed((ir, ports, ids) => {
       // Rename unused output NC1 and take that name for the input A.
-      const rename = (n) => (n === 'NC1' ? 'SPARE' : n === 'A' ? 'NC1' : n);
+      const rename = (n) => (n === 'NC1' ? '备用 𠮷' : n === 'A' ? 'NC1' : n);
       for (const chip of ir.components)
         for (const [key, net] of Object.entries(chip.terminals)) chip.terminals[key] = rename(net);
       for (const row of ids.nets) row.name = rename(row.name);
@@ -183,28 +183,47 @@ test('power, idle output and signal roles come from physical wiring, not spellin
     }),
   );
   assert.equal(logical.nets.find((n) => n.name === 'NC1').kind, 'input');
+  assert.equal(logical.nets.find((n) => n.name === '备用 𠮷').id, 'net-15');
   assert.equal(logical.terminals.find((t) => t.id === 'pkg-1.1').intent, 'connected');
   assert.equal(logical.terminals.find((t) => t.id === 'pkg-3.6').intent, 'unusedOutput');
 });
 
-test('revision text must survive UTF-8 exchange and references count bytes', async () => {
-  const revision = '修订 𠮷';
-  const ref = fileReference('example.json', revision);
+test('exchange IDs use the common ASCII grammar while display names count UTF-8 bytes', async () => {
+  const display = '修订 𠮷';
+  const ref = fileReference('example.json', display);
   assert.equal(ref.bytes, 11);
-  assert.deepEqual(ref, fileReference('example.json', Buffer.from(revision)));
-  const files = changed((_ir, _ports, ids) => {
-    ids.revision = revision;
+  assert.deepEqual(ref, fileReference('example.json', Buffer.from(display)));
+  const id = 'A-9.' + '_'.repeat(124);
+  const files = changed((ir, _ports, ids) => {
+    ir.document_id = ids.designId = ids.projectId = ids.revision = id;
   });
-  assert.equal((await projectLogical(files)).logical.revision, revision);
-  for (const value of ['R\u0000x', 'R\ud800', '\udc00', 'R\t2', ' A', 'X\n']) {
-    await assert.rejects(
-      projectLogical(
-        changed((_ir, _ports, ids) => {
-          ids.revision = value;
-        }),
-      ),
-      /pattern/,
-    );
+  const { logical } = await projectLogical(files);
+  for (const key of ['revision', 'projectId', 'designId']) {
+    assert.equal(logical[key], id);
+    for (const value of [
+      display,
+      id + 'A',
+      '-test',
+      'x/y',
+      'R\u0000x',
+      'R\ud800',
+      '\udc00',
+      'R\t2',
+      ' A',
+      'X\n',
+    ]) {
+      const modified = structuredClone(logical);
+      modified[key] = value;
+      assert.throws(() => checkLogical(modified, logical), /pattern/);
+      await assert.rejects(
+        projectLogical(
+          changed((_ir, _ports, ids) => {
+            ids[key] = value;
+          }),
+        ),
+        /pattern/,
+      );
+    }
   }
 });
 

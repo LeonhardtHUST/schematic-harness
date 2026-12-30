@@ -25,7 +25,7 @@
       "$ref": "#/$defs/id"
     },
     "revision": {
-      "$ref": "#/$defs/text"
+      "$ref": "#/$defs/id"
     },
     "source": {
       "type": "object",
@@ -128,7 +128,7 @@
           "$ref": "#/$defs/id"
         },
         "revision": {
-          "$ref": "#/$defs/text"
+          "$ref": "#/$defs/id"
         },
         "irSha256": {
           "$ref": "#/$defs/sha256"
