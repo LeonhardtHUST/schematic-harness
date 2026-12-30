@@ -46,6 +46,8 @@ node scripts/hdl-exchange.mjs --replay examples/design-exchange/adder
 | [端子证明](adder/pins.proof.json)                           | [23 项目标](../../formal/lean/physical/PinAudit.lean)含 `Pins.bound`。核对 22 行电气表和候选文本，按引脚重建全部单元。对实际 [assign.v](../../docs/evidence/hdl/adder/assign.v) 和[独立参考](../../docs/evidence/hdl/adder/majority.v)的字节做词法、标量语法与方程检查，证明对任意输入都有解且输出相同。 | 从 Schematic IR 取出电气字段的 [JS 投影](../../packages/hdl/pin-table.js)与器件真值表。此项没有读取结构级文件或证明 PCB 封装。                 |
 | [时序图稿](../../docs/evidence/hdl/artifact-json/README.md) | 单独的 `ArtifactProof.correct` 绑定源码、参数、时序 IR、可选实例表和图稿原文。对同时带有图稿的样例，任意初态及有限事件序列的源码历史与端子恢复出的状态机相符。[独立规约](../../docs/evidence/hdl/nested/README.md)再核对指定功能。                                                                       | 时序样例有各自的版本与输入，不能把这些目标计入组合全加器。语义限于明确的单时钟二值子集。                                                       |
 
-两条全加器证明链逐项检查公理依赖。空列表只适用于列出的定理，不能替代对数学规约、验收脚本、元程序、文件读取、工具链和 Lean 内核的信任。摘要绑定输入字节。Lean 没有直接解释 `logical.json`。身份表、页面归属、图形几何、PCB 实现、实际传播延时、电压及模拟行为均无此证明。
+包内两份回执分别列出目标和公理依赖。另有一份[独立原件核验](../../docs/evidence/hdl/exchange/README.md)，在 23 项端子审计上增加 5 项。它用同一张电气表重建原始图稿、导线观察、接口、身份表和 `logical.json` 文本，证明参考、实际连续赋值和端子电路的每个二值输入都有解，所有解均满足 `SUM + 2 × COUT = A + B + CIN`。运行 `node formal/lean/exchange/replay.mjs` 可单独重放，不改变任何交换文件。
+
+公理清单只适用于列出的定理。仍需信任数学规约、验收脚本、元程序、文件读取、工具链和 Lean 内核。宿主负责核对字节和摘要。页面归属由作者指定。图形几何、PCB 实现、实际传播延时、电压及模拟行为均需另行验收。
 
 将进位驱动的第二个输入接到错误网络时，两个导出各在 `011` 和 `101` 失败。只改 U3.4 的接地会触发 `unusedGrounded`，全加功能仍成立。只对调 U1.A 的两个输入时，功能保持不变，`extractionExact` 能辨别顺序变化。另有过期回读和把命题改为 `True` 的拒绝对照，详见[测试](../../tests/hdl/adder-receipt.test.js)。

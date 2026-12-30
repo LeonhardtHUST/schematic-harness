@@ -433,6 +433,48 @@ test('verified projection adds exactly two receipts to the frozen adder, includi
   }
 });
 
+test('the independent adder audit binds original files, the projection, pin proof and arithmetic law', () => {
+  const proof = json('pins.proof.json');
+  const report = JSON.parse(readFileSync(path('docs/evidence/hdl/exchange/report.json')));
+  assert.equal(report.lean, proof.lean);
+  assert.deepEqual(report.goals, [
+    ...proof.goals,
+    'Exchange.bound',
+    'Exchange.binding',
+    'Exchange.Original.bound',
+    'Exchange.Original.binding',
+    'Exchange.Original.arithmetic',
+  ]);
+  assert.deepEqual(report.axioms, []);
+  const hashes = { ...proof.hashes };
+  for (const file of [...names, 'logical.json', 'pins.proof.json'])
+    hashes[file] = sha(readFileSync(join(root, file)));
+  for (const module of ['Exchange', 'ExchangeAudit', 'ExchangeOriginal', 'ExchangeOriginalAudit']) {
+    const file = module + '.lean';
+    hashes[file] = sha(readFileSync(path('formal/lean/exchange/' + file)));
+  }
+  assert.deepEqual(report.hashes, hashes);
+  assert.deepEqual(report.rejected, [
+    'original terminal',
+    'wire observation',
+    'interface order',
+    'population',
+    'stale original file',
+    'wrong carry weight',
+    'weakened arithmetic',
+    'swap equivalent NAND inputs',
+    'carry driver',
+    'idle input supply',
+    'unused output intent',
+    'missing pin',
+    'duplicate pin',
+    'net identity',
+    'revision',
+    'stale logical file',
+    'weakened statement',
+  ]);
+});
+
 test('stale inputs, edited receipts, substituted pin tables and unavailable tools fail closed', (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'exchange-replay-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
