@@ -36,7 +36,7 @@ export function crossingDetails(c) {
   const point = ['T', 'X'].includes(c.geometry) ? c.geometry + ' 形' : '交点';
   const touch = c.endpoint_touches_other_wire;
   return details(
-    point + position(c.xy, 2) + ' · 圆点' + mark(c.dot) + ' · 跨线桥' + mark(c.bridge),
+    point + position(c.xy, 2) + '，圆点' + mark(c.dot) + '，跨线桥' + mark(c.bridge),
     c.wire_a +
       ' / ' +
       c.wire_b +

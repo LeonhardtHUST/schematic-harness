@@ -5,9 +5,7 @@
     "source": "module stage #(parameter integer N = 1)\n  (input logic clk, rst_n, input logic [0:N-1] d, output logic [N-1:0] q);\n  always_ff @(posedge clk or negedge rst_n) begin\n    if (!rst_n) q <= '0;\n    else q <= d ^ q;\n  end\nendmodule\n\nmodule pair #(parameter integer HI = 0)\n  (input logic c, r, input logic [HI:0] x, output logic [0:HI] y);\n  logic [HI:0] mid;\n  stage #(.N(HI+1)) a (.clk(c), .rst_n(r), .d(x), .q(mid));\n  stage #(.N(HI+1)) b (.clk(c), .rst_n(r), .d(mid), .q(y));\nendmodule\n\nmodule tower #(parameter integer W = 2)\n  (input logic clk, rst_n, input logic [W-1:0] data, output logic [W-1:0] out);\n  logic [W-1:0] mid;\n  pair #(.HI(W-1)) lo (.c(clk), .r(rst_n), .x(data), .y(mid));\n  pair #(.HI(W-1)) hi (.c(clk), .r(rst_n), .x(mid), .y(out));\nendmodule\n\nmodule rack #(parameter integer W = 4)\n  (input logic clk, rst_n, input logic [W-1:0] data, output logic [W-1:0] out);\n  logic [0:W-1] link;\n  tower #(.W(W)) first (.clk(clk), .rst_n(rst_n), .data(data), .out(link));\n  tower #(.W(W)) last (.clk(clk), .rst_n(rst_n), .data(link), .out(out));\nendmodule\n",
     "kind": "composition",
     "top": "rack",
-    "params": [
-      "W=4"
-    ],
+    "params": ["W=4"],
     "mode": "packages"
   },
   "diagram": {
@@ -71,9 +69,7 @@
       ]
     },
     "interpretation": {
-      "detected_families": [
-        "unknown"
-      ],
+      "detected_families": ["unknown"],
       "crossing_convention": "unknown"
     },
     "components": [
@@ -100,10 +96,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -147,10 +140,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -194,10 +184,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -241,10 +228,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -288,10 +272,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -335,10 +316,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -382,10 +360,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -429,10 +404,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -476,10 +448,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -523,10 +492,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -570,10 +536,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -617,10 +580,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -664,10 +624,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -711,10 +668,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -758,10 +712,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -805,10 +756,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "CLR": "1",
@@ -852,10 +800,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -903,10 +848,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -954,10 +896,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1005,10 +944,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1056,10 +992,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1107,10 +1040,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1158,10 +1088,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1209,10 +1136,7 @@
           "7": "GND",
           "14": "VCC"
         },
-        "required_supply_pins": [
-          "7",
-          "14"
-        ],
+        "required_supply_pins": ["7", "14"],
         "package_units": {
           "A": {
             "A": "1",
@@ -1591,19 +1515,12 @@
             "U16.1",
             "U16.13"
           ],
-          "net_labels": [
-            "rst_n"
-          ]
+          "net_labels": ["rst_n"]
         },
         {
           "id": "w2",
-          "pins": [
-            "U1.2",
-            "U19.3"
-          ],
-          "net_labels": [
-            "D1"
-          ]
+          "pins": ["U1.2", "U19.3"],
+          "net_labels": ["D1"]
         },
         {
           "id": "w3",
@@ -1641,9 +1558,7 @@
             "U16.3",
             "U16.11"
           ],
-          "net_labels": [
-            "clk"
-          ]
+          "net_labels": ["clk"]
         },
         {
           "id": "w4",
@@ -1705,59 +1620,32 @@
             "U23.14",
             "U24.14"
           ],
-          "net_labels": [
-            "VCC"
-          ]
+          "net_labels": ["VCC"]
         },
         {
           "id": "w5",
-          "pins": [
-            "U1.5",
-            "U19.2",
-            "U20.1"
-          ],
-          "net_labels": [
-            "Q1"
-          ]
+          "pins": ["U1.5", "U19.2", "U20.1"],
+          "net_labels": ["Q1"]
         },
         {
           "id": "w6",
-          "pins": [
-            "U1.6"
-          ],
-          "net_labels": [
-            "NC1"
-          ]
+          "pins": ["U1.6"],
+          "net_labels": ["NC1"]
         },
         {
           "id": "w7",
-          "pins": [
-            "U1.8"
-          ],
-          "net_labels": [
-            "NC2"
-          ]
+          "pins": ["U1.8"],
+          "net_labels": ["NC2"]
         },
         {
           "id": "w8",
-          "pins": [
-            "U1.9",
-            "U19.5",
-            "U20.4"
-          ],
-          "net_labels": [
-            "Q2"
-          ]
+          "pins": ["U1.9", "U19.5", "U20.4"],
+          "net_labels": ["Q2"]
         },
         {
           "id": "w9",
-          "pins": [
-            "U1.12",
-            "U19.6"
-          ],
-          "net_labels": [
-            "D2"
-          ]
+          "pins": ["U1.12", "U19.6"],
+          "net_labels": ["D2"]
         },
         {
           "id": "w10",
@@ -1787,941 +1675,477 @@
             "U23.7",
             "U24.7"
           ],
-          "net_labels": [
-            "GND"
-          ]
+          "net_labels": ["GND"]
         },
         {
           "id": "w11",
-          "pins": [
-            "U2.2",
-            "U19.8"
-          ],
-          "net_labels": [
-            "D3"
-          ]
+          "pins": ["U2.2", "U19.8"],
+          "net_labels": ["D3"]
         },
         {
           "id": "w12",
-          "pins": [
-            "U2.5",
-            "U19.10",
-            "U20.9"
-          ],
-          "net_labels": [
-            "Q3"
-          ]
+          "pins": ["U2.5", "U19.10", "U20.9"],
+          "net_labels": ["Q3"]
         },
         {
           "id": "w13",
-          "pins": [
-            "U2.6"
-          ],
-          "net_labels": [
-            "NC3"
-          ]
+          "pins": ["U2.6"],
+          "net_labels": ["NC3"]
         },
         {
           "id": "w14",
-          "pins": [
-            "U2.8"
-          ],
-          "net_labels": [
-            "NC4"
-          ]
+          "pins": ["U2.8"],
+          "net_labels": ["NC4"]
         },
         {
           "id": "w15",
-          "pins": [
-            "U2.9",
-            "U19.13",
-            "U20.12"
-          ],
-          "net_labels": [
-            "Q4"
-          ]
+          "pins": ["U2.9", "U19.13", "U20.12"],
+          "net_labels": ["Q4"]
         },
         {
           "id": "w16",
-          "pins": [
-            "U2.12",
-            "U19.11"
-          ],
-          "net_labels": [
-            "D4"
-          ]
+          "pins": ["U2.12", "U19.11"],
+          "net_labels": ["D4"]
         },
         {
           "id": "w17",
-          "pins": [
-            "U3.2",
-            "U20.3"
-          ],
-          "net_labels": [
-            "D5"
-          ]
+          "pins": ["U3.2", "U20.3"],
+          "net_labels": ["D5"]
         },
         {
           "id": "w18",
-          "pins": [
-            "U3.5",
-            "U17.1",
-            "U20.2"
-          ],
-          "net_labels": [
-            "Q5"
-          ]
+          "pins": ["U3.5", "U17.1", "U20.2"],
+          "net_labels": ["Q5"]
         },
         {
           "id": "w19",
-          "pins": [
-            "U3.6"
-          ],
-          "net_labels": [
-            "NC5"
-          ]
+          "pins": ["U3.6"],
+          "net_labels": ["NC5"]
         },
         {
           "id": "w20",
-          "pins": [
-            "U3.8"
-          ],
-          "net_labels": [
-            "NC6"
-          ]
+          "pins": ["U3.8"],
+          "net_labels": ["NC6"]
         },
         {
           "id": "w21",
-          "pins": [
-            "U3.9",
-            "U17.4",
-            "U20.5"
-          ],
-          "net_labels": [
-            "Q6"
-          ]
+          "pins": ["U3.9", "U17.4", "U20.5"],
+          "net_labels": ["Q6"]
         },
         {
           "id": "w22",
-          "pins": [
-            "U3.12",
-            "U20.6"
-          ],
-          "net_labels": [
-            "D6"
-          ]
+          "pins": ["U3.12", "U20.6"],
+          "net_labels": ["D6"]
         },
         {
           "id": "w23",
-          "pins": [
-            "U4.2",
-            "U20.8"
-          ],
-          "net_labels": [
-            "D7"
-          ]
+          "pins": ["U4.2", "U20.8"],
+          "net_labels": ["D7"]
         },
         {
           "id": "w24",
-          "pins": [
-            "U4.5",
-            "U17.9",
-            "U20.10"
-          ],
-          "net_labels": [
-            "Q7"
-          ]
+          "pins": ["U4.5", "U17.9", "U20.10"],
+          "net_labels": ["Q7"]
         },
         {
           "id": "w25",
-          "pins": [
-            "U4.6"
-          ],
-          "net_labels": [
-            "NC7"
-          ]
+          "pins": ["U4.6"],
+          "net_labels": ["NC7"]
         },
         {
           "id": "w26",
-          "pins": [
-            "U4.8"
-          ],
-          "net_labels": [
-            "NC8"
-          ]
+          "pins": ["U4.8"],
+          "net_labels": ["NC8"]
         },
         {
           "id": "w27",
-          "pins": [
-            "U4.9",
-            "U17.12",
-            "U20.13"
-          ],
-          "net_labels": [
-            "Q8"
-          ]
+          "pins": ["U4.9", "U17.12", "U20.13"],
+          "net_labels": ["Q8"]
         },
         {
           "id": "w28",
-          "pins": [
-            "U4.12",
-            "U20.11"
-          ],
-          "net_labels": [
-            "D8"
-          ]
+          "pins": ["U4.12", "U20.11"],
+          "net_labels": ["D8"]
         },
         {
           "id": "w29",
-          "pins": [
-            "U5.2",
-            "U17.3"
-          ],
-          "net_labels": [
-            "D9"
-          ]
+          "pins": ["U5.2", "U17.3"],
+          "net_labels": ["D9"]
         },
         {
           "id": "w30",
-          "pins": [
-            "U5.5",
-            "U17.2",
-            "U18.1"
-          ],
-          "net_labels": [
-            "Q9"
-          ]
+          "pins": ["U5.5", "U17.2", "U18.1"],
+          "net_labels": ["Q9"]
         },
         {
           "id": "w31",
-          "pins": [
-            "U5.6"
-          ],
-          "net_labels": [
-            "NC9"
-          ]
+          "pins": ["U5.6"],
+          "net_labels": ["NC9"]
         },
         {
           "id": "w32",
-          "pins": [
-            "U5.8"
-          ],
-          "net_labels": [
-            "NC10"
-          ]
+          "pins": ["U5.8"],
+          "net_labels": ["NC10"]
         },
         {
           "id": "w33",
-          "pins": [
-            "U5.9",
-            "U17.5",
-            "U18.4"
-          ],
-          "net_labels": [
-            "Q10"
-          ]
+          "pins": ["U5.9", "U17.5", "U18.4"],
+          "net_labels": ["Q10"]
         },
         {
           "id": "w34",
-          "pins": [
-            "U5.12",
-            "U17.6"
-          ],
-          "net_labels": [
-            "D10"
-          ]
+          "pins": ["U5.12", "U17.6"],
+          "net_labels": ["D10"]
         },
         {
           "id": "w35",
-          "pins": [
-            "U6.2",
-            "U17.8"
-          ],
-          "net_labels": [
-            "D11"
-          ]
+          "pins": ["U6.2", "U17.8"],
+          "net_labels": ["D11"]
         },
         {
           "id": "w36",
-          "pins": [
-            "U6.5",
-            "U17.10",
-            "U18.9"
-          ],
-          "net_labels": [
-            "Q11"
-          ]
+          "pins": ["U6.5", "U17.10", "U18.9"],
+          "net_labels": ["Q11"]
         },
         {
           "id": "w37",
-          "pins": [
-            "U6.6"
-          ],
-          "net_labels": [
-            "NC11"
-          ]
+          "pins": ["U6.6"],
+          "net_labels": ["NC11"]
         },
         {
           "id": "w38",
-          "pins": [
-            "U6.8"
-          ],
-          "net_labels": [
-            "NC12"
-          ]
+          "pins": ["U6.8"],
+          "net_labels": ["NC12"]
         },
         {
           "id": "w39",
-          "pins": [
-            "U6.9",
-            "U17.13",
-            "U18.12"
-          ],
-          "net_labels": [
-            "Q12"
-          ]
+          "pins": ["U6.9", "U17.13", "U18.12"],
+          "net_labels": ["Q12"]
         },
         {
           "id": "w40",
-          "pins": [
-            "U6.12",
-            "U17.11"
-          ],
-          "net_labels": [
-            "D12"
-          ]
+          "pins": ["U6.12", "U17.11"],
+          "net_labels": ["D12"]
         },
         {
           "id": "w41",
-          "pins": [
-            "U7.2",
-            "U18.3"
-          ],
-          "net_labels": [
-            "D13"
-          ]
+          "pins": ["U7.2", "U18.3"],
+          "net_labels": ["D13"]
         },
         {
           "id": "w42",
-          "pins": [
-            "U7.5",
-            "U18.2",
-            "U23.1"
-          ],
-          "net_labels": [
-            "Q13"
-          ]
+          "pins": ["U7.5", "U18.2", "U23.1"],
+          "net_labels": ["Q13"]
         },
         {
           "id": "w43",
-          "pins": [
-            "U7.6"
-          ],
-          "net_labels": [
-            "NC13"
-          ]
+          "pins": ["U7.6"],
+          "net_labels": ["NC13"]
         },
         {
           "id": "w44",
-          "pins": [
-            "U7.8"
-          ],
-          "net_labels": [
-            "NC14"
-          ]
+          "pins": ["U7.8"],
+          "net_labels": ["NC14"]
         },
         {
           "id": "w45",
-          "pins": [
-            "U7.9",
-            "U18.5",
-            "U23.4"
-          ],
-          "net_labels": [
-            "Q14"
-          ]
+          "pins": ["U7.9", "U18.5", "U23.4"],
+          "net_labels": ["Q14"]
         },
         {
           "id": "w46",
-          "pins": [
-            "U7.12",
-            "U18.6"
-          ],
-          "net_labels": [
-            "D14"
-          ]
+          "pins": ["U7.12", "U18.6"],
+          "net_labels": ["D14"]
         },
         {
           "id": "w47",
-          "pins": [
-            "U8.2",
-            "U18.8"
-          ],
-          "net_labels": [
-            "D15"
-          ]
+          "pins": ["U8.2", "U18.8"],
+          "net_labels": ["D15"]
         },
         {
           "id": "w48",
-          "pins": [
-            "U8.5",
-            "U18.10",
-            "U23.9"
-          ],
-          "net_labels": [
-            "Q15"
-          ]
+          "pins": ["U8.5", "U18.10", "U23.9"],
+          "net_labels": ["Q15"]
         },
         {
           "id": "w49",
-          "pins": [
-            "U8.6"
-          ],
-          "net_labels": [
-            "NC15"
-          ]
+          "pins": ["U8.6"],
+          "net_labels": ["NC15"]
         },
         {
           "id": "w50",
-          "pins": [
-            "U8.8"
-          ],
-          "net_labels": [
-            "NC16"
-          ]
+          "pins": ["U8.8"],
+          "net_labels": ["NC16"]
         },
         {
           "id": "w51",
-          "pins": [
-            "U8.9",
-            "U18.13",
-            "U23.12"
-          ],
-          "net_labels": [
-            "Q16"
-          ]
+          "pins": ["U8.9", "U18.13", "U23.12"],
+          "net_labels": ["Q16"]
         },
         {
           "id": "w52",
-          "pins": [
-            "U8.12",
-            "U18.11"
-          ],
-          "net_labels": [
-            "D16"
-          ]
+          "pins": ["U8.12", "U18.11"],
+          "net_labels": ["D16"]
         },
         {
           "id": "w53",
-          "pins": [
-            "U9.2",
-            "U23.3"
-          ],
-          "net_labels": [
-            "D17"
-          ]
+          "pins": ["U9.2", "U23.3"],
+          "net_labels": ["D17"]
         },
         {
           "id": "w54",
-          "pins": [
-            "U9.5",
-            "U23.2",
-            "U24.1"
-          ],
-          "net_labels": [
-            "Q17"
-          ]
+          "pins": ["U9.5", "U23.2", "U24.1"],
+          "net_labels": ["Q17"]
         },
         {
           "id": "w55",
-          "pins": [
-            "U9.6"
-          ],
-          "net_labels": [
-            "NC17"
-          ]
+          "pins": ["U9.6"],
+          "net_labels": ["NC17"]
         },
         {
           "id": "w56",
-          "pins": [
-            "U9.8"
-          ],
-          "net_labels": [
-            "NC18"
-          ]
+          "pins": ["U9.8"],
+          "net_labels": ["NC18"]
         },
         {
           "id": "w57",
-          "pins": [
-            "U9.9",
-            "U23.5",
-            "U24.4"
-          ],
-          "net_labels": [
-            "Q18"
-          ]
+          "pins": ["U9.9", "U23.5", "U24.4"],
+          "net_labels": ["Q18"]
         },
         {
           "id": "w58",
-          "pins": [
-            "U9.12",
-            "U23.6"
-          ],
-          "net_labels": [
-            "D18"
-          ]
+          "pins": ["U9.12", "U23.6"],
+          "net_labels": ["D18"]
         },
         {
           "id": "w59",
-          "pins": [
-            "U10.2",
-            "U23.8"
-          ],
-          "net_labels": [
-            "D19"
-          ]
+          "pins": ["U10.2", "U23.8"],
+          "net_labels": ["D19"]
         },
         {
           "id": "w60",
-          "pins": [
-            "U10.5",
-            "U23.10",
-            "U24.9"
-          ],
-          "net_labels": [
-            "Q19"
-          ]
+          "pins": ["U10.5", "U23.10", "U24.9"],
+          "net_labels": ["Q19"]
         },
         {
           "id": "w61",
-          "pins": [
-            "U10.6"
-          ],
-          "net_labels": [
-            "NC19"
-          ]
+          "pins": ["U10.6"],
+          "net_labels": ["NC19"]
         },
         {
           "id": "w62",
-          "pins": [
-            "U10.8"
-          ],
-          "net_labels": [
-            "NC20"
-          ]
+          "pins": ["U10.8"],
+          "net_labels": ["NC20"]
         },
         {
           "id": "w63",
-          "pins": [
-            "U10.9",
-            "U23.13",
-            "U24.12"
-          ],
-          "net_labels": [
-            "Q20"
-          ]
+          "pins": ["U10.9", "U23.13", "U24.12"],
+          "net_labels": ["Q20"]
         },
         {
           "id": "w64",
-          "pins": [
-            "U10.12",
-            "U23.11"
-          ],
-          "net_labels": [
-            "D20"
-          ]
+          "pins": ["U10.12", "U23.11"],
+          "net_labels": ["D20"]
         },
         {
           "id": "w65",
-          "pins": [
-            "U11.2",
-            "U24.3"
-          ],
-          "net_labels": [
-            "D21"
-          ]
+          "pins": ["U11.2", "U24.3"],
+          "net_labels": ["D21"]
         },
         {
           "id": "w66",
-          "pins": [
-            "U11.5",
-            "U21.1",
-            "U24.2"
-          ],
-          "net_labels": [
-            "Q21"
-          ]
+          "pins": ["U11.5", "U21.1", "U24.2"],
+          "net_labels": ["Q21"]
         },
         {
           "id": "w67",
-          "pins": [
-            "U11.6"
-          ],
-          "net_labels": [
-            "NC21"
-          ]
+          "pins": ["U11.6"],
+          "net_labels": ["NC21"]
         },
         {
           "id": "w68",
-          "pins": [
-            "U11.8"
-          ],
-          "net_labels": [
-            "NC22"
-          ]
+          "pins": ["U11.8"],
+          "net_labels": ["NC22"]
         },
         {
           "id": "w69",
-          "pins": [
-            "U11.9",
-            "U21.4",
-            "U24.5"
-          ],
-          "net_labels": [
-            "Q22"
-          ]
+          "pins": ["U11.9", "U21.4", "U24.5"],
+          "net_labels": ["Q22"]
         },
         {
           "id": "w70",
-          "pins": [
-            "U11.12",
-            "U24.6"
-          ],
-          "net_labels": [
-            "D22"
-          ]
+          "pins": ["U11.12", "U24.6"],
+          "net_labels": ["D22"]
         },
         {
           "id": "w71",
-          "pins": [
-            "U12.2",
-            "U24.8"
-          ],
-          "net_labels": [
-            "D23"
-          ]
+          "pins": ["U12.2", "U24.8"],
+          "net_labels": ["D23"]
         },
         {
           "id": "w72",
-          "pins": [
-            "U12.5",
-            "U21.9",
-            "U24.10"
-          ],
-          "net_labels": [
-            "Q23"
-          ]
+          "pins": ["U12.5", "U21.9", "U24.10"],
+          "net_labels": ["Q23"]
         },
         {
           "id": "w73",
-          "pins": [
-            "U12.6"
-          ],
-          "net_labels": [
-            "NC23"
-          ]
+          "pins": ["U12.6"],
+          "net_labels": ["NC23"]
         },
         {
           "id": "w74",
-          "pins": [
-            "U12.8"
-          ],
-          "net_labels": [
-            "NC24"
-          ]
+          "pins": ["U12.8"],
+          "net_labels": ["NC24"]
         },
         {
           "id": "w75",
-          "pins": [
-            "U12.9",
-            "U21.12",
-            "U24.13"
-          ],
-          "net_labels": [
-            "Q24"
-          ]
+          "pins": ["U12.9", "U21.12", "U24.13"],
+          "net_labels": ["Q24"]
         },
         {
           "id": "w76",
-          "pins": [
-            "U12.12",
-            "U24.11"
-          ],
-          "net_labels": [
-            "D24"
-          ]
+          "pins": ["U12.12", "U24.11"],
+          "net_labels": ["D24"]
         },
         {
           "id": "w77",
-          "pins": [
-            "U13.2",
-            "U21.3"
-          ],
-          "net_labels": [
-            "D25"
-          ]
+          "pins": ["U13.2", "U21.3"],
+          "net_labels": ["D25"]
         },
         {
           "id": "w78",
-          "pins": [
-            "U13.5",
-            "U21.2",
-            "U22.1"
-          ],
-          "net_labels": [
-            "Q25"
-          ]
+          "pins": ["U13.5", "U21.2", "U22.1"],
+          "net_labels": ["Q25"]
         },
         {
           "id": "w79",
-          "pins": [
-            "U13.6"
-          ],
-          "net_labels": [
-            "NC25"
-          ]
+          "pins": ["U13.6"],
+          "net_labels": ["NC25"]
         },
         {
           "id": "w80",
-          "pins": [
-            "U13.8"
-          ],
-          "net_labels": [
-            "NC26"
-          ]
+          "pins": ["U13.8"],
+          "net_labels": ["NC26"]
         },
         {
           "id": "w81",
-          "pins": [
-            "U13.9",
-            "U21.5",
-            "U22.4"
-          ],
-          "net_labels": [
-            "Q26"
-          ]
+          "pins": ["U13.9", "U21.5", "U22.4"],
+          "net_labels": ["Q26"]
         },
         {
           "id": "w82",
-          "pins": [
-            "U13.12",
-            "U21.6"
-          ],
-          "net_labels": [
-            "D26"
-          ]
+          "pins": ["U13.12", "U21.6"],
+          "net_labels": ["D26"]
         },
         {
           "id": "w83",
-          "pins": [
-            "U14.2",
-            "U21.8"
-          ],
-          "net_labels": [
-            "D27"
-          ]
+          "pins": ["U14.2", "U21.8"],
+          "net_labels": ["D27"]
         },
         {
           "id": "w84",
-          "pins": [
-            "U14.5",
-            "U21.10",
-            "U22.9"
-          ],
-          "net_labels": [
-            "Q27"
-          ]
+          "pins": ["U14.5", "U21.10", "U22.9"],
+          "net_labels": ["Q27"]
         },
         {
           "id": "w85",
-          "pins": [
-            "U14.6"
-          ],
-          "net_labels": [
-            "NC27"
-          ]
+          "pins": ["U14.6"],
+          "net_labels": ["NC27"]
         },
         {
           "id": "w86",
-          "pins": [
-            "U14.8"
-          ],
-          "net_labels": [
-            "NC28"
-          ]
+          "pins": ["U14.8"],
+          "net_labels": ["NC28"]
         },
         {
           "id": "w87",
-          "pins": [
-            "U14.9",
-            "U21.13",
-            "U22.12"
-          ],
-          "net_labels": [
-            "Q28"
-          ]
+          "pins": ["U14.9", "U21.13", "U22.12"],
+          "net_labels": ["Q28"]
         },
         {
           "id": "w88",
-          "pins": [
-            "U14.12",
-            "U21.11"
-          ],
-          "net_labels": [
-            "D28"
-          ]
+          "pins": ["U14.12", "U21.11"],
+          "net_labels": ["D28"]
         },
         {
           "id": "w89",
-          "pins": [
-            "U15.2",
-            "U22.3"
-          ],
-          "net_labels": [
-            "D29"
-          ]
+          "pins": ["U15.2", "U22.3"],
+          "net_labels": ["D29"]
         },
         {
           "id": "w90",
-          "pins": [
-            "U15.5",
-            "U22.2"
-          ],
-          "net_labels": [
-            "out_3"
-          ]
+          "pins": ["U15.5", "U22.2"],
+          "net_labels": ["out_3"]
         },
         {
           "id": "w91",
-          "pins": [
-            "U15.6"
-          ],
-          "net_labels": [
-            "NC29"
-          ]
+          "pins": ["U15.6"],
+          "net_labels": ["NC29"]
         },
         {
           "id": "w92",
-          "pins": [
-            "U15.8"
-          ],
-          "net_labels": [
-            "NC30"
-          ]
+          "pins": ["U15.8"],
+          "net_labels": ["NC30"]
         },
         {
           "id": "w93",
-          "pins": [
-            "U15.9",
-            "U22.5"
-          ],
-          "net_labels": [
-            "out_2"
-          ]
+          "pins": ["U15.9", "U22.5"],
+          "net_labels": ["out_2"]
         },
         {
           "id": "w94",
-          "pins": [
-            "U15.12",
-            "U22.6"
-          ],
-          "net_labels": [
-            "D30"
-          ]
+          "pins": ["U15.12", "U22.6"],
+          "net_labels": ["D30"]
         },
         {
           "id": "w95",
-          "pins": [
-            "U16.2",
-            "U22.8"
-          ],
-          "net_labels": [
-            "D31"
-          ]
+          "pins": ["U16.2", "U22.8"],
+          "net_labels": ["D31"]
         },
         {
           "id": "w96",
-          "pins": [
-            "U16.5",
-            "U22.10"
-          ],
-          "net_labels": [
-            "out_1"
-          ]
+          "pins": ["U16.5", "U22.10"],
+          "net_labels": ["out_1"]
         },
         {
           "id": "w97",
-          "pins": [
-            "U16.6"
-          ],
-          "net_labels": [
-            "NC31"
-          ]
+          "pins": ["U16.6"],
+          "net_labels": ["NC31"]
         },
         {
           "id": "w98",
-          "pins": [
-            "U16.8"
-          ],
-          "net_labels": [
-            "NC32"
-          ]
+          "pins": ["U16.8"],
+          "net_labels": ["NC32"]
         },
         {
           "id": "w99",
-          "pins": [
-            "U16.9",
-            "U22.13"
-          ],
-          "net_labels": [
-            "out_0"
-          ]
+          "pins": ["U16.9", "U22.13"],
+          "net_labels": ["out_0"]
         },
         {
           "id": "w100",
-          "pins": [
-            "U16.12",
-            "U22.11"
-          ],
-          "net_labels": [
-            "D32"
-          ]
+          "pins": ["U16.12", "U22.11"],
+          "net_labels": ["D32"]
         },
         {
           "id": "w101",
-          "pins": [
-            "U19.1"
-          ],
-          "net_labels": [
-            "data_3"
-          ]
+          "pins": ["U19.1"],
+          "net_labels": ["data_3"]
         },
         {
           "id": "w102",
-          "pins": [
-            "U19.4"
-          ],
-          "net_labels": [
-            "data_2"
-          ]
+          "pins": ["U19.4"],
+          "net_labels": ["data_2"]
         },
         {
           "id": "w103",
-          "pins": [
-            "U19.9"
-          ],
-          "net_labels": [
-            "data_1"
-          ]
+          "pins": ["U19.9"],
+          "net_labels": ["data_1"]
         },
         {
           "id": "w104",
-          "pins": [
-            "U19.12"
-          ],
-          "net_labels": [
-            "data_0"
-          ]
+          "pins": ["U19.12"],
+          "net_labels": ["data_0"]
         }
       ],
       "crossings": []
