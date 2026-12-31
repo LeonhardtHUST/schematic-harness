@@ -50,3 +50,7 @@ vp run build
 ## 来源与边界
 
 基于 [dsh-electronic-schematic 8cfdff3](https://github.com/LeonhardtHUST/dsh-electronic-schematic/tree/8cfdff3) 的筛选快照，保留原作者及贡献者归属和 [GPL-3.0 许可](LICENSE)。原始需求与验收文件保留在 spec 下。思源图片与可编辑源文件的交互参考 [Analog Canvas](https://github.com/BUGdefender404/siyuan-analog-canvas)。未引入其编辑器或文件格式。当前支持范围和待验证项见 [计划](PLAN.md)。
+
+## 许可证范围
+
+原始 GPL-3.0 程序及既有授予维持不变；新建的独立 PR 审查工作流按权利归属采用 [LyPL-NA v1](LICENSE-LyPL-NA-v1.md)。详见[项目许可范围](NOTICE.md)。
