@@ -115,8 +115,18 @@ function onLogicEdit(ir) {
     ir.observations.wires = logicWires(ir.components);
   };
 }
-export function index(p) {
-  const all = new Map(p.ir.components.flatMap((c) => pins(c).map((t) => [t.key, t])));
+export function visiblePin(style, field, name) {
+  return (
+    (style?.supply_pins_rendered !== false || field === 'terminals') &&
+    (style?.reference_voltage_pins_rendered !== false || name !== '2')
+  );
+}
+export function index(p, styles) {
+  const all = new Map();
+  for (const c of p.ir.components) {
+    const style = styles?.get(c.id);
+    for (const t of pins(c)) if (visiblePin(style, t.field, t.name)) all.set(t.key, t);
+  }
   for (const point of p.layout.junctions)
     all.set(point.id, { key: point.id, net: point.net, table: point, name: 'net', junction: true });
   return all;
@@ -280,17 +290,38 @@ function feedbackLayout(amp, passives) {
   return { parts, wires, junctions };
 }
 
-// Give passives sharing one external rail a straight bus above the package.
+// When a passive rail also meets a package pin, both ends match. Detect
+// that topology even after the user moves or rotates a saved diagram.
+export function sharedRailPin(components) {
+  if (components.length < 3) return;
+  const active = components.filter((c) => !c.type.startsWith('passive.'));
+  if (active.length !== 1) return;
+  const [chip] = active;
+  const pads = pins(chip);
+  if (pads.length <= 2 || !pads.every((p) => /^\d+$/.test(p.name))) return;
+  const shared = pads.filter(
+    (p) =>
+      p.net &&
+      components.every(
+        (c) => c === chip || c.terminals?.[1] === p.net || c.terminals?.[2] === p.net,
+      ),
+  );
+  if (shared.length === 1) return shared[0].key;
+}
+
+// Give passives sharing one rail a straight bus above the package.
 // Walk outwards from the highest tap on each side, so a lower tap never
 // has to cross a neighbouring vertical lead.
-function railLayout(chip, passives) {
-  const pads = numberedPins(chip);
+function railLayout(chip, passives, supplyKey) {
+  const order = supplyKey && pinOrder(chip);
+  const pads = numberedPins(chip, order);
   if (!pads.every((t) => /^\d+$/.test(t.name))) return;
+  const supply = pads.find((p) => p.key === supplyKey);
   const taps = [];
   for (const c of passives) {
     const ends = pins(c);
     const matches = ends.flatMap((pin) =>
-      pads.filter((p) => p.net === pin.net).map((p) => ({ pin, p })),
+      pads.filter((p) => p !== supply && p.net === pin.net).map((p) => ({ pin, p })),
     );
     if (matches.length !== 1) return;
     const { pin, p } = matches[0];
@@ -302,24 +333,37 @@ function railLayout(chip, passives) {
   const x = 320,
     y = 320;
   const top = y - Math.ceil(pads.length / 2) * 13 - 154;
-  const parts = [{ id: chip.id, x, y }],
+  const parts = [{ id: chip.id, x, y, pinOrder: order }],
     wires = [];
   const lanes = new Map();
   taps.sort((a, b) => a.p.y - b.p.y);
   for (const { c, p, pin, rail } of taps) {
     const lane = lanes.get(p.side) ?? 0;
     lanes.set(p.side, lane + 1);
-    const column = x + p.x + p.side * (124 + 128 * lane);
+    const column = x + p.x + p.side * (supply ? 196 + 188 * lane : 124 + 128 * lane);
     parts.push({ id: c.id, x: column, y: top + 60, rotation: rail.name === '1' ? 90 : 270 });
     wires.push({ a: p.key, b: pin.key, bends: [{ x: column, y: y + p.y }] });
   }
   const columns = new Map(parts.map((p) => [p.id, p.x]));
+  const bus = (tap) => ({ x: columns.get(tap.c.id), y: top - 40 });
+  if (supply) {
+    // Both wires follow the same lead up to the tee. Hiding the package
+    // pin removes its branch and the tee, leaving the passive pair intact.
+    const column = x + supply.x + supply.side * 72;
+    const nearest = taps.find((t) => t.p.side === supply.side) ?? taps[0];
+    wires.push({
+      a: supply.key,
+      b: nearest.rail.key,
+      bends: [{ x: column, y: y + supply.y }, { x: column, y: top - 40 }, bus(nearest)],
+    });
+  }
   taps.sort((a, b) => columns.get(a.c.id) - columns.get(b.c.id));
   for (let i = 1; i < taps.length; i++) {
     const previous = taps[i - 1],
       next = taps[i];
     const column = columns.get(next.c.id);
-    wires.push({ a: previous.rail.key, b: next.rail.key, bends: [{ x: column, y: top }] });
+    const bends = supply ? [bus(previous), bus(next)] : [{ x: column, y: top }];
+    wires.push({ a: previous.rail.key, b: next.rail.key, bends });
   }
   return { parts, wires, junctions: [] };
 }
@@ -343,10 +387,10 @@ function automaticLayout(components) {
     passives = components.filter((c) => c !== device);
   if (!passives.every((c) => pins(c).length === 2 && c.terminals?.[1] && c.terminals?.[2])) return;
   if (device.type === 'analog.opamp') return feedbackLayout(device, passives);
-  if (pins(device).length > 2) return railLayout(device, passives);
+  if (pins(device).length > 2) return railLayout(device, passives, sharedRailPin(components));
 }
 
-export function prepare(project) {
+export function prepare(project, styles) {
   const p = structuredClone(project);
   let { parts = [], wires = [], junctions = [], version = 1 } = p.layout ?? {};
   if (version !== 1 || !Array.isArray(parts) || !Array.isArray(wires)) throw Error('不支持的布局');
@@ -391,7 +435,9 @@ export function prepare(project) {
     wires: [],
   };
   // IR assigns nets. Untrusted layout data can never introduce a connection.
-  const all = index(p),
+  // A hidden pin cannot anchor the displayed net. Keep all pins on the
+  // component so the remaining pads retain their positions and numbers.
+  const all = index(p, styles),
     first = new Map(),
     groups = new Map();
   function root(key) {

@@ -60,6 +60,60 @@ export function fanoutGates() {
   return { ir, contract, options };
 }
 
+const fixture = (name) =>
+  JSON.parse(readFileSync(new URL('../tests/fixtures/' + name + '.ir.json', import.meta.url)));
+
+// Both resistor leads meet package pins. The top rail must survive
+// hiding the third pin while its branch dot disappears.
+function sharedSupply() {
+  const ir = fixture('lm393p-pullups');
+  for (const r of ir.components.slice(1)) r.terminals[1] = 'VCC_IC';
+  delete ir.nets.V_PULLUP;
+  const wires = ir.observations.wires;
+  const pullups = wires.pop();
+  wires.find((w) => w.id === 'w_vcc_ic').pins.push(...pullups.pins);
+  return ir;
+}
+
+function sharedReference() {
+  const ir = fixture('ads8681w-domains');
+  for (const [id, input] of [
+    ['R1', 'AIN_P'],
+    ['R2', 'AIN_M'],
+  ]) {
+    const terminals = { 1: 'VREF', 2: input };
+    ir.components.push({
+      id,
+      type: 'passive.resistor',
+      device_class: 'passive',
+      value: '1 kΩ',
+      terminals,
+    });
+    for (const [pin, net] of Object.entries(terminals))
+      ir.observations.wires.find((w) => w.net_labels.includes(net)).pins.push(id + '.' + pin);
+  }
+  return ir;
+}
+
+export function railCases() {
+  return [
+    {
+      ir: sharedSupply(),
+      net: 'VCC_IC',
+      setting: 'supply_pins',
+      label: 'Supply pins 4 and 8',
+      angle: 0,
+    },
+    {
+      ir: sharedReference(),
+      net: 'VREF',
+      setting: 'reference_voltage_pins',
+      label: 'VREF pin 2',
+      angle: 90,
+    },
+  ];
+}
+
 export function symbolCases() {
   const cases = [];
   const classic = [];
@@ -266,6 +320,27 @@ export function inspectLibrary(cases = symbolCases()) {
   };
 }
 
+function railPanels() {
+  return railCases().flatMap(({ ir, setting, label, angle }) => {
+    const layout = prepare({ ir }).layout;
+    layout.parts[0].rotation = angle;
+    return ['show', 'hide'].map((visibility) => {
+      const user_settings = {
+        supply_pins: 'show',
+        external_pullups: 'show',
+        [setting]: visibility,
+      };
+      const { svg } = renderSchematic(ir, {
+        backend: 'svg',
+        layout,
+        powerPresentation: { user_settings },
+      });
+      const title = ir.components[0].value + ' · U1 at ' + angle + '°';
+      return `<section><header><b>${title}</b>${label} ${visibility === 'show' ? 'shown' : 'hidden'}</header>${svg}</section>`;
+    });
+  });
+}
+
 async function atlas(cases, target) {
   const { chromium } = await import('playwright-core');
   const browser = await chromium.launch({ executablePath: process.env.SCHEMATIC_EDITOR_BROWSER });
@@ -379,6 +454,20 @@ async function atlas(cases, target) {
     await page.setContent('<body style="margin:0">' + view.svg + '</body>');
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(target, 'fanout.png'), fullPage: true });
+    await page.setViewportSize({ width: 1660, height: 900 });
+    await page.setContent(
+      `<style>
+         body { display:grid; grid-template-columns:1fr 1fr; margin:10px; gap:10px;
+                background:#e7eef2; font:17px "JetBrains Maple Mono", monospace }
+         section { background:white }
+         header { display:flex; justify-content:space-between; color:#08796b;
+                  padding:14px 24px; border-bottom:1px solid #e7eef2 }
+         b { color:#16384b }
+         svg { display:block; width:100%; height:auto }
+       </style>` + railPanels().join(''),
+    );
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(target, 'rails.png'), fullPage: true });
   } finally {
     await browser.close();
   }

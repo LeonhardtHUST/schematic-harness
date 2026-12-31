@@ -1,7 +1,7 @@
 import { branchDots } from './branches.js';
 import { arrange, box } from './labels.js';
 import { embedFonts } from './fonts/index.js';
-import { numberedPins, pins } from './model.js';
+import { numberedPins, pins, sharedRailPin, visiblePin } from './model.js';
 import { registerPinLabel } from '../logic-devices/sn74hc.js';
 const escape = (s) =>
   String(s)
@@ -258,19 +258,23 @@ function displayValue(c) {
   const prefix = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'][power + 4];
   return digits.slice(0, point) + (tail ? '.' + tail : '') + ' ' + prefix + unit;
 }
-// Rotating a package leaves its bus taps and saved bends in place. Give
+// Rotating a symbol leaves its bus taps and saved bends in place. Give
 // each pad its own path back to its original row outside the body.
-function packageExit(part, [x, y, h, k], offsetX, offsetY, index, rows) {
+function rotatedExit(part, [x, y, h, k], offsetX, offsetY, index, rows, rail) {
   const side = Math.sign(offsetX);
-  const slot = part.rotation === 270 ? index : rows - 1 - index;
-  // Leave space for an unconnected pad label, then seven lanes before
-  // the first bus (56 units from the pad).
-  const distance = 30 + 3.5 * slot;
-  const gap = (h ? 2.5 : 4) * (slot + 1);
-  const column = part.x + side * (h ? Math.abs(offsetX) + gap + 2.5 : part.w + gap);
+  const slot = part.rotation === 270 || (rail && h) ? index : rows - 1 - index;
+  // Facing gates can have only 20 units between pads. Two 8-unit leads
+  // leave a visible gap between the 2-unit strokes.
+  // A standalone rail has room for separate outgoing and return tracks.
+  // Leave the 16-pin converter's short ground tie inside the outgoing track.
+  const clearTie = rail && rows === 8;
+  const distance = part.gate ? 5 + 3 * slot : (clearTie ? 76 : 30) + 3.5 * slot;
+  const gap = (part.gate ? 6 : h ? 2.5 : 4) * (slot + 1);
+  const back = rail && !clearTie ? 2.5 * (rows + 1) : 2.5;
+  const column = part.x + side * (h ? Math.abs(offsetX) + gap + back : part.w + gap);
   const row = k ? y + k * distance : part.y + h * (part.h + distance);
   const lead = [{ x, y }];
-  if (h) lead.push({ x: x + h * gap, y });
+  if (h) lead.push({ x: x + h * (gap + (clearTie ? 50 : 0)), y });
   lead.push({ x: lead.at(-1).x, y: row }, { x: column, y: row });
   return [column, part.y + offsetY, side, 0, lead];
 }
@@ -281,6 +285,7 @@ export function scene(p, ui, styles = new Map()) {
     annotations = [];
   const owners = new Map(),
     exits = new Map(),
+    gatePads = new Map(),
     points = new Map(),
     routes = [],
     coords = [];
@@ -290,6 +295,7 @@ export function scene(p, ui, styles = new Map()) {
     nets = [];
   const segment = (x, y, u, v) =>
     blocked.push(box((x + u) / 2, (y + v) / 2, Math.abs(x - u) + 2, Math.abs(y - v) + 2));
+  const sharedRail = !!sharedRailPin(p.ir.components);
   const bodies = p.ir.components
     .map((c, i) => {
       const part = p.layout.parts[i],
@@ -386,9 +392,10 @@ export function scene(p, ui, styles = new Map()) {
       const w = vertical ? height : width,
         halfHeight = vertical ? width : height;
       const numbered = ic && ps.every(({ name }) => /^\d+$/.test(name));
-      // The return tracks fit at most seven rows. Wider packages keep
-      // the ordinary pad router, including the 16-pin ADC reference tie.
-      const canReturn = numbered && ps.length <= 14;
+      // The eighth row is used by 16-pin converters with external bends.
+      // Pin-to-pin ties without bends still turn with the package.
+      const rail = numbered && sharedRail;
+      const canReturn = numbered && (ps.length <= 14 || (rail && ps.length === 16));
       const banked = canReturn && !!p.ir.source?.sequential_ports;
       blocked.push(box(part.x, part.y, 2 * w, 2 * halfHeight));
       parts.push({
@@ -397,6 +404,8 @@ export function scene(p, ui, styles = new Map()) {
         h: halfHeight,
         vertical,
         banked,
+        gate: gate && !ic,
+        passive: sharedRail && !ic && type.startsWith('passive.'),
         amplifier: type === 'analog.opamp',
         id: c.id,
         value: displayValue(c) ?? (ic ? c.type : undefined),
@@ -406,8 +415,7 @@ export function scene(p, ui, styles = new Map()) {
       const rows = Math.ceil(ps.length / 2);
       const pads = bank
         .map(({ name, net, key, field }, j) => {
-          if (style?.supply_pins_rendered === false && field !== 'terminals') return null;
-          if (style?.reference_voltage_pins_rendered === false && name === '2') return null;
+          if (!visiblePin(style, field, name)) return null;
           const sign = name === '+' ? -1 : name === '-' ? 1 : j === 0 ? -1 : 1;
           let x = 60 * sign,
             y = 0,
@@ -444,15 +452,24 @@ export function scene(p, ui, styles = new Map()) {
           const a = Math.round(part.x + x * Math.cos(t) - y * Math.sin(t)),
             b = Math.round(part.y + x * Math.sin(t) + y * Math.cos(t));
           const normal = x === 0 ? [0, Math.sign(y)] : [Math.sign(x), 0];
-          owners.set(key, parts.at(-1));
+          const owner = parts.at(-1);
+          owners.set(key, owner);
           points.set(key, [
             a,
             b,
             Math.round(normal[0] * Math.cos(t) - normal[1] * Math.sin(t)),
             Math.round(normal[0] * Math.sin(t) + normal[1] * Math.cos(t)),
           ]);
-          if (canReturn && part.rotation)
-            exits.set(key, packageExit(parts.at(-1), points.get(key), x, y, j % rows, rows));
+          if (part.rotation && (canReturn || (owner.gate && x !== 0))) {
+            // Gate pins are named, and can arrive in any object key order.
+            const row = owner.gate ? Number(y > 0) : j % rows;
+            exits.set(key, rotatedExit(owner, points.get(key), x, y, row, rows, rail));
+            if (owner.gate) {
+              // Leave room for the rotated lead and its return track.
+              const [, , h, k] = points.get(key);
+              gatePads.set(a + ',' + b, { x: a + h * 20, y: b + k * 20 });
+            }
+          }
           coords.push(key);
           segment(
             a,
@@ -468,7 +485,7 @@ export function scene(p, ui, styles = new Map()) {
               text: net,
               key,
               side: ic ? points.get(key)[2] : 0,
-              compact: banked || (numbered && !!part.rotation),
+              compact: owner.passive || banked || (numbered && !!part.rotation),
             };
             const first = labelled.get(net);
             if (!first) {
@@ -544,17 +561,50 @@ export function scene(p, ui, styles = new Map()) {
     .join('');
   for (const { id, x, y } of p.layout.junctions) points.set(id, [x, y, 0, 0]);
   const pinLabels = new Map(nets.map((n) => [n.key, n]));
-  const endpoint = (key, bend, peer) => {
+  const ahead = ([x, y, h, k], bend) =>
+    (bend.y === y && (bend.x - x) * h > 0) || (bend.x === x && (bend.y - y) * k > 0);
+  const endpoint = (key, peer, bends, at) => {
     const pad = points.get(key);
+    const part = owners.get(key);
+    const bend = bends.at(at);
+    // A rotated rail resistor still needs to approach its fixed tap
+    // vertically. A half turn sends the two leads around opposite sides.
+    if (part?.passive && bend?.x === part.x && Math.abs(bend.y - part.y) >= 80) {
+      const [x, y, h, k] = pad;
+      const side = Math.sign(bend.y - part.y);
+      if (k === side) return pad;
+      const column = h ? x + h * 8 : x + side * 38;
+      const row = part.y + side * 80;
+      const lead = [
+        { x, y },
+        { x: x + h * 8, y: y + k * 8 },
+      ];
+      if (k) lead.push({ x: column, y: y + k * 8 });
+      lead.push({ x: column, y: row });
+      return [part.x, row, 0, side, lead];
+    }
     if (!exits.has(key)) return pad;
-    // Without a fixed bend, junction or register bus, a local feedback
-    // wire can rotate with its pads instead of returning to its old row.
-    if (!bend && owners.has(peer) && !owners.get(key).banked) return pad;
-    // A bend already on the outward lead needs no extra detour.
-    const [x, y, h, k] = pad;
-    if (bend && ((bend.y === y && (bend.x - x) * h > 0) || (bend.x === x && (bend.y - y) * k > 0)))
+    if (!bend && owners.has(peer) && !part.banked && (!part.gate || part === owners.get(peer)))
       return pad;
+    if (part.gate) {
+      // Facing gates and a shared elbow need no detour.
+      const [x, y, h, k] = pad;
+      const [u, v, r, s] = points.get(peer);
+      if (x === u && s === -k && (v - y) * k > 0 && bends.every((m) => m.x === x)) return pad;
+      if (y === v && r === -h && (u - x) * h > 0 && bends.every((m) => m.y === y)) return pad;
+    }
     const exit = exits.get(key);
+    if (bend && ahead(pad, bend)) {
+      if (!part.gate || (bends.length === 1 && ahead(points.get(peer), bend))) return pad;
+      // Use the manual lead as the first turn of the return track. Routing
+      // through it a second time would reverse the wire across the gate.
+      const [column, row, side, , lead] = exit;
+      const turn = lead.at(-1);
+      const prefix = pad[2]
+        ? [lead[0], bend, { x: bend.x, y: turn.y }, turn]
+        : [lead[0], bend, { x: column, y: bend.y }];
+      return [column, row, side, 0, prefix, 1];
+    }
     // On dense sequential sheets all package pads can be vertical. If no
     // pad leaves room for a caption, try the actual horizontal wire exit.
     const net = pinLabels.get(key);
@@ -564,14 +614,29 @@ export function scene(p, ui, styles = new Map()) {
     }
     return exit;
   };
+  const displayBend = (m) => gatePads.get(m.x + ',' + m.y) ?? m;
+  // A gate can rotate onto an existing elbow. Clear the occupied point
+  // only in this view and keep its neighbouring bends in both directions.
+  function avoidPad(m, i, bends) {
+    const q = displayBend(m);
+    if (q === m) return m;
+    const turn = (n) => {
+      if (q.x !== m.x && n?.x === m.x) return [{ x: q.x, y: n.y }];
+      if (q.y !== m.y && n?.y === m.y) return [{ x: n.x, y: q.y }];
+      return [];
+    };
+    return [...turn(bends[i - 1]), q, ...turn(bends[i + 1])];
+  }
   const lines = p.layout.wires
     .map(({ a, b, bends }, i) => {
       if (!points.has(a) || !points.has(b)) {
         routes.push([]);
         return '';
       }
-      const [x, y, h, k, start = []] = endpoint(a, bends[0], b),
-        [u, v, r, s, end = []] = endpoint(b, bends.at(-1), a);
+      if (gatePads.size) bends = bends.flatMap(avoidPad);
+      const [x, y, h, k, start = [], first = 0] = endpoint(a, b, bends, 0),
+        [u, v, r, s, end = [], last = 0] = endpoint(b, a, bends, -1);
+      if (first || last) bends = bends.slice(first, bends.length - last);
       const route = [...start, { x, y }];
       const add = (x, y) => {
         if (route.at(-1).x !== x || route.at(-1).y !== y) route.push({ x, y });
@@ -581,7 +646,10 @@ export function scene(p, ui, styles = new Map()) {
           add(m.x, route.at(-1).y);
           add(m.x, m.y);
         }
-        if ((owners.get(b)?.banked || exits.has(b)) && (bends.at(-1).x - u) * r > 0)
+        if (
+          (owners.get(b)?.banked || owners.get(b)?.gate || exits.has(b)) &&
+          (bends.at(-1).x - u) * r > 0
+        )
           add(bends.at(-1).x, v);
         else add(u, route.at(-1).y);
       } else if ((x === u || y === v) && (!owners.has(a) || !owners.has(b))) {
@@ -611,8 +679,14 @@ export function scene(p, ui, styles = new Map()) {
         add(x, row);
         add(u, row);
       } else if (h * r === -1 && (u - x) * h > 30) {
-        add((x + u) / 2, y);
-        add((x + u) / 2, v);
+        // Keep a shared trunk centred on the original gate pads while the
+        // return tracks still leave room for it between the two symbols.
+        const tap = (key, col, side) =>
+          owners.get(key)?.gate ? Math.round(owners.get(key).x + 60 * side) : col;
+        const center = (tap(a, x, h) + tap(b, u, r)) / 2;
+        const column = (center - x) * h > 0 && (center - u) * r > 0 ? center : (x + u) / 2;
+        add(column, y);
+        add(column, v);
       } else if (k * s === -1 && (v - y) * k > 30) {
         add(x, (y + v) / 2);
         add(u, (y + v) / 2);
@@ -685,6 +759,7 @@ export function scene(p, ui, styles = new Map()) {
     })
     .join('');
   const handles = (p.layout.wires[ui?.wire]?.bends ?? [])
+    .map(displayBend)
     .map(
       ({ x, y }, i) =>
         '<rect data-bend="' +

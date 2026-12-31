@@ -1,14 +1,6 @@
-import { has } from '../core/data.js';
-import { checkAds8681wRoles } from '../core/ads8681w-roles.js';
+import { ADC_POWER, checkAds8681wPins } from '../core/component-pins.js';
 import { resolvePower } from '../core/policies.js';
 import { text } from './escape.js';
-
-const SIGNALS = ['2', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'];
-const POWER = ['1', '3', '14', '15', '16'];
-const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const exact = (v, keys) =>
-  record(v) && Object.keys(v).length === keys.length && keys.every((key) => has(v, key));
-const empty = (v) => v === undefined || exact(v, []);
 
 export function prepareAds8681w(component, ir, powerPresentation) {
   const reject = (message) => {
@@ -17,34 +9,12 @@ export function prepareAds8681w(component, ir, powerPresentation) {
   if (
     component.device_kind !== 'adc' ||
     component.device_class !== 'independently_powered_ic' ||
-    !empty(component.model) ||
-    !empty(component.package_units) ||
-    !empty(component.power_unit_connections) ||
+    Object.keys(component.model ?? {}).length ||
     (component.pins_unobserved !== undefined &&
       (!Array.isArray(component.pins_unobserved) || component.pins_unobserved.length))
   )
     reject('unsupported ADS8681W model or hidden-pin configuration');
-  for (const [table, pins] of [
-    [component.terminals, SIGNALS],
-    [component.power_terminals, POWER],
-  ]) {
-    if (
-      !exact(table, pins) ||
-      pins.some(
-        (pin) => typeof table[pin] !== 'string' || !table[pin].trim() || !has(ir.nets, table[pin]),
-      )
-    )
-      reject('ADS8681W requires exactly all 16 connected numbered RUM pins');
-  }
-  if (
-    !Array.isArray(component.required_supply_pins) ||
-    component.required_supply_pins.length !== POWER.length ||
-    !POWER.every((pin) => component.required_supply_pins.includes(pin))
-  )
-    reject('ADS8681W requires all five supply and return pins');
-  const findings = checkAds8681wRoles(component, ir.nets);
-  if (findings.some(({ severity }) => severity === 'error'))
-    reject('ADS8681W pin roles or domain connectivity are inconsistent');
+  const findings = checkAds8681wPins(component, ir.nets, reject);
   text(component.id);
   for (const net of [
     ...Object.values(component.terminals),
@@ -81,7 +51,7 @@ export function ads8681wVisibleDomains(row) {
   return [
     ['analog', ['5', '6']],
     ['digital', ['7', '8', '9', '10', '11', '12', '13']],
-    ['power', row.supply_pins_rendered ? POWER : []],
+    ['power', row.supply_pins_rendered ? ADC_POWER : []],
     ['reference', row.reference_voltage_pins_rendered ? ['2', '4'] : ['4']],
   ];
 }

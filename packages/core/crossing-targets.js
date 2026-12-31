@@ -17,6 +17,29 @@ export function isOpenCrossingQuestion(status) {
   return status === undefined || status === 'unresolved';
 }
 
+// A crossing alias can also name a symbol or the whole sheet. Only a
+// connectivity choice is unambiguous when the target string is shared.
+export function hasSymbolTargetConflict(ir, owners) {
+  const shared = new Set();
+  for (const { target, alternatives } of ir.uncertainties ?? []) {
+    if (!owners.has(target)) continue;
+    if (alternatives?.includes('IEC') && alternatives.includes('GB/T')) return true;
+    if (
+      alternatives?.length === 2 &&
+      alternatives.includes('connected') &&
+      alternatives.includes('disconnected')
+    )
+      continue;
+    shared.add(target);
+  }
+  return (
+    shared.size > 0 &&
+    (shared.has('interpretation.detected_families') ||
+      ir.observations.symbols?.some((s) => shared.has(s.id)) ||
+      ir.components?.some((c) => shared.has(c.symbol_observation)))
+  );
+}
+
 /** Keys only a crossing observation may carry; an uncertainty repeating them
  * could later be mistaken for a confirmed crossing record. */
 export const CROSSING_ONLY_FIELDS = Object.freeze([
@@ -42,6 +65,7 @@ export function hasOpenQuestions(ir) {
   if (!ir.uncertainties?.length) return false;
   const crossings = new Map((ir.observations?.crossings ?? []).map((x) => [x.id, x]));
   const owners = crossingTargetOwners(crossings.keys());
+  if (hasSymbolTargetConflict(ir, owners)) return true;
   return ir.uncertainties.some(({ target, resolution_status }) => {
     const crossing = crossings.get(owners.get(target));
     return (

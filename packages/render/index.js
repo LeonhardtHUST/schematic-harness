@@ -11,6 +11,7 @@ import {
   topologyFingerprint,
 } from '../core/index.js';
 import { requireRecord, has } from '../core/data.js';
+import { checkGenericPins, TWO_PIN_CODES } from '../core/component-pins.js';
 import { canonicalLogicType, LOGIC_GATE_TYPES } from '../core/logic-styles.js';
 import { text, xml } from './escape.js';
 import { assertRenderVerification } from './verification.js';
@@ -23,13 +24,6 @@ import { planPullupOmissions } from './pullup-presentation.js';
 import { symbolReference } from './symbol-reference.js';
 import { auditRecordIds } from './audit-records.js';
 
-const SUPPORTED = new Map([
-  ['passive.resistor', 'R'],
-  ['passive.capacitor', 'C'],
-  ['passive.inductor', 'L'],
-  ['energy.dc_voltage_source', 'V'],
-  ['energy.dc_current_source', 'I'],
-]);
 // Exact type/class pairs observed in image-derived IR. These are presentation
 // aliases only, not proof of a device model or canonical IR classification.
 const PREVIEW_CLASS_ALIASES = new Map([
@@ -49,9 +43,6 @@ function unsupported(message) {
 function label(x, y, value, extra = '') {
   return `<text x="${x}" y="${y}" ${extra}>${xml(value)}</text>`;
 }
-const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
-const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
-
 function crossingLegend(
   { cross, title, wires },
   index,
@@ -415,45 +406,20 @@ export function renderCanvas(ir, options = {}) {
         `${component.id}: switch preview requires an explicit open/closed state and two observed terminals without package power or a device model`,
       );
     }
-    if (!opamp && !switchPreview && !terminalPreview && !SUPPORTED.has(component.type))
+    if (!opamp && !switchPreview && !terminalPreview && !has(TWO_PIN_CODES, component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,
       );
-    const hasConnectedPins = (table, pins) =>
-      table &&
-      Object.keys(table).length === pins.length &&
-      pins.every((pin) => has(table, pin) && typeof table[pin] === 'string' && table[pin].trim());
-    // Reader may transcribe literal polarity keys. Change only where they are
-    // drawn, not the terminal IDs in the report, IR, or any export contract.
-    const polarityPins = ['+', '-'];
-    const svgPins =
-      component.type === 'energy.dc_voltage_source' &&
-      hasConnectedPins(component.terminals, polarityPins)
-        ? polarityPins
-        : null;
-    const signalPins =
-      svgPins ?? (opamp ? OPAMP_SIGNAL_PINS : terminalPreview ? ['1'] : ['1', '2']);
-    if (!hasConnectedPins(component.terminals, signalPins))
-      throw unsupported(
-        `${component.id}: renderer requires exactly connected terminals ${signalPins.join(', ')}`,
-      );
-    if (opamp && !hasConnectedPins(component.power_terminals, OPAMP_POWER_PINS))
-      throw unsupported(
-        `${component.id}: renderer requires exactly connected supply terminals V_PLUS, V_MINUS`,
-      );
-    if (
-      (!opamp && Object.keys(component.power_terminals ?? {}).length) ||
-      Object.keys(component.power_unit_connections ?? {}).length ||
-      Object.keys(component.model ?? {}).length
-    )
+    const signals = checkGenericPins(component, ir.nets, (message) => {
+      throw unsupported(`${component.id}: ${message}`);
+    });
+    const svgPins = signals[0] === '+' ? signals : null;
+    if (Object.keys(component.model ?? {}).length)
       throw unsupported(`${component.id}: unsupported renderer power terminals or model`);
-    const requiredSupplyPins = component.required_supply_pins ?? [];
     if (
       opamp &&
-      ((component.device_class !== undefined &&
-        component.device_class !== 'independently_powered_ic') ||
-        !Array.isArray(requiredSupplyPins) ||
-        requiredSupplyPins.some((pin) => !OPAMP_POWER_PINS.includes(pin)))
+      component.device_class !== undefined &&
+      component.device_class !== 'independently_powered_ic'
     )
       throw unsupported(`${component.id}: unsupported op amp supply configuration`);
     text(component.id);
@@ -529,7 +495,7 @@ export function renderCanvas(ir, options = {}) {
           ? 'switch'
           : terminalPreview
             ? 'terminal-observation'
-            : SUPPORTED.get(component.type),
+            : TWO_PIN_CODES[component.type],
       ...(switchPreview ? { switch_state: component.state } : {}),
       origin,
       power_presentation,
@@ -657,8 +623,9 @@ export function renderCanvas(ir, options = {}) {
   const visible = omitted.size
     ? { ...ir, components: ir.components.filter((c) => !omitted.has(c.id)) }
     : ir;
-  const project = prepare({ ir: visible, layout });
-  const view = scene(project, undefined, new Map(rows.map((r) => [r.component.id, r])));
+  const styles = new Map(rows.map((r) => [r.component.id, r]));
+  const project = prepare({ ir: visible, layout }, styles);
+  const view = scene(project, undefined, styles);
   supplement(
     view,
     rows,

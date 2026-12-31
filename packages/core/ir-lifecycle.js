@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
+import { packageGates, registerPins, supportsPackage } from '../logic-devices/sn74hc.js';
+import { checkAds8681wPins, checkGenericPins, checkLm393Pins } from './component-pins.js';
 import {
   CROSSING_ONLY_FIELDS,
   crossingTargetOwners,
+  hasSymbolTargetConflict,
   isOpenCrossingQuestion,
 } from './crossing-targets.js';
 import { assertSafeData, requireRecord } from './data.js';
@@ -9,6 +12,7 @@ import {
   canReviewAsGate,
   canonicalLogicType,
   familyGroups,
+  LOGIC_GATE_TYPES,
   needsGateReview,
   standaloneGate,
 } from './logic-styles.js';
@@ -43,8 +47,10 @@ export function validateIRLifecycle(ir) {
   const report = analyzeIR(ir);
   if (!report.valid) fail('IR_INVALID', 'IR schema or topology check failed', report.errors);
   const ambiguous = report.topology.ambiguous_crossings;
-  if (ambiguous.length) {
+  if (ambiguous.length || (report.crossings.length && ir.uncertainties?.length)) {
     const owners = crossingTargetOwners(ir.observations.crossings.map(({ id }) => id));
+    if (hasSymbolTargetConflict(ir, owners))
+      fail('IR_INVALID', 'Symbol and crossing questions must have distinct targets');
     const open = new Set();
     for (const { target, resolution_status } of ir.uncertainties ?? []) {
       const owner = owners.get(target);
@@ -55,6 +61,7 @@ export function validateIRLifecycle(ir) {
         fail('IR_UNCERTAINTY_MISSING', `Ambiguous crossing ${id} requires a linked uncertainty`);
     }
   }
+  if (ir.read_status === 'author-confirmed' && ir.provenance?.reader) checkReviewedTerminals(ir);
   return report;
 }
 function sortKeys(value) {
@@ -297,20 +304,6 @@ export function applyReadingConfirmation(state, request) {
   ir.read_status = 'author-confirmed';
   if (!ir.components.length || !validateIRLifecycle(ir).topology.safe_for_full_netlist)
     fail('IR_READING_INCOMPLETE', 'Review the components and all crossings first');
-  for (const chip of ir.components) {
-    const pins = { ...chip.terminals, ...chip.power_terminals, ...chip.power_unit_connections };
-    if (
-      ((chip.device_class === 'logic_gate' || standaloneGate(chip)) &&
-        (!canReviewAsGate(chip) || needsGateReview(chip))) ||
-      chip.pins_unobserved?.length ||
-      !Object.keys(pins).length ||
-      Object.entries(pins).some(([pin, net]) => !pin.trim() || !net?.trim()) ||
-      (chip.required_supply_pins !== undefined &&
-        (!Array.isArray(chip.required_supply_pins) ||
-          chip.required_supply_pins.some((pin) => !Object.hasOwn(pins, pin))))
-    )
-      fail('IR_READING_INCOMPLETE', `Check all terminals of ${chip.id} before review`);
-  }
   const hash = hashIR(ir);
   const revision = state.revision + 1;
   return freeze({
@@ -330,6 +323,46 @@ export function applyReadingConfirmation(state, request) {
       },
     ],
   });
+}
+
+// Apply the same pin checks when confirming a transcription or reopening it.
+function checkReviewedTerminals({ components, nets }) {
+  for (const chip of components) {
+    const pins = { ...chip.terminals, ...chip.power_terminals, ...chip.power_unit_connections };
+    const namedGate =
+      [undefined, 'logic'].includes(chip.device_class) &&
+      LOGIC_GATE_TYPES.includes(canonicalLogicType(chip.type)) &&
+      ['A', 'B', 'Y'].some((pin) => Object.hasOwn(chip.terminals, pin));
+    if (
+      ((chip.device_class === 'logic_gate' || standaloneGate(chip) || namedGate) &&
+        (!canReviewAsGate(chip) || needsGateReview(chip))) ||
+      chip.pins_unobserved?.length ||
+      !Object.keys(pins).length ||
+      Object.entries(pins).some(([pin, net]) => !pin.trim() || !net?.trim()) ||
+      (chip.required_supply_pins !== undefined &&
+        (!Array.isArray(chip.required_supply_pins) ||
+          chip.required_supply_pins.some((pin) => !Object.hasOwn(pins, pin))))
+    )
+      fail('IR_READING_INCOMPLETE', `Check all terminals of ${chip.id} before review`);
+
+    const reject = (message) => fail('IR_READING_INCOMPLETE', `${chip.id}: ${message}`);
+    if (chip.value === 'LM393P') checkLm393Pins(chip, nets, reject);
+    else if (chip.value === 'ADS8681W') checkAds8681wPins(chip, nets, reject);
+    else checkGenericPins(chip, nets, reject);
+
+    if (chip.value !== 'SN74HC74N' && !supportsPackage(chip.value)) continue;
+    // Pin roles are fixed. Use the recorded rail names without inferring voltages.
+    const ground = chip.power_unit_connections?.['7'];
+    const power = chip.power_unit_connections?.['14'];
+    if (!ground || !power || ground === power)
+      fail('IR_READING_INCOMPLETE', `${chip.id}: expected connected, distinct pins 7 and 14`);
+    try {
+      if (chip.value === 'SN74HC74N') registerPins(chip);
+      else packageGates(chip, { ground, power });
+    } catch (error) {
+      fail('IR_READING_INCOMPLETE', error.message);
+    }
+  }
 }
 
 const HISTORY_ACTIONS = new Set([
