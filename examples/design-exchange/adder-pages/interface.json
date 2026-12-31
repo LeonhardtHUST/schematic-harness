@@ -1,0 +1,8 @@
+{
+  "module": "adder_pages",
+  "inputs": ["A", "B", "CIN"],
+  "outputs": ["SUM", "COUT"],
+  "ground": "GND",
+  "power": "VCC",
+  "unused": ["U3.B", "U3.C", "U3.D"]
+}

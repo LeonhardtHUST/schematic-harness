@@ -28,6 +28,21 @@ node scripts/hdl-exchange.mjs --check examples/design-exchange/adder
 
 Connect 管理 `design-exchange/1.0` 外层清单，核实项目、设计、修订及逻辑文件原始摘要，再处理器件库、封装、一脚多焊盘、核网、写入和回读。仅接收逻辑包时保持 `logical_only`。候选布线、装配后的可用性和实板测量均需独立证据。
 
+## 跨页接线和不装配器件
+
+[三页样例](adder-pages/logical.json)沿用[原件](adder/input.ir.json)的接线和署名，设计 ID 为 `nand-adder-pages`，修订为 `"1"`。[身份表](adder-pages/identity.json)把 U1、U2、U3 分别放在 `sheet-xor`、`sheet-sum`、`sheet-carry`。U1 和 U2 隐藏 7、14 脚，接地和供电记录完整。U3 的 6、8、11 脚各占一个独立网络。
+
+导出时，每个网络必须恰有一条导线记录，带一个已声明的网名，列全该网端子，每脚只出现一次。[图稿](adder-pages/input.ir.json)中，X、NAB、NXC、GND 和 VCC 跨页连接。例如，X 的导线同时列出 U1.11、U2.1 和 U2.4。若拆成两条同名导线，即使标签作用域相同，导出器也会拒绝。样例不含图形坐标。
+
+U2 标为不装配（`dnp`），仍保留全部 14 脚。SUM 和 COUT 都依赖 U2。此包只核对逻辑接线（`logical_only`），不验证省去 U2 后的电路功能。`proofs` 为空，原件的证明不适用于本样例。
+
+```sh
+node scripts/hdl-exchange.mjs --check examples/design-exchange/adder-pages
+node scripts/hdl-exchange.mjs examples/design-exchange/adder-pages/input.ir.json \
+  examples/design-exchange/adder-pages/interface.json examples/design-exchange/adder-pages/identity.json adder-pages-copy
+node scripts/hdl-exchange.mjs --check adder-pages-copy
+```
+
 ## 带证明的全加器
 
 [带证据的投影](adder/logical.verified.json)只改动 `proofs`。同一包中的 `logical.json` 保持冻结。以下命令只处理这一版全加器。使用[固定工具链](../../docs/evidence/hdl/ci.md#环境与复现)，将 `lean`、`iverilog` 和 `vvp` 放入 PATH，设置 `YOSYS`。

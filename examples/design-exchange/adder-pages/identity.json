@@ -1,0 +1,106 @@
+{
+  "projectId": "schematic-harness",
+  "designId": "nand-adder-pages",
+  "revision": "1",
+  "irSha256": "0c35f815e7e0fcff8fc77cacaade52f5991980de220898631e8e9e0c716b329e",
+  "interfaceSha256": "c29cffd41b60fa1c591f917e504858141c936b34064c91d854a8ca79b630d745",
+  "packages": [
+    {
+      "id": "pkg-1",
+      "sheetInstanceId": "sheet-xor",
+      "componentId": "U1",
+      "population": "fitted",
+      "hiddenSupplyPins": [
+        "7",
+        "14"
+      ]
+    },
+    {
+      "id": "pkg-2",
+      "sheetInstanceId": "sheet-sum",
+      "componentId": "U2",
+      "population": "dnp",
+      "hiddenSupplyPins": [
+        "7",
+        "14"
+      ]
+    },
+    {
+      "id": "pkg-3",
+      "sheetInstanceId": "sheet-carry",
+      "componentId": "U3",
+      "population": "fitted",
+      "hiddenSupplyPins": []
+    }
+  ],
+  "nets": [
+    {
+      "id": "net-1",
+      "name": "A"
+    },
+    {
+      "id": "net-2",
+      "name": "B"
+    },
+    {
+      "id": "net-3",
+      "name": "NAB"
+    },
+    {
+      "id": "net-4",
+      "name": "N1"
+    },
+    {
+      "id": "net-5",
+      "name": "N2"
+    },
+    {
+      "id": "net-6",
+      "name": "X"
+    },
+    {
+      "id": "net-7",
+      "name": "GND"
+    },
+    {
+      "id": "net-8",
+      "name": "VCC"
+    },
+    {
+      "id": "net-9",
+      "name": "CIN"
+    },
+    {
+      "id": "net-10",
+      "name": "NXC"
+    },
+    {
+      "id": "net-11",
+      "name": "N3"
+    },
+    {
+      "id": "net-12",
+      "name": "N4"
+    },
+    {
+      "id": "net-13",
+      "name": "SUM"
+    },
+    {
+      "id": "net-14",
+      "name": "COUT"
+    },
+    {
+      "id": "net-15",
+      "name": "NC1"
+    },
+    {
+      "id": "net-16",
+      "name": "NC2"
+    },
+    {
+      "id": "net-17",
+      "name": "NC3"
+    }
+  ]
+}

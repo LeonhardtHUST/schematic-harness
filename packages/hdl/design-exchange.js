@@ -50,6 +50,24 @@ function netKind(contract, name) {
   return 'internal';
 }
 
+// The exchange profile needs explicit connectivity. General schematic
+// observations can be partial or merge same-name labels within one sheet.
+function observedPins(ir, nets) {
+  const remaining = new Set(nets.keys());
+  const pins = new Map();
+  for (const wire of ir.observations.wires) {
+    const labels = wire.net_labels;
+    if (labels?.length !== 1 || !remaining.delete(labels[0]) || !wire.pins?.length)
+      throw Error('Expected one complete, labelled wire per net: ' + wire.id);
+    for (const pin of wire.pins) {
+      if (pins.has(pin)) throw Error('Repeated observed pin: ' + pin);
+      pins.set(pin, labels[0]);
+    }
+  }
+  if (remaining.size) throw Error('Missing observed wire: ' + remaining.values().next().value);
+  return pins;
+}
+
 // The author supplies durable IDs. A new name, page or board position is
 // never evidence that two components belong to the same package.
 export async function projectLogical(files) {
@@ -89,12 +107,16 @@ export async function projectLogical(files) {
   const chips = new Map(ir.components.map((c) => [c.id, c]));
   bind(ids.packages, 'componentId', [...chips.keys()]);
   const nets = bind(ids.nets, 'name', Object.keys(ir.nets));
+  const observed = observedPins(ir, nets);
   const terminals = [];
   const packages = ids.packages.map(({ hiddenSupplyPins, ...pkg }) => {
     const chip = chips.get(pkg.componentId);
     if (chip.device_kind !== 'logic_gate_ic' || !chip.package_units)
       throw Error('A physical logic package is required');
     function terminal(pinNumber, unitId, role, net, unused) {
+      const pin = chip.id + '.' + pinNumber;
+      if (observed.get(pin) !== net) throw Error('Missing or conflicting observed pin: ' + pin);
+      observed.delete(pin);
       terminals.push({
         id: pkg.id + '.' + pinNumber,
         packageId: pkg.id,
@@ -120,6 +142,7 @@ export async function projectLogical(files) {
       terminal(pin, null, net === contract.ground ? 'GND' : 'VCC', net, false);
     return { ...pkg, partNumber: chip.value, units };
   });
+  if (observed.size) throw Error('Unexpected observed pin: ' + observed.keys().next().value);
   uniqueIds(terminals, 'terminal');
   const { projectId, designId, revision } = ids;
   const logical = {

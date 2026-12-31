@@ -1,0 +1,438 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "nand-adder-pages",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated",
+    "url": "https://commons.wikimedia.org/wiki/File:Full_Adder_using_NAND_gates.svg",
+    "reference": "Trex4321, Full Adder using NAND gates (2021, CC0). Nine NAND functions mapped here to three SN74HC00N packages. Pin assignment and unused input terminations follow TI SCLS181H sections 5 and 8.4, https://www.ti.com/lit/ds/symlink/sn74hc00.pdf."
+  },
+  "interpretation": {
+    "detected_families": [
+      "unknown"
+    ],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "从 examples/design-exchange/adder/input.ir.json 派生，保留原接线。页面归属、隐藏电源脚与装配状态见 identity.json。",
+      "每个网络的导线记录列出全部引脚。跨页网络 X、NAB、NXC、GND 和 VCC 的标签作用域为 drawing，不含坐标。",
+      "U2 标为不装配，仍保留它与 SUM 和进位路径的连接。此样本只演示逻辑接线，不验证装配后的功能。",
+      "U3.B、U3.C 和 U3.D 的输入接地，各自的输出 NC1、NC2 和 NC3 独立。"
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "logic_basic.nand",
+      "value": "SN74HC00N",
+      "device_kind": "logic_gate_ic",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "1": "A",
+        "2": "B",
+        "3": "NAB",
+        "4": "A",
+        "5": "NAB",
+        "6": "N1",
+        "8": "N2",
+        "9": "NAB",
+        "10": "B",
+        "11": "X",
+        "12": "N1",
+        "13": "N2"
+      },
+      "power_unit_connections": {
+        "7": "GND",
+        "14": "VCC"
+      },
+      "required_supply_pins": [
+        "7",
+        "14"
+      ],
+      "package_units": {
+        "A": {
+          "A": "1",
+          "B": "2",
+          "Y": "3"
+        },
+        "B": {
+          "A": "4",
+          "B": "5",
+          "Y": "6"
+        },
+        "C": {
+          "A": "9",
+          "B": "10",
+          "Y": "8"
+        },
+        "D": {
+          "A": "12",
+          "B": "13",
+          "Y": "11"
+        }
+      }
+    },
+    {
+      "id": "U2",
+      "type": "logic_basic.nand",
+      "value": "SN74HC00N",
+      "device_kind": "logic_gate_ic",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "1": "X",
+        "2": "CIN",
+        "3": "NXC",
+        "4": "X",
+        "5": "NXC",
+        "6": "N3",
+        "8": "N4",
+        "9": "NXC",
+        "10": "CIN",
+        "11": "SUM",
+        "12": "N3",
+        "13": "N4"
+      },
+      "power_unit_connections": {
+        "7": "GND",
+        "14": "VCC"
+      },
+      "required_supply_pins": [
+        "7",
+        "14"
+      ],
+      "package_units": {
+        "A": {
+          "A": "1",
+          "B": "2",
+          "Y": "3"
+        },
+        "B": {
+          "A": "4",
+          "B": "5",
+          "Y": "6"
+        },
+        "C": {
+          "A": "9",
+          "B": "10",
+          "Y": "8"
+        },
+        "D": {
+          "A": "12",
+          "B": "13",
+          "Y": "11"
+        }
+      }
+    },
+    {
+      "id": "U3",
+      "type": "logic_basic.nand",
+      "value": "SN74HC00N",
+      "device_kind": "logic_gate_ic",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "1": "NAB",
+        "2": "NXC",
+        "3": "COUT",
+        "4": "GND",
+        "5": "GND",
+        "6": "NC1",
+        "8": "NC2",
+        "9": "GND",
+        "10": "GND",
+        "11": "NC3",
+        "12": "GND",
+        "13": "GND"
+      },
+      "power_unit_connections": {
+        "7": "GND",
+        "14": "VCC"
+      },
+      "required_supply_pins": [
+        "7",
+        "14"
+      ],
+      "package_units": {
+        "A": {
+          "A": "1",
+          "B": "2",
+          "Y": "3"
+        },
+        "B": {
+          "A": "4",
+          "B": "5",
+          "Y": "6"
+        },
+        "C": {
+          "A": "9",
+          "B": "10",
+          "Y": "8"
+        },
+        "D": {
+          "A": "12",
+          "B": "13",
+          "Y": "11"
+        }
+      }
+    }
+  ],
+  "nets": {
+    "A": {
+      "origin": "generated"
+    },
+    "B": {
+      "origin": "generated"
+    },
+    "NAB": {
+      "origin": "generated"
+    },
+    "N1": {
+      "origin": "generated"
+    },
+    "N2": {
+      "origin": "generated"
+    },
+    "X": {
+      "origin": "generated"
+    },
+    "GND": {
+      "origin": "generated",
+      "spice_ground": true
+    },
+    "VCC": {
+      "origin": "generated"
+    },
+    "CIN": {
+      "origin": "generated"
+    },
+    "NXC": {
+      "origin": "generated"
+    },
+    "N3": {
+      "origin": "generated"
+    },
+    "N4": {
+      "origin": "generated"
+    },
+    "SUM": {
+      "origin": "generated"
+    },
+    "COUT": {
+      "origin": "generated"
+    },
+    "NC1": {
+      "origin": "generated"
+    },
+    "NC2": {
+      "origin": "generated"
+    },
+    "NC3": {
+      "origin": "generated"
+    }
+  },
+  "observations": {
+    "wires": [
+      {
+        "id": "w_a",
+        "pins": [
+          "U1.1",
+          "U1.4"
+        ],
+        "net_labels": [
+          "A"
+        ],
+        "label_scope": "sheet-xor"
+      },
+      {
+        "id": "w_b",
+        "pins": [
+          "U1.2",
+          "U1.10"
+        ],
+        "net_labels": [
+          "B"
+        ],
+        "label_scope": "sheet-xor"
+      },
+      {
+        "id": "w_nab",
+        "pins": [
+          "U1.3",
+          "U1.5",
+          "U1.9",
+          "U3.1"
+        ],
+        "net_labels": [
+          "NAB"
+        ],
+        "label_scope": "drawing"
+      },
+      {
+        "id": "w_n1",
+        "pins": [
+          "U1.6",
+          "U1.12"
+        ],
+        "net_labels": [
+          "N1"
+        ],
+        "label_scope": "sheet-xor"
+      },
+      {
+        "id": "w_n2",
+        "pins": [
+          "U1.8",
+          "U1.13"
+        ],
+        "net_labels": [
+          "N2"
+        ],
+        "label_scope": "sheet-xor"
+      },
+      {
+        "id": "w_x",
+        "pins": [
+          "U1.11",
+          "U2.1",
+          "U2.4"
+        ],
+        "net_labels": [
+          "X"
+        ],
+        "label_scope": "drawing"
+      },
+      {
+        "id": "w_gnd",
+        "pins": [
+          "U1.7",
+          "U2.7",
+          "U3.4",
+          "U3.5",
+          "U3.9",
+          "U3.10",
+          "U3.12",
+          "U3.13",
+          "U3.7"
+        ],
+        "net_labels": [
+          "GND"
+        ],
+        "label_scope": "drawing"
+      },
+      {
+        "id": "w_vcc",
+        "pins": [
+          "U1.14",
+          "U2.14",
+          "U3.14"
+        ],
+        "net_labels": [
+          "VCC"
+        ],
+        "label_scope": "drawing"
+      },
+      {
+        "id": "w_cin",
+        "pins": [
+          "U2.2",
+          "U2.10"
+        ],
+        "net_labels": [
+          "CIN"
+        ],
+        "label_scope": "sheet-sum"
+      },
+      {
+        "id": "w_nxc",
+        "pins": [
+          "U2.3",
+          "U2.5",
+          "U2.9",
+          "U3.2"
+        ],
+        "net_labels": [
+          "NXC"
+        ],
+        "label_scope": "drawing"
+      },
+      {
+        "id": "w_n3",
+        "pins": [
+          "U2.6",
+          "U2.12"
+        ],
+        "net_labels": [
+          "N3"
+        ],
+        "label_scope": "sheet-sum"
+      },
+      {
+        "id": "w_n4",
+        "pins": [
+          "U2.8",
+          "U2.13"
+        ],
+        "net_labels": [
+          "N4"
+        ],
+        "label_scope": "sheet-sum"
+      },
+      {
+        "id": "w_sum",
+        "pins": [
+          "U2.11"
+        ],
+        "net_labels": [
+          "SUM"
+        ],
+        "label_scope": "sheet-sum"
+      },
+      {
+        "id": "w_cout",
+        "pins": [
+          "U3.3"
+        ],
+        "net_labels": [
+          "COUT"
+        ],
+        "label_scope": "sheet-carry"
+      },
+      {
+        "id": "w_nc1",
+        "pins": [
+          "U3.6"
+        ],
+        "net_labels": [
+          "NC1"
+        ],
+        "label_scope": "sheet-carry"
+      },
+      {
+        "id": "w_nc2",
+        "pins": [
+          "U3.8"
+        ],
+        "net_labels": [
+          "NC2"
+        ],
+        "label_scope": "sheet-carry"
+      },
+      {
+        "id": "w_nc3",
+        "pins": [
+          "U3.11"
+        ],
+        "net_labels": [
+          "NC3"
+        ],
+        "label_scope": "sheet-carry"
+      }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": {
+    "preset": "default",
+    "backend": "auto",
+    "crossing_compatibility": "standard"
+  }
+}
