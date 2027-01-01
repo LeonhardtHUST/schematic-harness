@@ -30,3 +30,7 @@ __pycache__/
 docs/standards/
 标准化图元参考包*/
 标准化图元参考包*.zip
+
+# Local agent instructions
+/AGENTS.local.md
+/.local/
