@@ -1,7 +1,9 @@
 // Only the checked-in Lean modules are compiled. The user supplies source
 // and JSON data. No candidate-provided scripts, HDL or proof code are run.
 import assert from 'node:assert/strict';
+import { elaborationGoals as goals } from '../../../packages/hdl/design-binding.js';
 import { spawnSync } from 'node:child_process';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,30 +42,6 @@ const local = (file) => join(cwd, file);
 const read = (file) => readFileSync(local(file), 'utf8');
 const write = (file, data) => writeFileSync(local(file), data);
 const sha = (text) => createHash('sha256').update(text).digest('hex');
-const goals = [
-  'Hierarchy.tailSound',
-  'Hierarchy.tailComplete',
-  'Hierarchy.count',
-  'Hierarchy.index',
-  'Hierarchy.stepSound',
-  'Hierarchy.stepComplete',
-  'Hierarchy.runSound',
-  'Hierarchy.runComplete',
-  'Hierarchy.certify',
-  'Hierarchy.complete',
-  'Hierarchy.unique',
-  'Hierarchy.Packed.rangeAt',
-  'Hierarchy.Packed.laneAt',
-  'Hierarchy.Packed.bodySound',
-  'Hierarchy.Packed.sound',
-  'Hierarchy.Design.chain',
-  'Hierarchy.Design.lexical',
-  'Hierarchy.Design.expansion',
-  'Hierarchy.Design.packedBits',
-  'Hierarchy.Design.graph',
-  'Hierarchy.Design.verified',
-  'AuditDesign.binding',
-];
 const auditLog = goals.map((goal) => "'" + goal + "' does not depend on any axioms").join('\n');
 function run(cmd, args, status = 0) {
   const child = spawnSync(
@@ -73,7 +51,7 @@ function run(cmd, args, status = 0) {
       cwd,
       env: { ...process.env, LEAN_PATH: cwd },
       encoding: 'utf8',
-      timeout: 180000,
+      ...auditLimits(),
     },
   );
   if (child.error) throw child.error;

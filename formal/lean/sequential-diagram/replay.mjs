@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { diagramGoals as goals } from '../../../packages/hdl/design-binding.js';
+import {
+  diagramGoals as goals,
+  directRegisterLimit,
+  sharedHintLimit,
+} from '../../../packages/hdl/design-binding.js';
 import { parseUniqueJson } from '../../../packages/core/json-text.js';
 import {
   checkSequentialDiagram,
@@ -16,11 +21,20 @@ import { readSequentialHierarchy } from '../../../packages/hdl/sequential-hierar
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { check: { type: 'string' }, segmented: { type: 'boolean' } },
+  options: {
+    check: { type: 'string' },
+    segmented: { type: 'boolean' },
+    indexed: { type: 'boolean' },
+  },
 });
 const example = values.check === undefined;
-if (positionals.length !== (example ? 0 : 1) || (example && values.segmented))
-  throw Error('Use --check sequential.json diagram.json [--segmented]');
+const staged = values.segmented || values.indexed;
+if (
+  positionals.length !== (example ? 0 : 1) ||
+  (example && staged) ||
+  (values.segmented && values.indexed)
+)
+  throw Error('Use --check sequential.json diagram.json [--segmented | --indexed]');
 const modules = [
   '../Lowering',
   '../sequential/Sequential',
@@ -62,17 +76,19 @@ const project = parseUniqueJson(diagram);
 const sheet = project.format === 'schematic-project/1' ? project.ir : project;
 const { bits } = checkSequentialDiagram(ir, sheet);
 const wires = sequentialWireHints(ir);
-const wide = wires.length > 40;
-if (wide || values.segmented)
+const wide = wires.length > sharedHintLimit;
+const banked = values.indexed && bits.length > directRegisterLimit;
+if (wide || staged)
   modules.splice(
     modules.indexOf('DiagramProof'),
     0,
     '../scaled/ConeIndex',
-    ...(values.segmented
+    ...(staged
       ? [
           '../scaled/ConeLookup',
           '../artifact-json/ArtifactChunks',
-          '../artifact-json/ArtifactBoard',
+          values.indexed ? '../scaled/ConeSchedule' : '../artifact-json/ArtifactBoard',
+          ...(banked ? ['../artifact-json/ArtifactIndexed'] : []),
           '../artifact-json/ArtifactDrivers',
         ]
       : []),
@@ -105,11 +121,9 @@ function lean(args, status = 0) {
     {
       env,
       cwd: dir,
-      timeout: 180000,
-      killSignal: 'SIGKILL',
+      ...auditLimits(),
       maxBuffer: 256 * 1024,
       encoding: 'utf8',
-      windowsHide: true,
     },
   );
   if (result.error) throw result.error;
@@ -169,16 +183,21 @@ function controls() {
 }
 try {
   const hashes = {};
+  const templates = values.indexed
+    ? {
+        'ArtifactDrivers.lean': banked
+          ? '../artifact-json/ArtifactBanks.lean'
+          : '../artifact-json/ArtifactIndexed.lean',
+        'DiagramProof.lean': '../artifact-json/ArtifactLayout.lean',
+      }
+    : values.segmented
+      ? { 'DiagramProof.lean': '../artifact-json/ArtifactDrawing.lean' }
+      : wide
+        ? { 'DiagramProof.lean': 'WideProof.lean' }
+        : {};
   for (const file of ['../lean-toolchain', ...modules.map((m) => m + '.lean')]) {
     const name = basename(file);
-    const src =
-      file !== 'DiagramProof.lean'
-        ? file
-        : values.segmented
-          ? '../artifact-json/ArtifactDrawing.lean'
-          : wide
-            ? 'WideProof.lean'
-            : file;
+    const src = templates[name] ?? file;
     copyFileSync(new URL(src, import.meta.url), path(name));
     hashes[basename(src)] = sha(readFileSync(path(name)));
   }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { compositionGoals as sourceGoals } from '../../../packages/hdl/design-binding.js';
 import { spawnSync } from 'node:child_process';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,26 +38,6 @@ const inputs = [
   'Emission',
   'ReadComposition',
 ];
-const sourceGoals = [
-  'HDL.accepted',
-  'HDL.deterministic',
-  'HDL.total',
-  'HDL.uniqueOutputs',
-  'HDL.sameCorrect',
-  'SV.traces',
-  'Composition.shared',
-  'Composition.isolated',
-  'Composition.changeView',
-  'Composition.composeEq',
-  'Composition.solutions',
-  'Composition.sampled',
-  'Composition.simultaneous',
-  'Composition.traces',
-  'Composition.verified',
-  'CompositionProof.evidence',
-  'CompositionProof.correct',
-  'CompositionAudit.binding',
-];
 const flatGoals = [
   'Composition.seedKeys',
   'Composition.emitStep',
@@ -80,8 +62,7 @@ function lean(args, code = 0) {
     ['-j', '1', '-s', '65536', '-M', '2048', ...args],
     {
       cwd: dir,
-      timeout: 180000,
-      killSignal: 'SIGKILL',
+      ...auditLimits(),
       maxBuffer: 256 * 1024,
       encoding: 'utf8',
       env: { ...process.env, LEAN_PATH: dir },

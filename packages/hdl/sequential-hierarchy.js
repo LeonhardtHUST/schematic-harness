@@ -2,7 +2,7 @@ import { dataKeys } from '../logic/data.js';
 import { topologicalNodes } from '../logic/index.js';
 import { packedBits } from '../logic/packed-bits.js';
 import { validateSequentialVector } from '../logic/sequential-vector.js';
-import { evaluate, bounded, readConstant, readParameters } from './parameters.js';
+import { evaluate, bounded, readConstant, readParameters, parseParameters } from './parameters.js';
 import { tokenizeVerilog, VerilogError } from './read-verilog.js';
 import { readSequential, validSequentialName } from './sequential.js';
 
@@ -18,6 +18,15 @@ function reader(tokens, pos = 0) {
   const id = () =>
     validSequentialName(peek().text) ? take() : fail(peek(), 'expected identifier');
   return { peek, take, accept, expect, id, position: () => pos };
+}
+
+// Both the server and the open-document verifier use this register order.
+export function readTemporalDesign({ source, top, params, kind }) {
+  const parameters = parseParameters(params);
+  if (kind === 'composition') return readSequentialHierarchy(source, { top, parameters });
+  const parsed = readSequential(source, { vector: true, parameters });
+  parsed.ir.core.logic.nodes = topologicalNodes(parsed.ir.core.logic);
+  return parsed;
 }
 
 // Structural modules connect whole buses. Only the stateful leaves

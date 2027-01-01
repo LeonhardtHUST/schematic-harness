@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { witnessGoals as goals } from '../../../packages/hdl/design-binding.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,19 +24,6 @@ const modules = [
     (m) => '../elaboration/' + m,
   ),
   'Witness',
-];
-const goals = [
-  'Temporal.lossless',
-  'Temporal.done',
-  'Witness.full',
-  'Witness.exactDecode',
-  'Witness.exactGraph',
-  'Witness.unique',
-  'Hierarchy.Design.verified',
-  'WitnessProof.witness',
-  'WitnessProof.logic',
-  'WitnessProof.correct',
-  'WitnessAudit.binding',
 ];
 const dir = mkdtempSync(join(tmpdir(), 'lean-elaboration-json-'));
 const { write, sha, lean, compile, build } = kernel(dir);

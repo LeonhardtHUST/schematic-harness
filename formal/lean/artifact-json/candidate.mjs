@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { parseUniqueJson } from '../../../packages/core/json-text.js';
 import { parseParameters } from '../../../packages/hdl/parameters.js';
-import { tokenizeVerilog } from '../../../packages/hdl/read-verilog.js';
+import { sharedSourceHints } from '../../../packages/hdl/design.js';
 import { readSequentialHierarchy } from '../../../packages/hdl/sequential-hierarchy.js';
 import { readSequential } from '../../../packages/hdl/sequential.js';
 import {
@@ -19,10 +19,7 @@ export function prepare(files, top, param = []) {
   if (!hierarchical && !drawing) throw Error('Expected instances or diagram');
   const source = files['source.sv'];
   const parameters = parseParameters(param);
-  const tokens = tokenizeVerilog(source, { hierarchy: true, sequential: true, ranges: true })
-    .slice(0, -1)
-    .map((t) => t.text);
-  const overrides = Object.entries(parameters).map(([name, value]) => ({ name, value }));
+  const hints = sharedSourceHints(source, top, parameters);
   const parsed = hierarchical
     ? readSequentialHierarchy(source, { top, parameters })
     : readSequential(source, { vector: true, parameters });
@@ -38,18 +35,24 @@ export function prepare(files, top, param = []) {
   const sheet = drawing ? parseUniqueJson(files['diagram.json']) : null;
   if (drawing) checkSequentialDiagram(ir, sheet);
   const wires = drawing ? sequentialWireHints(ir) : undefined;
+  const paths = instances.map((i) => i.path);
+  const sourceRecord = {
+    ...summary,
+    overrides: hints.overrides,
+    tokens: hints.tokens.length,
+    clock: ir.core.clock,
+    reset: ir.core.reset,
+  };
+  if (hierarchical) {
+    delete sourceRecord.vector;
+    sourceRecord.paths = paths;
+  }
   return {
     files,
-    hints: JSON.stringify({ top, vector: true, overrides, tokens }),
+    hints: JSON.stringify(hints),
     wires,
     temporal: summary,
-    source: {
-      ...summary,
-      overrides,
-      tokens: tokens.length,
-      clock: ir.core.clock,
-      reset: ir.core.reset,
-    },
+    source: sourceRecord,
     diagram: sheet && {
       module: sheet.document_id,
       registers: summary.registers,
@@ -58,7 +61,7 @@ export function prepare(files, top, param = []) {
     summary: {
       module: top,
       parameters: summary.parameters,
-      paths: instances.map((i) => i.path),
+      paths,
       registers: summary.registers,
       components: sheet?.components.length ?? 0,
     },

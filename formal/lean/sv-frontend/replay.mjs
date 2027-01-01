@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,15 +17,20 @@ const { values } = parseArgs({
     check: { type: 'string' },
     vector: { type: 'boolean' },
     segmented: { type: 'boolean' },
+    indexed: { type: 'boolean' },
     param: { type: 'string', multiple: true },
     ir: { type: 'string' },
   },
 });
+const staged = values.segmented || values.indexed;
 if (
   (values.check === undefined && Object.keys(values).length) ||
-  (values.segmented && !values.vector)
+  (staged && !values.vector) ||
+  (values.segmented && values.indexed)
 )
-  throw Error('Use --check FILE.sv [--vector [--segmented]] [--param W=3] [--ir sequential.json]');
+  throw Error(
+    'Use --check FILE.sv [--vector [--segmented | --indexed]] [--param W=3] [--ir sequential.json]',
+  );
 const inputs = [
   '../Lowering',
   '../sequential/Sequential',
@@ -35,12 +41,23 @@ const inputs = [
   'SVGrammar',
   'SVTrace',
   'ReadSV',
-  ...(values.segmented
+  ...(staged
     ? [
         '../scaled/ConeIndex',
         '../temporal-json/Temporal',
         '../temporal-json/ReadTemporal',
         '../artifact-json/ArtifactChunks',
+      ]
+    : []),
+  ...(values.indexed
+    ? [
+        '../physical/Encoded',
+        '../physical/PinLogic',
+        '../scaled/ConeLookup',
+        '../scaled/ConeSchedule',
+        '../scaled/ConeTheory',
+        '../nested/IndexedOutputs',
+        '../artifact-json/ParseStep',
       ]
     : []),
 ];
@@ -59,11 +76,10 @@ const expected = (names) =>
 function lean(args, code = 0) {
   const result = spawnSync(
     process.env.SCHEMATIC_LEAN || 'lean',
-    ['-j', '1', '-s', '65536', '-M', values.segmented ? '1536' : '2048', ...args],
+    ['-j', '1', '-s', '65536', '-M', staged ? '1536' : '2048', ...args],
     {
       cwd: dir,
-      timeout: values.segmented ? 180000 : 300000,
-      killSignal: 'SIGKILL',
+      ...auditLimits(staged ? 180000 : 300000),
       maxBuffer: 256 * 1024,
       encoding: 'utf8',
       env: { ...process.env, LEAN_PATH: dir },
@@ -85,6 +101,7 @@ function compile(name) {
 }
 function prove({ files, summary }) {
   for (const [name, content] of Object.entries(files)) write(name, content);
+  if (values.indexed) compile('ArtifactCut');
   compile('SVEvidence');
   compile('SVProof');
   assert.equal(lean(['SVAudit.lean']), expected(goals));
@@ -170,10 +187,19 @@ try {
       : [values];
   const candidates = cases.map((opts, i) => prepare(opts, path('out' + i)));
   const hashes = {};
+  const templates = values.indexed
+    ? {
+        'ReadTemporal.lean': '../artifact-json/ArtifactReader.lean',
+        'SVEvidence.lean': '../artifact-json/ArtifactVector.lean',
+      }
+    : values.segmented
+      ? { 'SVEvidence.lean': '../artifact-json/ArtifactSource.lean' }
+      : {};
   for (const file of [
     '../lean-toolchain',
     ...[
       ...inputs,
+      ...(values.indexed ? ['../artifact-json/ArtifactCut'] : []),
       'SVEvidence',
       'SVProof',
       'SVAudit',
@@ -183,10 +209,7 @@ try {
     ].map((n) => n + '.lean'),
   ]) {
     const name = basename(file);
-    const src =
-      values.segmented && file === 'SVEvidence.lean'
-        ? '../artifact-json/ArtifactSource.lean'
-        : file;
+    const src = templates[name] ?? file;
     copyFileSync(new URL(src, import.meta.url), path(name));
     hashes[basename(src)] = sha(name);
   }

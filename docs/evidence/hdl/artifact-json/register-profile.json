@@ -1,0 +1,133 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "hashes": {
+    "source.sv": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+    "sequential.json": "7a03c4424d6deb1debc25824be3733b0ec664195ac7b73e142c0f5fa89211f93",
+    "parameters.json": "c4c71efd8b11894901682e09309113a7445742373d0e7a446b6bd09d742c9e68",
+    "diagram.json": "67668886140b9b807d95a47e769b689826d6ee59ed7b8908c033a625970f061a",
+    "hints.json": "950a164513c32315f782380c280c1f250b94f48285187812ac190abbb6993db1"
+  },
+  "templates": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+    "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+    "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+    "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+    "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+    "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+    "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+    "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+    "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+    "ArtifactBanks.lean": "8a810b3add5a696fcb0ed5e5ffb5ba2f0acbe87876781929833a47cf0caf96ea",
+    "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+    "BankAudit.lean": "e59b11eb68c4e1a014bc40cb5a0a45f2fc97b4874895a4d744bb5231465b8a2e"
+  },
+  "samples": [
+    {
+      "name": "direct",
+      "seconds": 5.96,
+      "user": 5.08,
+      "system": 0.87,
+      "peakKiB": 1341840,
+      "start": 3085356,
+      "end": 51772343,
+      "heartbeats": 48686987
+    },
+    {
+      "name": "halves",
+      "seconds": 5.92,
+      "user": 5.37,
+      "system": 0.54,
+      "peakKiB": 1024512,
+      "start": 3085355,
+      "end": 54188708,
+      "heartbeats": 51103353
+    },
+    {
+      "name": "quarters",
+      "seconds": 6.19,
+      "user": 5.7,
+      "system": 0.48,
+      "peakKiB": 835912,
+      "start": 3085356,
+      "end": 59171652,
+      "heartbeats": 56086296
+    },
+    {
+      "name": "indexed",
+      "seconds": 5.85,
+      "user": 5.47,
+      "system": 0.37,
+      "peakKiB": 740652,
+      "start": 3085357,
+      "end": 49581988,
+      "heartbeats": 46496631
+    },
+    {
+      "name": "indexed",
+      "seconds": 5.95,
+      "user": 5.58,
+      "system": 0.36,
+      "peakKiB": 740652,
+      "start": 3085357,
+      "end": 49581986,
+      "heartbeats": 46496629
+    },
+    {
+      "name": "quarters",
+      "seconds": 6.25,
+      "user": 5.8,
+      "system": 0.44,
+      "peakKiB": 835992,
+      "start": 3085356,
+      "end": 59171652,
+      "heartbeats": 56086296
+    },
+    {
+      "name": "halves",
+      "seconds": 5.7,
+      "user": 5.04,
+      "system": 0.65,
+      "peakKiB": 1024432,
+      "start": 3085356,
+      "end": 54188709,
+      "heartbeats": 51103353
+    },
+    {
+      "name": "direct",
+      "seconds": 5.45,
+      "user": 4.72,
+      "system": 0.73,
+      "peakKiB": 1341804,
+      "start": 3085356,
+      "end": 51772343,
+      "heartbeats": 48686987
+    }
+  ],
+  "audit": {
+    "goals": [
+      "Bank.join",
+      "Bank.halves",
+      "DiagramProof.channels",
+      "DiagramProof.schematic",
+      "BankAudit.spare"
+    ],
+    "axioms": []
+  }
+}

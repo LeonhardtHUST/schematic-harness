@@ -52,6 +52,32 @@ test('kernel receipts cover compact scalar and indented vector JSON independentl
   }
 });
 
+test('the indexed parser binds the same scalar and vector plus a net named logic', () => {
+  const indexed = report('temporal-json/indexed');
+  for (const field of ['version', 'goals', 'axioms']) assert.deepEqual(indexed[field], base[field]);
+  const hashes = { ...base.hashes };
+  delete hashes['ReadTemporal.lean'];
+  delete hashes['TemporalProof.lean'];
+  for (const name of ['ArtifactReader', 'ArtifactChunks', 'ArtifactTemporal']) {
+    const file = name + '.lean';
+    hashes[file] = hash(
+      readFileSync(new URL('../../formal/lean/artifact-json/' + file, import.meta.url)),
+    );
+  }
+  assert.deepEqual(indexed.hashes, hashes);
+  const { ir } = readSequential(source, { vector: true });
+  const input = JSON.stringify(ir, null, 2).replaceAll('"en"', '"logic"') + '\n';
+  const { summary } = prepare(input);
+  assert.deepEqual(indexed.receipts, [
+    ...base.receipts,
+    { ...summary, hashes: { 'sequential.json': hash(input), 'parameters.json': hash('{}') } },
+  ]);
+  assert.deepEqual(
+    indexed.rejected.toSorted(),
+    [...base.rejected, 'stale register inputs', 'missing register reset'].sort(),
+  );
+});
+
 test('the exact W=8 CLI files coincide with the SV and physical pin proofs', () => {
   const wide = report('temporal-json/capture8');
   for (const field of ['version', 'goals', 'axioms', 'hashes'])

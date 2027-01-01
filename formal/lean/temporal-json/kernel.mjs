@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+
+const run = promisify(execFile);
+const flags = ['-j', '1', '-s', '65536', '-M', '1536'];
 
 export const temporalModules = [
   '../Lowering',
@@ -25,29 +30,28 @@ export function kernel(dir) {
     createHash('sha256')
       .update(readFileSync(path(name)))
       .digest('hex');
+  const binary = process.env.SCHEMATIC_LEAN || 'lean';
+  const options = () => ({
+    cwd: dir,
+    ...auditLimits(),
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024,
+    env: { ...process.env, LEAN_PATH: dir },
+  });
+  const output = ({ stdout, stderr }) => (stdout + stderr).replaceAll('\r\n', '\n').trim();
+
   function lean(argv, status = 0) {
-    const cancelled = process.env.SCHEMATIC_AUDIT_CANCEL;
-    if (cancelled && existsSync(cancelled)) throw Error('Audit cancelled');
-    const result = spawnSync(
-      process.env.SCHEMATIC_LEAN || 'lean',
-      ['-j', '1', '-s', '65536', '-M', '1536', ...argv],
-      {
-        cwd: dir,
-        timeout: 180000,
-        killSignal: 'SIGKILL',
-        encoding: 'utf8',
-        maxBuffer: 256 * 1024,
-        env: { ...process.env, LEAN_PATH: dir },
-      },
-    );
+    const result = spawnSync(binary, [...flags, ...argv], options());
     if (result.error) throw result.error;
-    const text = (result.stdout + result.stderr).replaceAll('\r\n', '\n').trim();
+    const text = output(result);
+    if (result.signal)
+      throw Error('Lean terminated by ' + result.signal + ': ' + text.slice(-1500));
     assert.equal(result.status, status, text.slice(0, 1500));
     return text;
   }
 
-  function compile(name) {
-    const out = lean(['-o', name + '.olean', name + '.lean']);
+  const args = (name) => ['-o', name + '.olean', name + '.lean'];
+  function checked(name, out) {
     assert.equal(
       out,
       name === 'Lowering'
@@ -55,17 +59,48 @@ export function kernel(dir) {
         : '',
     );
   }
-  function build(url, inputs, targets) {
+  function compile(name) {
+    checked(name, lean(args(name)));
+  }
+
+  // Files in each list are ordered by import. Do not start a dependent
+  // module after a failure or remove the directory under a running sibling.
+  async function pair(left, right) {
+    let failed;
+    async function chain(names) {
+      for (const name of names) {
+        if (failed) return;
+        try {
+          const result = await run(binary, [...flags, ...args(name)], options());
+          checked(name, output(result));
+        } catch (error) {
+          failed ??= error.killed ? Error('Audit deadline exceeded') : error;
+          return;
+        }
+      }
+    }
+    await Promise.all([chain(left), chain(right)]);
+    if (failed) throw failed;
+  }
+
+  // A specialized proof must keep its original Lean import name. Hash the
+  // actual bytes written to that path under the repository template name.
+  function stage(url, inputs, targets, templates = {}) {
     const hashes = {};
     for (const file of ['../lean-toolchain', ...[...inputs, ...targets].map((m) => m + '.lean')]) {
       const name = basename(file);
-      copyFileSync(new URL(file, url), path(name));
-      hashes[name] = sha(name);
+      const source = templates[name] ?? file;
+      copyFileSync(new URL(source, url), path(name));
+      hashes[basename(source)] = sha(name);
     }
     const version = lean(['--version']);
     assert.match(version, /^Lean \(version 4\.8\.0,/);
-    for (const module of inputs) compile(basename(module));
     return { version, hashes };
   }
-  return { path, write, sha, lean, compile, build };
+  function build(url, inputs, targets, templates) {
+    const report = stage(url, inputs, targets, templates);
+    for (const module of inputs) compile(basename(module));
+    return report;
+  }
+  return { path, write, sha, lean, compile, pair, stage, build };
 }

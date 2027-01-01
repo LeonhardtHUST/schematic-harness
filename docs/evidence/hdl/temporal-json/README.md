@@ -7,9 +7,25 @@ src=docs/evidence/hdl/registers/capture.sv
 node scripts/hdl-sequential.mjs "$src" ./capture8 --vector --param W=8
 node formal/lean/temporal-json/replay.mjs --check ./capture8/sequential.json ./capture8/parameters.json
 node formal/lean/temporal-json/replay.mjs
+node formal/lean/temporal-json/replay.mjs --indexed
 ```
 
 [默认回放](report.json)覆盖紧凑的标量计数器和带缩进的三位向量电路。未指定参数文件时使用 `{}`。[外部文件回执](capture8.json)覆盖 21,103 字节、17 个寄存器、64 个逻辑节点的八位电路。时序 IR 摘要与[源文件证明](../sv-frontend/capture8.json)和[引脚证明](../sequential-diagram/capture8.json)一致，参数文件摘要也与源文件证明一致。
+
+## 工作台大图的分段检查
+
+[分段解码](../../../../formal/lean/artifact-json/ArtifactTemporal.lean)先证明原解析器读取一段词元的结果，再拿精确的剩余序列检查下一段。向量 IR 逐段核对端口、状态、控制字段、寄存器和逻辑图。最后一段须留下两个右花括号，外层读完后不能剩下词元。标量 IR 沿用原语法。分段只改变等式的证明方法，`TemporalProof.correct` 的命题与[原版](../../../../formal/lean/temporal-json/TemporalProof.lean)相同。
+
+[分段回执](indexed.json)用同一个审计器核对原来的计数器和采样电路。另将输入网名从 `en` 改为 `logic`，不传参数。该名字只出现在 IR 中。读取器必须同时匹配键和冒号，才能把它与后面的同名字段区分开。三个样例各检查 14 个目标，公理依赖为空。12 项负例包含删除寄存器复位字段和交换两个寄存器的 D 输入后复用旧证明。后一份 IR 自身仍能通过 JS 预检。
+
+同一版 Lean 4.8.0 采用 `-j 1 -s 65536 -M 1536`。下表只列 `TemporalProof.lean` 子进程。两次编译使用相同原文，均包含词法、语法和整份解码证明，另行运行 14 项审计。
+
+| 输入                                                      | 整段解码峰值 KiB | 分段解码峰值 KiB |  降幅 |
+| --------------------------------------------------------- | ---------------: | ---------------: | ----: |
+| [edge_capture W=34](../design/edge34-indexed.design.json) |        1,417,188 |        1,182,368 | 16.6% |
+| [panel W=12](../design/panel12-indexed.design.json)       |        1,440,692 |        1,095,192 | 24.0% |
+
+[完整图稿重放](../design/README.md#冷重放的内存峰值)还要编译驱动、引脚和源码模块。其他模块可成为新的峰值，整轮降幅另计。
 
 ## 证明内容
 

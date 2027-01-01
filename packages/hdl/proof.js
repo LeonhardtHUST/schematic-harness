@@ -7,72 +7,23 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import { parseUniqueJson } from '../core/json-text.js';
-import { topologicalNodes } from '../logic/index.js';
-import { readScalarTokens, tokenizeVerilog } from './read-verilog.js';
+import {
+  candidate,
+  modules,
+  targets,
+  physicalModules,
+  pinGoals,
+  limit,
+  usesCones,
+} from './proof-binding.js';
 import { atInterface } from './interface.js';
 import { pinTable } from './pin-table.js';
 
 const run = promisify(execFile);
-const modules = [
-  'Lexer',
-  'Grammar',
-  'Scalar',
-  'Equations',
-  'Equivalence',
-  'Validation',
-  'ReadArtifact',
-  'Prove',
-  'Audit',
-];
-const targets = [
-  'HDL.accepted',
-  'HDL.complete',
-  'HDL.unique',
-  'HDL.recognizes',
-  'HDL.deterministic',
-  'HDL.parseScalar',
-  'HDL.total',
-  'HDL.uniqueOutputs',
-  'HDL.buildEq',
-  'HDL.sameCorrect',
-  'HDL.validateTokens',
-  'HDL.validate',
-  'HDL.verified',
-  'UserCircuit.evidence',
-  'UserCircuit.correct',
-  'FrontendAudit.binding',
-];
-const physicalModules = ['Encoded', 'PinLogic', 'PinProof', 'PinAudit'];
-const pinGoals = ['exactText', 'solutions', 'physical', 'json', 'wiring', 'bound', 'binding'].map(
-  (name) => 'Pins.' + name,
-);
+export { candidate };
 const expected = (names) =>
   names.map((name) => "'" + name + "' does not depend on any axioms").join('\n');
 const sha = (value) => createHash('sha256').update(value).digest('hex');
-const limit = 8 * 1024 * 1024;
-
-function parse(source) {
-  if (
-    typeof source !== 'string' ||
-    !source.isWellFormed() ||
-    Buffer.byteLength(source) > 1024 * 1024
-  )
-    throw Error('Expected UTF-8 Verilog up to 1 MiB');
-  const tokens = tokenizeVerilog(source.replace(/^\uFEFF/, ''));
-  if (tokens.some((t) => t.text.length > 256)) throw Error('Proof token exceeds 256 characters');
-  return { tokens: tokens.slice(0, -1).map((t) => t.text), logic: readScalarTokens(tokens).logic };
-}
-
-export function candidate(source, diagram, reference) {
-  const actual = parse(source);
-  if (diagram === undefined) diagram = actual.logic;
-  topologicalNodes(diagram);
-  const input = { diagram, actual, reference: reference === undefined ? null : parse(reference) };
-  const json = JSON.stringify(input);
-  if (Buffer.byteLength(json) > limit) throw Error('Proof input exceeds 8 MiB');
-  parseUniqueJson(json, 1_000_000);
-  return { 'candidate.json': json, 'actual.v': source, 'reference.v': reference ?? '' };
-}
 
 async function sources(list) {
   const files = {};
@@ -193,29 +144,28 @@ export async function replayProof(proof, options) {
 // Limit concurrent kernel invocations across local, embedded and paired
 // sessions. A cancelled preview releases its slot after the child exits.
 let active = 0;
-export async function withProofSlot(lean, signal, action) {
+export async function withProofSlot(lean, signal, action, requested = 1) {
   if (!lean) return { status: 'UNAVAILABLE' };
   if (active >= 2) return { status: 'UNKNOWN', reason: 'BUSY' };
-  active++;
+  // A large drawing may borrow the second slot only if it is free.
+  const slots = requested === 2 && !active ? 2 : 1;
+  active += slots;
   try {
-    return await action();
+    return await action(slots);
   } catch (error) {
-    return error.code === 'ENOENT'
-      ? { status: 'UNAVAILABLE' }
-      : {
-          status: 'UNKNOWN',
-          reason: signal?.aborted
-            ? 'CANCELLED'
-            : error.killed ||
-                error.timedOut ||
-                /excessive memory|maximum heartbeats|deep recursion/i.test(
-                  String(error.stdout) + error.stderr,
-                )
-              ? 'LIMIT'
-              : 'CHECK_FAILED',
-        };
+    if (error.code === 'ENOENT') return { status: 'UNAVAILABLE' };
+    if (signal?.aborted) return { status: 'UNKNOWN', reason: 'CANCELLED' };
+    const limited =
+      error.killed ||
+      error.timedOut ||
+      error.code === 'ETIMEDOUT' ||
+      error.code === 'ENOMEM' ||
+      /\b(?:ETIMEDOUT|ENOMEM)\b|audit deadline exceeded|excessive memory|out of memory|maximum heartbeats|deep recursion/i.test(
+        [error.message, error.stdout, error.stderr].join('\n'),
+      );
+    return { status: 'UNKNOWN', reason: limited ? 'LIMIT' : 'CHECK_FAILED' };
   } finally {
-    active--;
+    active -= slots;
   }
 }
 
@@ -233,7 +183,7 @@ export async function proveExport(exported, reference, lean, signal, ir, contrac
     );
     const scope = include ? 'diagram-export-reference' : 'diagram-export';
     const physical = pinTable(ir, contract, exported.ports);
-    if (contract.inputs.length > 16 || exported.logic.nodes.length >= 24) {
+    if (usesCones(contract, exported.logic)) {
       const { proveCones } = await import('./proof-cones.js');
       return { scope, ...(await proveCones(files, { lean, signal, physical })) };
     }

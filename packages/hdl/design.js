@@ -3,23 +3,22 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import { parseUniqueJson } from '../core/json-text.js';
-import { topologicalNodes } from '../logic/index.js';
 import { buildSchematic } from './import.js';
 import { parseParameters } from './parameters.js';
 import { readHierarchy } from './read-hierarchy.js';
-import { readSequential } from './sequential.js';
-import { readSequentialHierarchy } from './sequential-hierarchy.js';
+import { tokenizeVerilog } from './read-verilog.js';
+import { readTemporalDesign } from './sequential-hierarchy.js';
 import {
   checkSequentialDiagram,
   mapSequentialDiagram,
   sequentialWireHints,
 } from './sequential-diagram.js';
-import { designFormat } from './design-binding.js';
+import { checkDesignBinding, designFormat, fieldProof, sharedHintLimit } from './design-binding.js';
 import { withProofSlot } from './proof.js';
 
 const run = promisify(execFile);
@@ -45,12 +44,9 @@ function parse(spec) {
     Buffer.byteLength(source) > size
   )
     throw Error('请核对源码、顶层、参数和映射方式，源码上限为 1 MiB');
-  const parameters = parseParameters(params);
-  if (kind === 'hierarchy') return readHierarchy(source, { top, parameters, witness: true });
-  if (kind === 'composition') return readSequentialHierarchy(source, { top, parameters });
-  const parsed = readSequential(source, { vector: true, parameters });
-  parsed.ir.core.logic.nodes = topologicalNodes(parsed.ir.core.logic);
-  return parsed;
+  if (kind === 'hierarchy')
+    return readHierarchy(source, { top, parameters: parseParameters(params), witness: true });
+  return readTemporalDesign(spec);
 }
 
 // Rebuild from source for every verification. Spatial edits do not alter
@@ -112,11 +108,30 @@ export function prepareDesign(spec, current) {
   return { preview, files };
 }
 
-async function certify(spec, diagram, document, files, lean, signal, replay) {
+// Two -M 1536 workers plus room for the runner, server and editor.
+function auditJobs(files) {
+  if (
+    !files['diagram.json'] ||
+    !files['sequential.json'] ||
+    availableParallelism() < 2 ||
+    process.availableMemory() < 4096 * size
+  )
+    return 1;
+  const hints = sequentialWireHints(JSON.parse(files['sequential.json']));
+  const fields = fieldProof(true, hints.length);
+  const instances = files['instances.json'];
+  if (!instances) return fields === 'ArtifactRender' ? 2 : 1;
+  return fields !== 'ArtifactFields' &&
+    JSON.parse(instances).some(({ path }) => path.split('.').length > 2)
+    ? 2
+    : 1;
+}
+
+async function certify(spec, diagram, document, files, lean, signal, jobs, replay) {
   const format = replay?.format ?? designFormat;
   const legacy = format === 'hdl-design/1';
   const dir = await mkdtemp(join(tmpdir(), 'hdl-design-'));
-  const env = { SCHEMATIC_LEAN: lean };
+  const env = { SCHEMATIC_LEAN: lean, SCHEMATIC_AUDIT_JOBS: String(jobs) };
   for (const key of [
     'PATH',
     'SystemRoot',
@@ -129,8 +144,7 @@ async function certify(spec, diagram, document, files, lean, signal, replay) {
     'ELAN_HOME',
   ])
     if (process.env[key]) env[key] = process.env[key];
-  // The shared runner is synchronous. Let it finish its current Lean child
-  // and stop before the next one, retaining the slot through cleanup.
+  // Stop between modules and retain all slots until the current children exit.
   function cancel() {
     try {
       writeFileSync(env.SCHEMATIC_AUDIT_CANCEL, '');
@@ -175,13 +189,25 @@ async function certify(spec, diagram, document, files, lean, signal, replay) {
       const script = fileURLToPath(
         new URL('../../formal/lean/' + suite + '/replay.mjs', import.meta.url),
       );
+      // Recreate the module set named by an existing wide certificate.
+      const classic = replay?.proofs?.[0]?.modules?.['ArtifactDrivers.lean'];
+      const mode = classic ? '--workbench-classic' : '--workbench';
+      const timeout = 600000;
       const { stdout } = await run(
         process.execPath,
-        [script, ...(shared ? ['--workbench'] : []), '--check', ...args],
+        [script, ...(shared ? [mode] : []), '--check', ...args],
         {
-          env,
+          env: {
+            ...env,
+            // Keep subdirectories under the parent's cleanup path, even
+            // if the runner itself reaches the hard timeout.
+            TMPDIR: dir,
+            TEMP: dir,
+            TMP: dir,
+            SCHEMATIC_AUDIT_DEADLINE: String(Date.now() + timeout - 1000),
+          },
           cwd: dir,
-          timeout: 600000,
+          timeout,
           killSignal: 'SIGKILL',
           maxBuffer: 1024 * 1024,
           windowsHide: true,
@@ -230,10 +256,10 @@ async function certify(spec, diagram, document, files, lean, signal, replay) {
     // certificates retain their original, separately compiled module lists.
     const shared =
       format === designFormat &&
-      kind === 'sequential' &&
+      (kind === 'sequential' || nested) &&
       diagram &&
       (!replay || replay.proofs?.[0]?.modules?.['ArtifactAudit.lean']) &&
-      sequentialWireHints(JSON.parse(files[ir])).length > 40;
+      sequentialWireHints(JSON.parse(files[ir])).length > sharedHintLimit;
     const proofs = [];
     if (!shared) {
       proofs.push(await audit(check, input));
@@ -261,7 +287,7 @@ async function certify(spec, diagram, document, files, lean, signal, replay) {
         shared,
       );
       if (shared)
-        for (const suite of ['sv-frontend', 'sequential-diagram', 'temporal-json'])
+        for (const suite of [check, 'sequential-diagram', 'temporal-json'])
           proofs.push(checked(suite, report.audits[suite], report.hashes));
       proofs.push(checked('artifact-json', report));
     }
@@ -283,18 +309,35 @@ async function certify(spec, diagram, document, files, lean, signal, replay) {
 export async function proveDesign(spec, current, document, lean, signal) {
   if (current === undefined && spec.mode !== 'ir') throw Error('请先生成或打开对应的图稿');
   const { preview, files } = prepareDesign(spec, current);
-  return withProofSlot(lean, signal, async () => ({
-    status: 'PROVED',
-    ...(preview.instances && { instances: preview.instances }),
-    certificate: await certify(spec, preview.diagram, document, files, lean, signal),
-  }));
+  return withProofSlot(
+    lean,
+    signal,
+    async (jobs) => ({
+      status: 'PROVED',
+      ...(preview.instances && { instances: preview.instances }),
+      certificate: await certify(spec, preview.diagram, document, files, lean, signal, jobs),
+    }),
+    auditJobs(files),
+  );
 }
 
 export function isDesignAsset(asset) {
   return typeof asset === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(asset);
 }
 
-export async function replayDesign(record, lean = 'lean') {
+// The shared runner and offline preflight must hash exactly the same
+// source hint file, including the order of named overrides.
+export function sharedSourceHints(source, top, parameters) {
+  const tokens = tokenizeVerilog(source, { hierarchy: true, sequential: true, ranges: true })
+    .slice(0, -1)
+    .map((t) => t.text);
+  const overrides = Object.entries(parameters).map(([name, value]) => ({ name, value }));
+  return { top, vector: true, overrides, tokens };
+}
+
+// A successful preflight binds the downloaded inputs. Only a fresh kernel
+// replay can validate the attached proof records.
+export async function boundDesignFiles(record) {
   if (
     !['hdl-design/1', 'hdl-design/2', designFormat].includes(record?.format) ||
     record.lean !== '4.8.0'
@@ -319,10 +362,62 @@ export async function replayDesign(record, lean = 'lean') {
   }
   if ((diagram === null) !== (spec.mode === 'ir') || (document && !diagram))
     throw Error('Invalid diagram scope');
-  const { files } = prepareDesign(spec, diagram === null ? undefined : diagram);
+  const { files, preview } = prepareDesign(spec, diagram === null ? undefined : diagram);
   for (const [file, text] of Object.entries(files))
     if (binding.hashes[file] !== sha(text)) throw Error('Design binding changed: ' + file);
-  const fresh = await certify(spec, diagram, document, files, lean, undefined, record);
+  // Reject inconsistent audit claims before a multi-minute compilation.
+  if (record.format === designFormat) {
+    if (Object.keys(binding.hashes).length !== Object.keys(files).length)
+      throw Error('Unexpected design file');
+    await checkDesignBinding(record, spec, diagram, document, preview.target, preview.instances);
+    const [frontend, board] = record.proofs;
+    if (spec.kind === 'hierarchy') {
+      const witness = JSON.parse(files['elaboration.json']);
+      if (
+        ['tokens', 'flat', 'scalar'].some(
+          (name) => witness[name].length !== frontend.record[name],
+        ) ||
+        !isDeepStrictEqual(witness.parameters, frontend.record.parameters)
+      )
+        throw Error('Design receipt differs from elaboration witness');
+    } else {
+      // The standalone SV reader has no top-level selector. The independent
+      // hierarchy reader always parses vectors and omits the vector flag.
+      const hints = sharedSourceHints(spec.source, spec.top, parseParameters(spec.params));
+      if (!Object.hasOwn(frontend.modules, 'ArtifactAudit.lean')) {
+        if (spec.kind === 'sequential') delete hints.top;
+        else delete hints.vector;
+      }
+      if (
+        frontend.record.tokens !== hints.tokens.length ||
+        frontend.record.hashes['hints.json'] !== sha(JSON.stringify(hints)) ||
+        (diagram &&
+          board.record.hashes['hints.json'] !==
+            sha(JSON.stringify(sequentialWireHints(preview.target))))
+      )
+        throw Error('Design hints differ from source or diagram');
+    }
+  }
+  return files;
+}
+
+export async function replayDesign(record, lean = 'lean') {
+  const files = await boundDesignFiles(record);
+  const {
+    spec,
+    diagram,
+    binding: { document },
+  } = record;
+  const fresh = await certify(
+    spec,
+    diagram,
+    document,
+    files,
+    lean,
+    undefined,
+    auditJobs(files),
+    record,
+  );
   if (!isDeepStrictEqual(fresh, record)) throw Error('Proof record differs from replay');
   return fresh;
 }

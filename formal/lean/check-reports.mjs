@@ -21,6 +21,7 @@ for (const suite of [
   'elaboration',
   'sv-frontend',
   'physical',
+  'exchange',
   'composition',
   'scaled',
   'scaled-json',
@@ -29,17 +30,21 @@ for (const suite of [
   'temporal-json',
   'elaboration-json',
   'artifact-json',
-  'exchange',
 ]) {
   check(suite, 'replay', 'report');
 }
 check('temporal-json', 'source', 'source');
+check('temporal-json', 'replay', 'indexed', '--indexed');
 
-function check(suite, runner, archive) {
+function check(suite, runner, archive, ...args) {
   const file = 'docs/evidence/hdl/' + (folders[suite] ?? suite) + '/' + archive + '.json';
-  const replay = execFileSync(process.execPath, ['formal/lean/' + suite + '/' + runner + '.mjs'], {
-    encoding: 'utf8',
-  });
+  const replay = execFileSync(
+    process.execPath,
+    ['formal/lean/' + suite + '/' + runner + '.mjs', ...args],
+    {
+      encoding: 'utf8',
+    },
+  );
   assert.deepEqual(JSON.parse(replay), JSON.parse(readFileSync(file, 'utf8')));
   console.log('Verified', file);
 }

@@ -19,9 +19,17 @@ function fixture(path, vector, pretty) {
 }
 
 const args = process.argv.slice(2);
+const indexed = args[0] === '--indexed';
+if (indexed) args.shift();
 const cases = args.length
   ? [input(args)]
   : [fixture('sequential/counter', false, false), fixture('registers/capture', true, true)];
+if (indexed && !args.length) {
+  // This is an IR net name, not a SystemVerilog identifier. A value called
+  // "logic" before the graph must not be mistaken for the "logic" key.
+  const shadow = cases[1].files['sequential.json'].replaceAll('"en"', '"logic"');
+  cases.push(prepare(shadow));
+}
 const dir = mkdtempSync(join(tmpdir(), 'lean-temporal-'));
 const { path, write, sha, lean, compile, build } = kernel(dir);
 function prove({ files, summary }) {
@@ -56,12 +64,30 @@ function negative() {
     assert.equal(lean(['Rejected.lean']), expected(['rejected']));
     rejected.push(label);
   }
-  const files = cases[1].files;
+  const { files } = cases.at(-1);
+  const original = files['sequential.json'];
   for (const [name, text] of Object.entries(files)) write(name, text);
-  write('sequential.json', wide + '\n');
+  if (indexed) {
+    const changed = JSON.parse(original);
+    const [a, b] = changed.core.registers;
+    assert.notEqual(a.next, b.next);
+    [a.next, b.next] = [b.next, a.next];
+    const swapped = JSON.stringify(changed, null, 2) + '\n';
+    prepare(swapped);
+    write('sequential.json', swapped);
+    const error = lean(['TemporalAudit.lean'], 1);
+    assert.match(error, /frozen =/);
+    assert.match(error, /legacyIR|readIR|decode frozen/);
+    rejected.push('stale register inputs');
+    delete changed.core.registers[0].reset;
+    write('sequential.json', JSON.stringify(changed));
+    assert.equal(lean(['Rejected.lean']), expected(['rejected']));
+    rejected.push('missing register reset');
+  }
+  write('sequential.json', original + '\n');
   assert.match(lean(['TemporalAudit.lean'], 1), /type mismatch|expected to have type/);
   rejected.push('stale valid file');
-  write('sequential.json', wide);
+  write('sequential.json', original);
   const honest = readFileSync(path('TemporalProof.lean'), 'utf8');
   const weak =
     honest.slice(0, honest.indexOf('theorem correct')) +
@@ -74,11 +100,17 @@ function negative() {
 }
 
 try {
-  const { version, hashes } = build(import.meta.url, temporalModules, [
-    'TemporalProof',
-    'TemporalAudit',
-    'Rejected',
-  ]);
+  const { version, hashes } = build(
+    import.meta.url,
+    indexed ? [...temporalModules, '../artifact-json/ArtifactChunks'] : temporalModules,
+    ['TemporalProof', 'TemporalAudit', 'Rejected'],
+    indexed
+      ? {
+          'ReadTemporal.lean': '../artifact-json/ArtifactReader.lean',
+          'TemporalProof.lean': '../artifact-json/ArtifactTemporal.lean',
+        }
+      : {},
+  );
   const receipts = cases.map(prove);
   const rejected = args.length ? undefined : negative();
   console.log(JSON.stringify({ version, goals, axioms: [], receipts, rejected, hashes }, null, 2));
