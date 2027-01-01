@@ -1,0 +1,257 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Artifact.exactDecode",
+    "Artifact.unique",
+    "Artifact.wires",
+    "Artifact.histories",
+    "Artifact.traces",
+    "Artifact.verified",
+    "ArtifactCase.evidence",
+    "ArtifactProof.instanceTokens",
+    "ArtifactProof.instanceTree",
+    "ArtifactProof.instanceTable",
+    "ArtifactProof.sheetTokens",
+    "ArtifactProof.sheetTree",
+    "ArtifactProof.sheetPins",
+    "ArtifactProof.decoded",
+    "ArtifactProof.correct",
+    "ArtifactAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "edge_capture",
+      "parameters": {
+        "W": 34,
+        "HI": 35
+      },
+      "paths": [],
+      "registers": 71,
+      "components": 100,
+      "hashes": {
+        "source.sv": "f8bccf9df2f50c52ad377cf7c37ed235bb164aefd6f1b43ba688c66d01427c35",
+        "sequential.json": "229390a033f65618b8d03fe19131b58c1689195c3641bef7f88a671b27b9aa44",
+        "parameters.json": "7fc8a9944b479be697494ea0b10b9a2be6bede33ab47d468e35e6170f159f90b",
+        "diagram.json": "ed1e81552ee65cc7fe19a1f40693ce7c95129eb6978f7627706ebeb263bbc4ea"
+      }
+    }
+  ],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+    "ArtifactReader.lean": "ac2d68819b7af29e2eff71b78a1d6f2a92317bd914461c7d06537eb099a1eb65",
+    "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+    "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+    "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+    "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+    "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+    "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+    "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+    "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+    "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+    "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+    "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+    "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+    "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+    "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+    "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+    "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+    "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+    "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+    "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+    "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+    "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+    "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+    "ArtifactTemporal.lean": "07b4425eac857f7a67fe648f3813c8456dd905ad2e2cef96f5f661bf667c4215",
+    "ArtifactCut.lean": "2286c4757bee6737757f29bb7b52ccfd26fe31c9e2b1da94cae6c5ace42fa91b",
+    "ArtifactVector.lean": "1cdf34a8e7f8c066114bed9f0cc66ef318d2b7ac48b4376b613dcf8d5600b327",
+    "SVProof.lean": "1e8f184cf10a9592f87b16e87515a31904b3adf1646651f214870274b5661ba3",
+    "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+    "ArtifactBanks.lean": "8a810b3add5a696fcb0ed5e5ffb5ba2f0acbe87876781929833a47cf0caf96ea",
+    "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+    "SheetCase.lean": "60266a466a2a718efd9f2adaa8c657797da77a37fb31a8260ad07b411692fa51",
+    "ArtifactOffsets.lean": "a2c153a489f186b22b3faa0955510931f3c23af472f66803b615cd44cfef413c",
+    "ArtifactSegments.lean": "4f623b0307e9ee3dd0433a5dd64d0f755f339771e120eb88ed925449a65d5df0",
+    "ArtifactRender.lean": "08975f7c1b1f9ead5df7fbafb7b670aa47d5d60527b08aaffe320f3943f0c911",
+    "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+    "ArtifactWide.lean": "96f8831234c081f0dda7bbac4d889343eb3b6c425da94be9b183ee161ccd196c",
+    "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+    "SVAudit.lean": "93139528dce2e811f4ccaea53af7fb70b97866452ad6dca43bef803fd1407c65",
+    "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+    "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6",
+    "Pipeline.lean": "2c583559a0f273a71aaeadcfa68316d146992da3baa19b3b7dc56a458c3cd71c",
+    "Capture.lean": "e6628606ff98255c2fbbe314ded48c92c1543fdddb98944025adb398e4176a76",
+    "TraceCase.lean": "ed8cd639e6607a4e263830aa3adc5d91a0a9c9b1505bf79d85df092fe406f362",
+    "CaptureCase.lean": "446d4ca69493165bf77217f7efdcccd3d676997804de20e83f3ac7fb77103756",
+    "CaptureAudit.lean": "b21f34eaf3c7c29fe690ef263482ec9d210cbbfc285d3ea26d10552d4e33f5ee"
+  },
+  "audits": {
+    "sequential-diagram": {
+      "goals": [
+        "Diagram.invert",
+        "Diagram.clear",
+        "Diagram.rising",
+        "Diagram.one",
+        "Diagram.traces",
+        "Diagram.verified",
+        "DiagramProof.controls",
+        "DiagramProof.orderOK",
+        "DiagramProof.coversOK",
+        "DiagramProof.schematic",
+        "DiagramProof.evidence",
+        "DiagramProof.correct",
+        "DiagramAudit.binding"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "edge_capture",
+          "registers": 71,
+          "components": 100,
+          "hashes": {
+            "sequential.json": "229390a033f65618b8d03fe19131b58c1689195c3641bef7f88a671b27b9aa44",
+            "diagram.json": "ed1e81552ee65cc7fe19a1f40693ce7c95129eb6978f7627706ebeb263bbc4ea",
+            "hints.json": "18d71b7fbf313fe07d3eb81cf7382d475af38a9312a0c4d48fa9aeb700f951db"
+          }
+        }
+      ]
+    },
+    "sv-frontend": {
+      "goals": [
+        "HDL.accepted",
+        "HDL.complete",
+        "HDL.unique",
+        "HDL.recognizes",
+        "HDL.deterministic",
+        "HDL.total",
+        "HDL.uniqueOutputs",
+        "HDL.sameCorrect",
+        "SV.parses",
+        "SV.projections",
+        "SV.simultaneous",
+        "SV.traces",
+        "SV.verified",
+        "SVProof.evidence",
+        "SVProof.correct",
+        "SVAudit.binding"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "edge_capture",
+          "vector": true,
+          "registers": 71,
+          "gates": 273,
+          "parameters": {
+            "W": 34,
+            "HI": 35
+          },
+          "overrides": [
+            {
+              "name": "W",
+              "value": 34
+            }
+          ],
+          "tokens": 138,
+          "clock": {
+            "edge": "posedge",
+            "name": "clk"
+          },
+          "reset": {
+            "name": "rst_n",
+            "active": 0,
+            "kind": "async"
+          },
+          "hashes": {
+            "source.sv": "f8bccf9df2f50c52ad377cf7c37ed235bb164aefd6f1b43ba688c66d01427c35",
+            "hints.json": "114164b4f104ed4c3d437c762ba535e599ca8dff2df66d39c4610b5d13285a0e",
+            "parameters.json": "7fc8a9944b479be697494ea0b10b9a2be6bede33ab47d468e35e6170f159f90b",
+            "sequential.json": "229390a033f65618b8d03fe19131b58c1689195c3641bef7f88a671b27b9aa44"
+          }
+        }
+      ]
+    },
+    "temporal-json": {
+      "goals": [
+        "Temporal.lossless",
+        "Temporal.done",
+        "Temporal.exactDecode",
+        "Temporal.unique",
+        "Temporal.traces",
+        "TemporalProof.tokens",
+        "TemporalProof.config",
+        "TemporalProof.params",
+        "TemporalProof.ir",
+        "TemporalProof.evidence",
+        "TemporalProof.correct",
+        "TemporalAudit.binding",
+        "TemporalAudit.raw",
+        "TemporalAudit.readIR"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "edge_capture",
+          "vector": true,
+          "registers": 71,
+          "gates": 273,
+          "parameters": {
+            "W": 34,
+            "HI": 35
+          },
+          "hashes": {
+            "sequential.json": "229390a033f65618b8d03fe19131b58c1689195c3641bef7f88a671b27b9aa44",
+            "parameters.json": "7fc8a9944b479be697494ea0b10b9a2be6bede33ab47d468e35e6170f159f90b"
+          }
+        }
+      ]
+    }
+  },
+  "behavior": {
+    "status": "PROVED",
+    "goals": [
+      "Pipeline.seeded",
+      "Capture.one",
+      "Capture.traces",
+      "CaptureCase.pins",
+      "CaptureCase.wiring",
+      "CaptureCase.correct",
+      "Capture.response",
+      "CaptureCase.outputs",
+      "Capture.independent",
+      "CaptureCase.separation",
+      "CaptureAudit.binding"
+    ],
+    "axioms": [],
+    "receipts": [
+      {
+        "model": "edge_capture",
+        "width": 34,
+        "hashes": {
+          "source.sv": "f8bccf9df2f50c52ad377cf7c37ed235bb164aefd6f1b43ba688c66d01427c35",
+          "sequential.json": "229390a033f65618b8d03fe19131b58c1689195c3641bef7f88a671b27b9aa44",
+          "parameters.json": "7fc8a9944b479be697494ea0b10b9a2be6bede33ab47d468e35e6170f159f90b",
+          "diagram.json": "ed1e81552ee65cc7fe19a1f40693ce7c95129eb6978f7627706ebeb263bbc4ea",
+          "pipeline.json": "eceb1d197119952fbc2b6dbc60c8b3732ef000a3d89466d8ee84d53175d7dd8f"
+        }
+      }
+    ]
+  }
+}

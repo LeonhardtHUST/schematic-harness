@@ -1,0 +1,292 @@
+{
+  "version": "Lean (version 4.8.0, x86_64-unknown-linux-gnu, commit df668f00e6c0, Release)",
+  "goals": [
+    "Artifact.exactDecode",
+    "Artifact.unique",
+    "Artifact.wires",
+    "Artifact.histories",
+    "Artifact.traces",
+    "Artifact.verified",
+    "ArtifactCase.evidence",
+    "ArtifactProof.instanceTokens",
+    "ArtifactProof.instanceTree",
+    "ArtifactProof.instanceTable",
+    "ArtifactProof.sheetTokens",
+    "ArtifactProof.sheetTree",
+    "ArtifactProof.sheetPins",
+    "ArtifactProof.decoded",
+    "ArtifactProof.correct",
+    "ArtifactAudit.binding"
+  ],
+  "axioms": [],
+  "receipts": [
+    {
+      "module": "rack",
+      "parameters": {
+        "W": 16
+      },
+      "paths": [
+        "rack.first",
+        "rack.first.lo",
+        "rack.first.lo.a",
+        "rack.first.lo.b",
+        "rack.first.hi",
+        "rack.first.hi.a",
+        "rack.first.hi.b",
+        "rack.last",
+        "rack.last.lo",
+        "rack.last.lo.a",
+        "rack.last.lo.b",
+        "rack.last.hi",
+        "rack.last.hi.a",
+        "rack.last.hi.b"
+      ],
+      "registers": 128,
+      "components": 96,
+      "hashes": {
+        "source.sv": "a986b6f373d11fd6da0dc360cf359a5380ba03598225897006eaa6db57edb034",
+        "sequential.json": "b0cd2c320879886b14f3c777626c0d74ce767a11c02844886c405786d67ddebc",
+        "parameters.json": "ee9df432fe38d4c4871e47424ae962755bc3243dc2858d4e084d02984ecb1952",
+        "instances.json": "c1c75c70adc09998d586c860b8da0f17de922dc82b2eccdd4e5a002697d493fb",
+        "diagram.json": "804bccb9b81f2684da82e991fba88041e1c3b3e77673ef962dec7409b9a0d5c7"
+      }
+    }
+  ],
+  "hashes": {
+    "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+    "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+    "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+    "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+    "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+    "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+    "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+    "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+    "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+    "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+    "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+    "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+    "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+    "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+    "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+    "ArtifactReader.lean": "ac2d68819b7af29e2eff71b78a1d6f2a92317bd914461c7d06537eb099a1eb65",
+    "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+    "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+    "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+    "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+    "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+    "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+    "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+    "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+    "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+    "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+    "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+    "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+    "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+    "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+    "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+    "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+    "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+    "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+    "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+    "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+    "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+    "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+    "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+    "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+    "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+    "ArtifactTemporal.lean": "07b4425eac857f7a67fe648f3813c8456dd905ad2e2cef96f5f661bf667c4215",
+    "NestedLookup.lean": "c89271cb6e38ca8e2eef63205cc8f068dfe94a8edb572eba9d62e4db7b1c2d36",
+    "NestedSyntax.lean": "0373c851a6a85e16e74582c34b5283974d30f7544ef774453733911eb87c8556",
+    "NestedWide.lean": "563c7301ff9b187c9b300c87f0d0a09cd457ad2858c12784b5846f843e105896",
+    "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+    "ArtifactBanks.lean": "8a810b3add5a696fcb0ed5e5ffb5ba2f0acbe87876781929833a47cf0caf96ea",
+    "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+    "JointCase.lean": "95b29f5e0548c4e8eae5d98fa1209bf747a523973e6c33532394df65b0325f2a",
+    "ArtifactOffsets.lean": "a2c153a489f186b22b3faa0955510931f3c23af472f66803b615cd44cfef413c",
+    "ArtifactSegments.lean": "4f623b0307e9ee3dd0433a5dd64d0f755f339771e120eb88ed925449a65d5df0",
+    "ArtifactRender.lean": "08975f7c1b1f9ead5df7fbafb7b670aa47d5d60527b08aaffe320f3943f0c911",
+    "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+    "ArtifactDeep.lean": "a835ab0f75cb68bfc8cd9ea0457aa6968f4157aeb3f1b19bf96c5de18b18c743",
+    "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+    "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+    "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+    "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6",
+    "Pipeline.lean": "2c583559a0f273a71aaeadcfa68316d146992da3baa19b3b7dc56a458c3cd71c",
+    "PipelineLatency.lean": "ded69fe1396b981a5b4e39693b7996818fa4b7d2d9678f2cbf6bd4df47276941",
+    "TraceCase.lean": "ed8cd639e6607a4e263830aa3adc5d91a0a9c9b1505bf79d85df092fe406f362",
+    "PipelineCase.lean": "f516009fc3027d5ab1d1b6fb1c7de6fc4685d233b7bd3d3dc0ee9ef6d36c9e7a",
+    "PipelineAudit.lean": "00bd1ecaead854c73867d34549b0ca4c6437a34fe8cc3570deb7ae70926bc4a3"
+  },
+  "audits": {
+    "sequential-diagram": {
+      "goals": [
+        "Diagram.invert",
+        "Diagram.clear",
+        "Diagram.rising",
+        "Diagram.one",
+        "Diagram.traces",
+        "Diagram.verified",
+        "DiagramProof.controls",
+        "DiagramProof.orderOK",
+        "DiagramProof.coversOK",
+        "DiagramProof.schematic",
+        "DiagramProof.evidence",
+        "DiagramProof.correct",
+        "DiagramAudit.binding"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "rack",
+          "registers": 128,
+          "components": 96,
+          "hashes": {
+            "sequential.json": "b0cd2c320879886b14f3c777626c0d74ce767a11c02844886c405786d67ddebc",
+            "diagram.json": "804bccb9b81f2684da82e991fba88041e1c3b3e77673ef962dec7409b9a0d5c7",
+            "hints.json": "131f89ef813f1bdf53195734c76d1264b1ef778b3fce6f5ecca79ae1961d7377"
+          }
+        }
+      ]
+    },
+    "nested": {
+      "goals": [
+        "HDL.accepted",
+        "HDL.deterministic",
+        "HDL.total",
+        "HDL.uniqueOutputs",
+        "HDL.sameCorrect",
+        "SV.traces",
+        "Composition.localEq",
+        "Composition.simultaneous",
+        "Composition.traces",
+        "Nested.connections",
+        "Nested.isolated",
+        "Nested.network",
+        "Nested.sampled",
+        "Nested.simultaneous",
+        "Nested.histories",
+        "Nested.verified",
+        "NestedProof.recursiveEq",
+        "NestedProof.evidence",
+        "NestedProof.correct",
+        "NestedAudit.binding"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "rack",
+          "registers": 128,
+          "gates": 128,
+          "parameters": {
+            "W": 16
+          },
+          "overrides": [
+            {
+              "name": "W",
+              "value": 16
+            }
+          ],
+          "tokens": 439,
+          "clock": {
+            "edge": "posedge",
+            "name": "clk"
+          },
+          "reset": {
+            "name": "rst_n",
+            "active": 0,
+            "kind": "async"
+          },
+          "paths": [
+            "rack.first",
+            "rack.first.lo",
+            "rack.first.lo.a",
+            "rack.first.lo.b",
+            "rack.first.hi",
+            "rack.first.hi.a",
+            "rack.first.hi.b",
+            "rack.last",
+            "rack.last.lo",
+            "rack.last.lo.a",
+            "rack.last.lo.b",
+            "rack.last.hi",
+            "rack.last.hi.a",
+            "rack.last.hi.b"
+          ],
+          "hashes": {
+            "source.sv": "a986b6f373d11fd6da0dc360cf359a5380ba03598225897006eaa6db57edb034",
+            "hints.json": "efd086b6a0efbd11a657b5b0da2e3b854c3ecfbf88f43b37f4969c1dbbaaad57",
+            "parameters.json": "ee9df432fe38d4c4871e47424ae962755bc3243dc2858d4e084d02984ecb1952",
+            "instances.json": "c1c75c70adc09998d586c860b8da0f17de922dc82b2eccdd4e5a002697d493fb",
+            "sequential.json": "b0cd2c320879886b14f3c777626c0d74ce767a11c02844886c405786d67ddebc"
+          }
+        }
+      ]
+    },
+    "temporal-json": {
+      "goals": [
+        "Temporal.lossless",
+        "Temporal.done",
+        "Temporal.exactDecode",
+        "Temporal.unique",
+        "Temporal.traces",
+        "TemporalProof.tokens",
+        "TemporalProof.config",
+        "TemporalProof.params",
+        "TemporalProof.ir",
+        "TemporalProof.evidence",
+        "TemporalProof.correct",
+        "TemporalAudit.binding",
+        "TemporalAudit.raw",
+        "TemporalAudit.readIR"
+      ],
+      "axioms": [],
+      "receipts": [
+        {
+          "module": "rack",
+          "vector": true,
+          "registers": 128,
+          "gates": 128,
+          "parameters": {
+            "W": 16
+          },
+          "hashes": {
+            "sequential.json": "b0cd2c320879886b14f3c777626c0d74ce767a11c02844886c405786d67ddebc",
+            "parameters.json": "ee9df432fe38d4c4871e47424ae962755bc3243dc2858d4e084d02984ecb1952"
+          }
+        }
+      ]
+    }
+  },
+  "behavior": {
+    "status": "PROVED",
+    "goals": [
+      "Pipeline.seeded",
+      "Pipeline.one",
+      "Pipeline.traces",
+      "PipelineCase.pins",
+      "PipelineCase.wiring",
+      "PipelineCase.correct",
+      "Pipeline.response",
+      "PipelineCase.taps",
+      "PipelineCase.outputs",
+      "Pipeline.independent",
+      "PipelineCase.separation",
+      "PipelineAudit.binding"
+    ],
+    "axioms": [],
+    "receipts": [
+      {
+        "model": "rack",
+        "width": 16,
+        "hashes": {
+          "source.sv": "a986b6f373d11fd6da0dc360cf359a5380ba03598225897006eaa6db57edb034",
+          "sequential.json": "b0cd2c320879886b14f3c777626c0d74ce767a11c02844886c405786d67ddebc",
+          "parameters.json": "ee9df432fe38d4c4871e47424ae962755bc3243dc2858d4e084d02984ecb1952",
+          "instances.json": "c1c75c70adc09998d586c860b8da0f17de922dc82b2eccdd4e5a002697d493fb",
+          "diagram.json": "804bccb9b81f2684da82e991fba88041e1c3b3e77673ef962dec7409b9a0d5c7",
+          "pipeline.json": "cab38d56f607c84be2f0ed194d12471173395502d2ca20a571a67ffc228e9ba4"
+        }
+      }
+    ]
+  }
+}

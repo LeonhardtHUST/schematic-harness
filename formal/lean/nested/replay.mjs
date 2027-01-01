@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { auditLimits } from '../audit-limits.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { nestedGoals as sourceGoals } from '../../../packages/hdl/design-binding.js';
 import { tokenizeVerilog } from '../../../packages/hdl/read-verilog.js';
 import { validateSequentialVector } from '../../../packages/logic/sequential-vector.js';
 import { prepare } from '../composition/candidate.mjs';
@@ -39,28 +41,6 @@ const inputs = [
   'VerifyNested',
   'ReadNested',
 ];
-const sourceGoals = [
-  'HDL.accepted',
-  'HDL.deterministic',
-  'HDL.total',
-  'HDL.uniqueOutputs',
-  'HDL.sameCorrect',
-  'SV.traces',
-  'Composition.localEq',
-  'Composition.simultaneous',
-  'Composition.traces',
-  'Nested.connections',
-  'Nested.isolated',
-  'Nested.network',
-  'Nested.sampled',
-  'Nested.simultaneous',
-  'Nested.histories',
-  'Nested.verified',
-  'NestedProof.recursiveEq',
-  'NestedProof.evidence',
-  'NestedProof.correct',
-  'NestedAudit.binding',
-];
 const flatGoals = [
   'Composition.seedKeys',
   'Composition.emitStep',
@@ -85,8 +65,7 @@ function lean(args, code = 0) {
     ['-j', '1', '-s', '65536', '-M', '1700', ...args],
     {
       cwd: dir,
-      timeout: 180000,
-      killSignal: 'SIGKILL',
+      ...auditLimits(),
       maxBuffer: 256 * 1024,
       encoding: 'utf8',
       env: { ...process.env, LEAN_PATH: dir },
