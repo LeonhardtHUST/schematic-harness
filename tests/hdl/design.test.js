@@ -602,7 +602,9 @@ test(
     const { checkBinding } = await import('../../packages/workbench/verification.js');
     const { client } = await launch(t);
     const { ir, contract } = importVerilog(fixture('scaled/neighbors.v'), 'gates');
-    const options = { style: 'structural', contract, reference: fixture('scaled/reverse.v') };
+    // Add an AND outside the parity fragment so one output stays SUPPORT_LIMIT.
+    const reference = fixture('scaled/reverse.v').replace('Z = X23 ^', 'Z = (X23 & X23) ^');
+    const options = { style: 'structural', contract, reference };
     const data = await client.prove(ir, options);
     const result = data.verification.generated;
     assert.equal(result.status, 'PARTIAL');
