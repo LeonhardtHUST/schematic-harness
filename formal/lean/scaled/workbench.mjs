@@ -26,7 +26,7 @@ for (const file of ['reverse.v', 'swapped.v']) {
     ir,
     contract,
   );
-  assert.equal(proof.status, file === 'reverse.v' ? 'PARTIAL' : 'PROVED');
+  assert.equal(proof.status, 'PROVED');
   assert.equal(proof.scope, 'diagram-export-reference');
   report.generated = proof;
   const check = () => checkBinding(data, ir, { style, contract, reference });
@@ -36,11 +36,9 @@ for (const file of ['reverse.v', 'swapped.v']) {
   assert.ok(goals.includes('ConePins.binding'));
   assert.ok(!goals.includes('Pins.bound'));
   const proved = outputs.filter((p) => p.status === 'PROVED').length;
-  assert.equal(proved, complete ? 25 : 24);
-  assert.deepEqual(
-    outputs.filter((p) => p.status === 'UNKNOWN').map((p) => p.name),
-    complete ? [] : ['Z'],
-  );
+  assert.equal(complete, true);
+  assert.equal(proved, 25);
+  assert.equal(goals.includes('Parity.matched'), file === 'reverse.v');
   reports.push({
     file,
     readback: report.readback.status,

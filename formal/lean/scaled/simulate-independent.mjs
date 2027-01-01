@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { examples, idleFault, specimen, text } from './specimens.mjs';
+import { examples, idleFault, parityExamples, specimen, text } from './specimens.mjs';
 
 const names = (label, n) => Array.from({ length: n }, (_, i) => label + i);
 const bit = (i) => 1n << BigInt(i);
@@ -69,6 +69,17 @@ function arbitration(width, banks) {
 }
 
 function simulate(inputs, outputs, vectors, modules) {
+  // These circuits have no state. Keep each vvp run within its own time and output limits.
+  const batch = 32768;
+  const rows = [];
+  for (let start = 0; start < vectors.length; start += batch) {
+    rows.push(...simulateBatch(inputs, outputs, vectors.slice(start, start + batch), modules));
+  }
+  assert.equal(rows.length, vectors.length);
+  return rows;
+}
+
+function simulateBatch(inputs, outputs, vectors, modules) {
   const pins = (labels, bus) => labels.map((id, i) => '.' + id + '(' + bus + '[' + i + '])');
   const instance = (mod, wire) =>
     mod + ' u' + wire + '(' + [...pins(inputs, 'x'), ...pins(outputs, wire)].join(',') + ');';
@@ -115,18 +126,44 @@ function simulate(inputs, outputs, vectors, modules) {
 for (const name of examples) {
   const { files, wrongSpec, rewired, wrongOutput, width, banks } = await specimen(name);
   const busy = name === 'busy96';
+  const parity = parityExamples.includes(name);
+  const gated = name === 'enable96';
   const { inputs, outputs, vectors, expected, badSpec, badWire } = banks
     ? arbitration(width, banks)
-    : busy
+    : gated
       ? {
           ...edges(width),
-          outputs: ['busy', 'idle'],
-          expected: (x) => (x ? 1n : 2n),
+          outputs: ['odd', 'enabled'],
+          vectors: edges(width - 1).vectors.flatMap((x) => [x, x | bit(width - 1)]),
+          expected: (x) => {
+            const data = x & (bit(width - 1) - 1n);
+            return data.toString(2).replaceAll('0', '').length % 2
+              ? 1n
+              : x & bit(width - 1)
+                ? 2n
+                : 0n;
+          },
+          badSpec: bit(width - 2),
           badWire: bit(width - 1),
         }
-      : edges(width);
-  const circ = banks ? 'arbiter' : busy ? 'activity' : 'pinch';
-  const model = banks ? 'lowest' : busy ? 'clear' : 'detect';
+      : parity
+        ? {
+            ...edges(width),
+            outputs: ['odd', 'even'],
+            // Count set bits independently of either XOR tree.
+            expected: (x) => (x.toString(2).replaceAll('0', '').length % 2 ? 1n : 2n),
+            badWire: bit(width - 1),
+          }
+        : busy
+          ? {
+              ...edges(width),
+              outputs: ['busy', 'idle'],
+              expected: (x) => (x ? 1n : 2n),
+              badWire: bit(width - 1),
+            }
+          : edges(width);
+  const circ = banks ? 'arbiter' : busy ? 'activity' : parity ? 'parity' : 'pinch';
+  const model = banks ? 'lowest' : busy ? 'clear' : parity ? 'parity_ref' : 'detect';
   const branches = name === 'arbiter16' ? [false, true] : [];
   const lines = simulate(inputs, outputs, vectors, [
     [circ, files['actual.v']],
@@ -139,7 +176,7 @@ for (const name of examples) {
     ]),
   ]);
   const wrongBit = bit(outputs.indexOf(wrongOutput));
-  const rewiredBit = busy ? 2n : 1n;
+  const rewiredBit = busy || parity ? 2n : 1n;
   const failures = [0, 0];
   const idle = branches.map(() => 0);
   for (const [row, line] of lines.entries()) {
@@ -200,3 +237,26 @@ for (const [i, line] of lines.entries()) {
 }
 assert.equal(wrongSpec, 2);
 console.log(JSON.stringify({ name: 'fanin256', vectors: lines.length, wrongSpec }));
+
+// Drop one redundant occurrence of D127 without changing the interface.
+const parity = text('parity256.spec.v');
+const altered = parity
+  .replace('module columns', 'module broken')
+  .replace(' ^ D127 ^ D127;', ' ^ D127;');
+const rows = edges(256).vectors;
+const results = simulate(inputs, ['Y'], rows, [
+  ['odd', text('parity256.v')],
+  ['columns', parity],
+  ['broken', altered],
+]);
+let differences = 0;
+for (const [i, line] of results.entries()) {
+  const [actual, reference, bad] = decode(line);
+  const ones = rows[i].toString(2).replaceAll('0', '').length;
+  assert.equal(actual, BigInt(ones % 2));
+  assert.equal(reference, actual);
+  assert.equal(bad, actual ^ ((rows[i] >> 127n) & 1n));
+  if (bad !== actual) differences++;
+}
+assert.equal(differences, 257);
+console.log(JSON.stringify({ name: 'parity256', vectors: results.length, wrongSpec: differences }));

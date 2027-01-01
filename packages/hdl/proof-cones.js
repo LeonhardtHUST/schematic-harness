@@ -77,6 +77,30 @@ function mask(nodes, root, high, visit, levels) {
   return true;
 }
 
+// Use the same direct input of the outer AND as Lean, trying the actual
+// output first. The remaining terms must be affine for both input values.
+function parity(nodes, roots, visit) {
+  let enable;
+  for (const id of roots) {
+    if (typeof id === 'string' || nodes[id].op !== 'and') continue;
+    enable = nodes[id].inputs.find((x) => typeof x === 'string');
+    if (enable !== undefined) break;
+  }
+  const stack = roots.toReversed();
+  while (stack.length) {
+    // Charge both branches even if one later simplifies to zero.
+    if (!visit() || (enable !== undefined && !visit())) return;
+    const id = stack.pop();
+    if (typeof id === 'string') continue;
+    const { op, inputs } = nodes[id];
+    if (op === 'and') {
+      if (enable === undefined || !inputs.includes(enable)) return;
+    } else if (op !== 'xor' && op !== 'not' && op !== 'zero' && op !== 'one') return;
+    stack.push(...inputs);
+  }
+  return { enable };
+}
+
 function planning(input, outputs, replayHashes) {
   const gates = new Map();
   const graphs = [input.actual.logic, input.diagram];
@@ -100,7 +124,7 @@ function planning(input, outputs, replayHashes) {
   // An optional expansion of a shared graph can exhaust its own budget
   // without preventing a later output's linear support walk.
   const expand = () => ++expanded <= workLimit;
-  let literals = false;
+  let method = recorded;
   const requested = new Set(outputs ?? names);
   const plan = names
     .filter((name) => requested.has(name))
@@ -131,9 +155,16 @@ function planning(input, outputs, replayHashes) {
         // A failed expansion alone does not select ConeLiterals. Replay its
         // cost even if the receipt used only the original checker.
         const eligible = [true, false].some((v) => ids.every((id) => mask(nodes, id, v, expand)));
-        if (eligible && (!replayHashes || recorded === 'literals')) {
-          literals = true;
+        if (eligible && (!replayHashes || recorded === 'literals' || recorded === 'parity')) {
+          method ??= 'literals';
           return { name, support };
+        }
+        // Failed probes also consume the expansion budget. Record the
+        // checker before probing so a partial replay charges the same work
+        // to this output and to any later masks.
+        if (expanded <= workLimit && (!replayHashes || recorded === 'parity')) {
+          method = 'parity';
+          if (parity(nodes, ids, expand)) return { name, support };
         }
         return { name, support, reason: expanded > workLimit ? 'PLAN_LIMIT' : 'SUPPORT_LIMIT' };
       }
@@ -143,7 +174,7 @@ function planning(input, outputs, replayHashes) {
       rows += 2 * 2 ** inputLimit;
       return { name, support, ...(rows > workLimit && { reason: 'PLAN_LIMIT' }) };
     });
-  return { plan, method: recorded ?? (literals ? 'literals' : rows > 0 ? 'split' : undefined) };
+  return { plan, method: method ?? (rows > 0 ? 'split' : undefined) };
 }
 
 function failed(error) {
@@ -159,8 +190,8 @@ function failed(error) {
 // A failed Lean invocation is not a counterexample. Search the two
 // readbacks for a concrete row, then rerun that row on both full graphs.
 // This diagnostic can guide a split but can never certify an output.
-function mismatch(input, outputs) {
-  if (!input.reference || !outputs.length) return;
+function mismatch(input, pending) {
+  if (!input.reference || !pending.length) return;
   let remaining = workLimit;
   function project(graph) {
     const ports = new Map(graph.ports.map((p) => [p.name, p]));
@@ -181,6 +212,21 @@ function mismatch(input, outputs) {
   }
   const a = input.actual.logic;
   const b = input.reference.logic;
+  // Identical readbacks cannot yield a witness. Replaying a large shared
+  // expression at every port can exhaust the budget before a faulty port.
+  const gates = new Map();
+  const ports = [index(a, gates), index(b, gates)];
+  const seen = new Set();
+  const outputs = pending.filter(({ name }) => {
+    const left = ports[0].get(name);
+    const right = ports[1].get(name);
+    if (left === right) return false;
+    const key = JSON.stringify([left, right]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!outputs.length) return;
   function confirm(name, bits) {
     const inputs = Object.fromEntries(
       a.ports.filter((p) => p.direction === 'input').map((p) => [p.name, bits.get(p.name) ?? 0]),
@@ -197,8 +243,6 @@ function mismatch(input, outputs) {
   // first low, then high. This also catches a missing negative literal.
   const wide = outputs.filter((p) => p.support.length > inputLimit);
   if (wide.length) {
-    const gates = new Map();
-    const ports = [index(a, gates), index(b, gates)];
     const nodes = [...gates.values()];
     for (const { name, support } of wide) {
       for (const v of [true, false]) {
@@ -213,6 +257,28 @@ function mismatch(input, outputs) {
           }
         }
         break;
+      }
+      // For each enable value, an affine mismatch affects the all-zero
+      // row or a single other input. Replay both complete readbacks.
+      const probe =
+        support.length > inputLimit + 1 &&
+        parity(
+          nodes,
+          ports.map((p) => p.get(name)),
+          () => --remaining >= 0,
+        );
+      if (probe) {
+        const { enable } = probe;
+        for (const level of enable === undefined ? [0] : [0, 1]) {
+          for (const high of [undefined, ...support]) {
+            if (high !== undefined && high === enable) continue;
+            const bits = new Map();
+            if (enable !== undefined) bits.set(enable, level);
+            if (high !== undefined) bits.set(high, 1);
+            const row = tryRow(name, bits);
+            if (row || remaining < 0) return row;
+          }
+        }
       }
       if (remaining < 0) return;
     }
@@ -379,6 +445,7 @@ async function stage(dir, files, lean, signal, physical, sources) {
     await compile('ConePrune');
     if (sources['ConeSplit.lean']) await compile('ConeSplit');
     if (sources['ConeLiterals.lean']) await compile('ConeLiterals');
+    if (sources['ConeParity.lean']) await compile('ConeParity');
     await compile('ConeActual');
   }
   if (wired) {

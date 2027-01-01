@@ -27,23 +27,22 @@ const targets = [
   'ConeCircuit.correct',
   'ConeAudit.binding',
 ];
-const splitTargets = [
-  ...targets,
-  'ConeSplit.localEq',
-  'ConeSplit.observations',
-  'ConeSplit.verified',
-];
-const literalTargets = [
-  ...targets,
-  'ConeSplit.localEq',
-  'Literals.characterizes',
-  'Literals.matched',
-  'Literals.localEq',
-  'Literals.observations',
-  'Literals.verified',
-];
+const masks = ['Literals.characterizes', 'Literals.matched', 'Literals.localEq'];
+const extensions = {
+  split: ['ConeSplit.observations', 'ConeSplit.verified'],
+  literals: [...masks, 'Literals.observations', 'Literals.verified'],
+  parity: [
+    ...masks,
+    'Parity.collected',
+    'Parity.matched',
+    'Parity.localEq',
+    'Parity.observations',
+    'Parity.verified',
+  ],
+};
 
 export function methodOf(hashes) {
+  if (hashes && Object.hasOwn(hashes, 'ConeParity.lean')) return 'parity';
   if (hashes && Object.hasOwn(hashes, 'ConeLiterals.lean')) return 'literals';
   if (hashes && Object.hasOwn(hashes, 'ConeSplit.lean')) return 'split';
 }
@@ -52,8 +51,7 @@ export const completeGoal = 'ConeCircuit.complete';
 export const pinGoals = ['ConeBoard.checkEq', 'ConePins.correct', 'ConePins.binding'];
 
 export function coneGoals(method, wired, complete) {
-  const goals =
-    method === 'literals' ? literalTargets : method === 'split' ? splitTargets : targets;
+  const goals = method ? [...targets, 'ConeSplit.localEq', ...extensions[method]] : targets;
   return [...goals, ...(wired ? pinGoals : []), ...(complete ? [completeGoal] : [])];
 }
 
@@ -69,6 +67,7 @@ const circuits = {
   'scaled/wide': 'ff535b68381b86e93d9f0d11902c00206ae08b314554b3f3e465efc539b362ad',
   'scaled/split': '69b5d5255b1107d1ea4060980a19fad040eb63609c3bbe7258b55c38399ecb31',
   'scaled/literals': 'bc58d47defef79ae01ade4beab3dce8135221b1caf0913c0f5b8fd71d4fb9876',
+  'scaled/parity': '1bcea05315dbf4574ffedc87dab782a5cd495ddac7ff2db2b250d142c91ca594',
 };
 
 // A replay must use the reader and proof modules recorded by the original run.
@@ -86,7 +85,8 @@ export function coneChecker({ wired, reference, hashes, method = methodOf(hashes
     [circuit, ['ConeCircuit']],
     [method ? 'scaled/' + method : 'scaled', ['ConeAudit']],
     ['scaled/split', method ? ['ConeSplit'] : []],
-    ['scaled/literals', method === 'literals' ? ['ConeLiterals'] : []],
+    ['scaled/literals', method === 'literals' || method === 'parity' ? ['ConeLiterals'] : []],
+    ['scaled/parity', method === 'parity' ? ['ConeParity'] : []],
     ['scaled/wide', staged ? ['ConeActual', 'ConePrune', 'ConePrepared'] : []],
     ['scaled', chunked ? ['ConeBytes'] : []],
     ['physical', wired ? ['Encoded', 'PinLogic'] : []],
@@ -104,6 +104,11 @@ export function validConeAudit({ hashes, goals, complete, physical, source, refe
   if (JSON.stringify(goals) !== JSON.stringify(expected)) return false;
   const checker = coneChecker({ wired, reference: reference !== null, hashes });
   if (!checker || hashes['ConeCircuit.lean'] !== circuits[checker.circuit]) return false;
+  if (
+    checker.circuit === 'scaled/parity' &&
+    hashes['ConeParity.lean'] !== '102d3ce33424fcfbfcfc349935160f293758d84b104dfb7a40c6493bd3c6716a'
+  )
+    return false;
   // Earlier readers applied the threshold to each file separately.
   if (
     !checker.chunked &&

@@ -19,9 +19,12 @@ const shapes = {
   arbiter16: [16, 2],
   arbiter32: [32, 1],
   busy96: [96, 0],
+  parity96: [96, 0],
+  enable96: [96, 0],
 };
 export const examples = Object.keys(shapes);
-export const literalExamples = ['arbiter32', 'busy96'];
+export const parityExamples = ['parity96', 'enable96'];
+export const wideExamples = ['arbiter32', 'busy96', ...parityExamples];
 export const verifiedFile = (name) =>
   name + (name === 'arbiter16' ? '.split' : '.spec') + '.proof.json';
 
@@ -41,11 +44,17 @@ export async function specimen(name) {
   const last = width * (banks || 1) - 1;
   const grant = `G${last} = E${banks - 1} &`;
   const busy = name === 'busy96';
-  const broken = busy
-    ? spec.replace('idle = low & ~X95;', 'idle = low;')
-    : banks
-      ? spec.replace(`${grant} ~R${width * (banks - 1)} &`, grant)
-      : spec.replace(`Y${last} = X${last} ? ~X0`, `Y${last} = X${last} ? X0`);
+  const parity = parityExamples.includes(name);
+  const enabled = name === 'enable96';
+  const broken = enabled
+    ? spec.replace('(X94 & X95)', 'X94')
+    : parity
+      ? spec.replace('~(lower ^ upper)', '~(lower ^ upper ^ X95)')
+      : busy
+        ? spec.replace('idle = low & ~X95;', 'idle = low;')
+        : banks
+          ? spec.replace(`${grant} ~R${width * (banks - 1)} &`, grant)
+          : spec.replace(`Y${last} = X${last} ? ~X0`, `Y${last} = X${last} ? X0`);
   assert.notEqual(spec, broken);
   const { ir, contract } = importVerilog(source, 'gates');
   async function render() {
@@ -61,10 +70,13 @@ export async function specimen(name) {
     };
   }
   const actual = await render();
-  const index = busy ? ir.components.length - 1 : 0;
+  const index = busy || parity ? ir.components.length - 1 : 0;
   const gate = ir.components[index];
-  assert.equal(gate.terminals.A, busy ? 'busy' : banks ? 'R0' : 'X0');
-  gate.terminals.A = busy ? 'X0' : banks ? 'R' + (banks === 1 ? 1 : width) : 'X44';
+  assert.equal(
+    gate.terminals.A,
+    enabled ? 'X95' : parity ? 'odd' : busy ? 'busy' : banks ? 'R0' : 'X0',
+  );
+  gate.terminals.A = busy || parity ? 'X0' : banks ? 'R' + (banks === 1 ? 1 : width) : 'X44';
   ir.observations.wires = logicWires(ir.components);
   const rewired = await render();
   const expected = structuredClone(actual.physical);
@@ -77,6 +89,6 @@ export async function specimen(name) {
     physical: actual.physical,
     wrongSpec: candidate(actual.source, actual.diagram, broken),
     rewired,
-    wrongOutput: busy ? 'idle' : (banks ? 'G' : 'Y') + last,
+    wrongOutput: enabled ? 'enabled' : parity ? 'even' : busy ? 'idle' : (banks ? 'G' : 'Y') + last,
   };
 }

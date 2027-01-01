@@ -26,6 +26,8 @@ import { readSequential } from '../../packages/hdl/sequential.js';
 const dir = new URL('../../docs/evidence/hdl/scaled/', import.meta.url);
 const text = (name) => readFileSync(new URL(name, dir), 'utf8');
 const source = text('neighbors.v');
+// Keep the same 24-bit support but include an AND outside the parity fragment.
+const mixedReduction = text('reverse.v').replace('Z = X23 ^', 'Z = (X23 & X23) ^');
 const methods = {
   scalar: (s) => candidate(s),
   vector: (s) => readVector(s),
@@ -99,7 +101,9 @@ test('cone planning preserves both sides of a changed support, shared drivers an
   const rows = planCones(data);
   assert.equal(rows.length, 25);
   assert.deepEqual(rows[0], { name: 'Y0', support: ['X0', 'X1'] });
-  assert.equal(rows.at(-1).reason, 'SUPPORT_LIMIT');
+  assert.equal(rows.at(-1).reason, undefined);
+  const mixed = planCones(candidate(source, undefined, mixedReduction));
+  assert.deepEqual(mixed.at(-1), { ...rows.at(-1), reason: 'SUPPORT_LIMIT' });
   assert.equal(rows.at(-1).support.length, 24);
   assert.equal(planCones(candidate(source, undefined, text('swapped.v'))).at(-1).reason, undefined);
   const stale = JSON.parse(data['candidate.json']).diagram;
@@ -517,7 +521,9 @@ if (process.env.SCHEMATIC_TEST_PROOF === '1')
     t.after(() => rmSync(work, { recursive: true, force: true }));
     const out = join(work, 'proof.json');
     const cli = fileURLToPath(new URL('../../scripts/hdl-prove-cones.mjs', import.meta.url));
-    const args = [cli, 'neighbors.v', out, '--reference', 'reverse.v', '--output', 'Z'];
+    const ref = join(work, 'mixed-reduction.v');
+    writeFileSync(ref, mixedReduction);
+    const args = [cli, 'neighbors.v', out, '--reference', ref, '--output', 'Z'];
     const run = () => {
       const result = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
       assert.equal(result.status, 2, result.stderr);
@@ -536,7 +542,7 @@ if (process.env.SCHEMATIC_TEST_PROOF === '1')
   });
 
 test('a failed Lean stage preserves planning failures without reporting a proved output', async () => {
-  const data = candidate(source, undefined, text('reverse.v'));
+  const data = candidate(source, undefined, mixedReduction);
   const result = await proveCones(data, { lean: process.execPath });
   assert.equal(result.status, 'UNKNOWN');
   assert.equal(result.reason, 'CHECK_FAILED');
@@ -551,7 +557,7 @@ test('the workbench summary matches fresh gate extraction and the exported names
   const receipts = JSON.parse(text('workbench.json'));
   assert.deepEqual(
     receipts.map((r) => r.status),
-    ['PARTIAL', 'PROVED'],
+    ['PROVED', 'PROVED'],
   );
   const hash = (value) => createHash('sha256').update(value).digest('hex');
   for (const record of receipts) {

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { proveCones } from '../../../packages/hdl/proof-cones.js';
-import { literalExamples, specimen, text, verifiedFile } from './specimens.mjs';
+import { wideExamples, specimen, text, verifiedFile } from './specimens.mjs';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const modules = ['ConeText', 'ConeRefText', 'ConeExportText', 'ConeJoint'];
@@ -30,7 +30,7 @@ for (const name of selected.length ? selected : ['pinch96']) {
         hashes[file] = sha(source);
         await compile(module, module === 'ConeJoint' ? goals : []);
       }
-      if (['pinch96', 'arbiter16', ...literalExamples].includes(name)) {
+      if (['pinch96', 'arbiter16', ...wideExamples].includes(name)) {
         // Same JSON value, different bytes. Require rejection at binding.
         const path = join(dir, 'candidate.json');
         writeFileSync(path, files['candidate.json'] + ' ');

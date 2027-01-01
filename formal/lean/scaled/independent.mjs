@@ -5,15 +5,22 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { planCones, proveCones } from '../../../packages/hdl/proof-cones.js';
 import { candidate } from '../../../packages/hdl/proof.js';
-import { idleFault, literalExamples, specimen, text, verifiedFile } from './specimens.mjs';
+import {
+  idleFault,
+  parityExamples,
+  wideExamples,
+  specimen,
+  text,
+  verifiedFile,
+} from './specimens.mjs';
 
 const [name, mode = 'full', output] = process.argv.slice(2);
 const idle = mode === 'disabled' || mode === 'enabled';
 assert.ok(idle || ['full', 'fault', 'timeout', 'mutations'].includes(mode));
-if (mode === 'fault') assert.ok(['pinch96', 'arbiter', ...literalExamples].includes(name));
+if (mode === 'fault') assert.ok(['pinch96', 'arbiter', ...wideExamples].includes(name));
 if (idle) assert.equal(name, 'arbiter16');
 if (mode === 'timeout') assert.equal(name, 'pinch96');
-if (mode === 'mutations') assert.ok(['pinch96', 'arbiter16', ...literalExamples].includes(name));
+if (mode === 'mutations') assert.ok(['pinch96', 'arbiter16', ...wideExamples].includes(name));
 const { files, physical, wrongSpec, rewired, wrongOutput } = await specimen(name);
 const attempts = [];
 channel('child_process').subscribe(({ process: child }) => {
@@ -39,10 +46,16 @@ async function mutations(dir, compile, goals) {
   }
   const selected = JSON.parse(readFileSync(join(dir, 'cones.json'), 'utf8'));
   const missing = structuredClone(selected);
-  if (literalExamples.includes(name)) {
+  if (wideExamples.includes(name)) {
     set(
       'Examples.lean',
-      readFileSync(new URL('./literals/Examples.lean', import.meta.url), 'utf8'),
+      readFileSync(
+        new URL(
+          parityExamples.includes(name) ? './parity/Examples.lean' : './literals/Examples.lean',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
     );
     await compile('Examples');
     // Keep the same length and only real inputs. The replacement loses
@@ -52,11 +65,16 @@ async function mutations(dir, compile, goals) {
     support[0] = support[1];
     set('cones.json', missing);
     await reject('ConeCircuit', /application type mismatch[\s\S]*prepared/);
-    if (name === 'busy96') {
-      // Change only the required level of the last input. Rebuild all
+    if (name === 'busy96' || parityExamples.includes(name)) {
+      // Flip a requirement without changing the support. Rebuild all
       // readbacks and schedules so a stale binding cannot explain rejection.
       const old = files['reference.v'];
-      const flipped = old.replace('idle = low & ~X95;', 'idle = low & X95;');
+      const flipped =
+        name === 'enable96'
+          ? old.replace('(X94 & X95)', "1'b0")
+          : name === 'parity96'
+            ? old.replace('~(lower ^ upper)', '(lower ^ upper)')
+            : old.replace('idle = low & ~X95;', 'idle = low & X95;');
       assert.notEqual(flipped, old);
       const changed = candidate(
         files['actual.v'],
@@ -182,7 +200,9 @@ if (mode === 'fault' || mode === 'timeout' || idle) {
         ? ['E3', 'R24', 'R31']
         : name === 'arbiter32'
           ? ['E0', 'R0', 'R31']
-          : ['X95'];
+          : name === 'enable96'
+            ? ['X94']
+            : ['X95'];
     const actual = name === 'pinch96' ? 1 : 0;
     const output = idle ? 'I1' : wrongOutput;
     const inputs = certificate.candidate.diagram.ports.filter((p) => p.direction === 'input');
@@ -206,7 +226,13 @@ if (mode === 'fault' || mode === 'timeout' || idle) {
   assert.ok(certificate.complete);
   assert.equal(
     certificate.goals.length,
-    literalExamples.includes(name) ? 25 : name === 'arbiter16' ? 22 : 19,
+    parityExamples.includes(name)
+      ? 28
+      : wideExamples.includes(name)
+        ? 25
+        : name === 'arbiter16'
+          ? 22
+          : 19,
   );
   assert.ok(certificate.goals.includes('ConeCircuit.complete'));
 }

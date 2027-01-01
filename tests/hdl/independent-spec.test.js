@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import {
   examples,
   idleFault,
-  literalExamples,
+  wideExamples,
+  parityExamples,
   specimen,
   text,
   verifiedFile,
@@ -63,27 +64,37 @@ if (process.env.SCHEMATIC_TEST_HDL === '1')
       },
       { name: 'arbiter32', vectors: 1062, wrongSpec: 2, wrongWire: 64 },
       { name: 'busy96', vectors: 194, wrongSpec: 1, wrongWire: 96 },
+      { name: 'parity96', vectors: 194, wrongSpec: 97, wrongWire: 97 },
+      { name: 'enable96', vectors: 384, wrongSpec: 96, wrongWire: 96 },
       { name: 'fanin256', vectors: 259, wrongSpec: 2 },
+      { name: 'parity256', vectors: 514, wrongSpec: 257 },
     ]);
   });
 
-function busyFault() {
-  const { ir, contract } = importVerilog(text('busy96.v'), 'gates');
-  const reference = text('busy96.spec.v').replace('idle = low & ~X95;', 'idle = low;');
+function outputFault(name) {
+  const { ir, contract } = importVerilog(text(name + '.v'), 'gates');
+  const [output, pin, before, after] = {
+    busy96: ['idle', 95, 'idle = low & ~X95;', 'idle = low;'],
+    parity96: ['even', 95, '~(lower ^ upper)', '~(lower ^ upper ^ X95)'],
+    enable96: ['enabled', 94, '(X94 & X95)', 'X94'],
+  }[name];
+  const spec = text(name + '.spec.v');
+  const reference = spec.replace(before, after);
+  assert.notEqual(reference, spec);
   const inputs = Object.fromEntries(
-    Array.from({ length: 96 }, (_, i) => ['X' + i, Number(i === 95)]),
+    Array.from({ length: 96 }, (_, i) => ['X' + i, Number(i === pin)]),
   );
   return {
     ir,
     contract,
     reference,
-    counterexample: { output: 'idle', inputs, actual: 0, reference: 1 },
-    certificate: JSON.parse(text('busy96.fault.proof.json')),
+    counterexample: { output, inputs, actual: 0, reference: 1 },
+    certificate: JSON.parse(text(name + '.fault.proof.json')),
   };
 }
 
 test('the browser replays the diagnostic on the bound sources with or without a partial proof', async () => {
-  const { ir, contract, reference, certificate, counterexample } = busyFault();
+  const { ir, contract, reference, certificate, counterexample } = outputFault('busy96');
   const options = { style: 'structural', contract, reference };
   const { data } = await createOperations({}).operate({
     action: 'verilog',
@@ -126,6 +137,31 @@ test('the browser replays the diagnostic on the bound sources with or without a 
   }
 });
 
+test('a different parity source or a scalar proof label cannot promote a partial proof', async () => {
+  const { ir, contract, reference, certificate } = outputFault('parity96');
+  const style = 'structural';
+  const { data } = await createOperations({}).operate({
+    action: 'verilog',
+    ir,
+    options: { style, contract, verify: { reference } },
+  });
+  const check = (proof, status = 'PROVED') => {
+    data.verification.generated = { status, scope: 'diagram-export-reference', certificate: proof };
+    return checkBinding(data, ir, { style, contract, reference });
+  };
+  await check(certificate, 'PARTIAL');
+  const mixed = JSON.parse(text(verifiedFile('parity96')));
+  mixed.reference = reference;
+  mixed.hashes['reference.v'] = hash(reference);
+  await assert.rejects(check(mixed), /证书/);
+  const scalar = structuredClone(certificate);
+  scalar.format = 'hdl-proof/1';
+  scalar.goals = ['UserCircuit.correct', 'Pins.bound'];
+  delete scalar.outputs;
+  delete scalar.complete;
+  await assert.rejects(check(scalar), /证书/);
+});
+
 test('workbench requires the complete goal and module lists for each cone checker', async () => {
   for (const [name, file] of [
     ['pinch', 'pinch.proof.json'],
@@ -133,6 +169,10 @@ test('workbench requires the complete goal and module lists for each cone checke
     ['arbiter16', 'arbiter16.spec.proof.json'],
     ['arbiter16', 'arbiter16.split.proof.json'],
     ['busy96', 'busy96.fault.proof.json'],
+    ['parity96', 'parity96.spec.proof.json'],
+    ['parity96', 'parity96.fault.proof.json'],
+    ['enable96', 'enable96.spec.proof.json'],
+    ['enable96', 'enable96.fault.proof.json'],
   ]) {
     const { ir, contract } = importVerilog(text(name + '.v'), 'gates');
     const certificate = JSON.parse(text(file));
@@ -165,6 +205,13 @@ test('workbench requires the complete goal and module lists for each cone checke
       const hashes = { ...certificate.hashes, 'ConeAudit.lean': digest };
       await assert.rejects(check({ ...certificate, hashes }), /证书/);
     }
+    if (certificate.hashes['ConeParity.lean']) {
+      const hashes = {
+        ...certificate.hashes,
+        'ConeParity.lean': hash('unrecognized parity checker'),
+      };
+      await assert.rejects(check({ ...certificate, hashes }), /证书/);
+    }
     const goals = [...certificate.goals, 'ConeAudit.binding'];
     const hashes = { ...certificate.hashes, 'Extra.lean': hash('extra module') };
     await assert.rejects(check({ ...certificate, goals }), /证书/);
@@ -182,7 +229,76 @@ test('workbench requires the complete goal and module lists for each cone checke
   }
 });
 
+test('the parity enable may come from the reference but must gate every AND', async () => {
+  const { files } = await specimen('enable96');
+  const actual = files['actual.v'];
+  const reference = files['reference.v'];
+  const ports = (graph) => planCones(graph).find((p) => p.name === 'enabled');
+  const first = ports(files);
+  assert.equal(first.support.length, 96);
+  assert.equal(first.reason, undefined);
+  assert.deepEqual(ports(candidate(reference, undefined, actual)), first);
+  const changed = reference.replace('(X94 & X95)', '(X94 & X93)');
+  assert.deepEqual(ports(candidate(actual, undefined, changed)), {
+    ...first,
+    reason: 'SUPPORT_LIMIT',
+  });
+});
+
 if (process.env.SCHEMATIC_TEST_PROOF === '1') {
+  test('dropping a gated term fails only on a high enable and high X94', async () => {
+    const { files, physical } = await specimen('enable96');
+    const faulty = files['reference.v'].replace('(X94 & X95)', "1'b0");
+    const { diagram } = JSON.parse(files['candidate.json']);
+    const altered = candidate(files['actual.v'], diagram, faulty);
+    assert.deepEqual(planCones(altered), planCones(files));
+    const options = { lean: process.env.SCHEMATIC_LEAN };
+    const run = await proveCones(altered, { ...options, physical });
+    assert.equal(run.status, 'PARTIAL');
+    assert.deepEqual(
+      run.certificate.outputs.map((p) => [p.name, p.status]),
+      [
+        ['enabled', 'UNKNOWN'],
+        ['odd', 'PROVED'],
+      ],
+    );
+    assert.deepEqual(run.counterexample, {
+      output: 'enabled',
+      inputs: Object.fromEntries(Array.from({ length: 96 }, (_, i) => ['X' + i, Number(i >= 94)])),
+      actual: 0,
+      reference: 1,
+    });
+    assert.deepEqual((await replayCones(run.certificate, options)).certificate, run.certificate);
+  });
+
+  test('shared 256-bit fanout leaves the counterexample budget for the faulty output', async () => {
+    const source = text('parity256.v')
+      .replace('output Y);', 'output Y0, Y1, Y2, Y3, Z); wire Q;')
+      .replace('assign Y =', 'assign Q =')
+      .replace(
+        'endmodule',
+        'assign Y0=Q; assign Y1=Q; assign Y2=Q; assign Y3=Q; assign Z=D0 & D1; endmodule',
+      );
+    // Reorder one pair in the shared tree. All four outputs have the
+    // same two roots, but those roots are not structurally identical.
+    const reference = source.replace('D0^D1', 'D1^D0').replace('D0 & D1', 'D0 & D2');
+    const files = candidate(source, undefined, reference);
+    const run = await proveCones(files, { lean: process.env.SCHEMATIC_LEAN });
+    assert.equal(run.status, 'PARTIAL');
+    assert.deepEqual(
+      run.certificate.outputs.filter((p) => p.status === 'PROVED').map((p) => p.name),
+      ['Y0', 'Y1', 'Y2', 'Y3'],
+    );
+    assert.deepEqual(run.counterexample, {
+      output: 'Z',
+      inputs: Object.fromEntries(
+        Array.from({ length: 256 }, (_, i) => ['D' + i, Number(i === 0 || i === 2)]),
+      ),
+      actual: 0,
+      reference: 1,
+    });
+  });
+
   test('an unstaged three-input cone reports a full input row after a failed Lean check', async () => {
     const names = Array.from({ length: 18 }, (_, i) => 'X' + i);
     const source = 'module m(input ' + names + ', output Y); assign Y=X0 & X1; endmodule';
@@ -256,36 +372,48 @@ if (process.env.SCHEMATIC_TEST_PROOF === '1' && process.env.SCHEMATIC_EDITOR_BRO
     t.after(() => assert.deepEqual(errors, []));
     return { page, download };
   }
-  test(
-    'the saved 96-input diagram shows a replayed cone counterexample and locates the output pin',
-    { timeout: 540000 },
-    async (t) => {
-      const fixture = busyFault();
-      const { certificate, counterexample } = fixture;
-      const { page, download } = await openFault(t, fixture);
-      assert.match(await page.textContent('#hdlProofStatus'), /仅证明部分输出，回读发现差异/);
-      assert.match(await page.textContent('#hdlChecks'), /回读反例\s+X95 为 1，其余为 0/);
-      assert.match(await page.textContent('#hdlDifferences'), /idle\s+参考 1，导出 0，驱动 G96/);
-      assert.deepEqual(await download('#hdlProofDownload'), certificate);
-      const receipt = await download('#hdlReceipt');
-      assert.equal(receipt.binding.document.revision, 1);
-      assert.deepEqual(receipt.coneCounterexample, counterexample);
-      await page.getByRole('button', { name: '导出第 292 行' }).click();
-      assert.match(
-        await page
-          .locator('#hdlSource')
-          .evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd)),
-        /not \(G96, G95\)/,
-      );
-      await page.getByRole('button', { name: '定位引脚 G96.Y' }).click();
-      await page.waitForSelector('[data-highlight="G96.Y"]');
-      assert.match(await page.textContent('#canvas output'), /X95.*idle.*G96\.Y/);
-      await page.click('#hdlOpen');
-      assert.equal(await page.textContent('#hdlChecks'), '');
-      assert.equal(await page.textContent('#hdlDifferences'), '');
-      assert.ok(await page.isHidden('#hdlProofDownload'));
-    },
-  );
+  for (const name of ['busy96', ...parityExamples])
+    test(
+      'the saved 96-input diagram shows a replayed cone counterexample and locates the output pin for ' +
+        name,
+      { timeout: 540000 },
+      async (t) => {
+        const fixture = outputFault(name);
+        const { certificate, counterexample } = fixture;
+        const { page, download } = await openFault(t, fixture);
+        assert.match(await page.textContent('#hdlProofStatus'), /仅证明部分输出，回读发现差异/);
+        const high = name === 'enable96' ? 'X94' : 'X95';
+        assert.match(
+          await page.textContent('#hdlChecks'),
+          new RegExp('回读反例\\s+' + high + ' 为 1，其余为 0'),
+        );
+        assert.match(
+          await page.textContent('#hdlDifferences'),
+          new RegExp(counterexample.output + '\\s+参考 1，导出 0，驱动 G96'),
+        );
+        assert.deepEqual(await download('#hdlProofDownload'), certificate);
+        const receipt = await download('#hdlReceipt');
+        assert.equal(receipt.binding.document.revision, 1);
+        assert.deepEqual(receipt.coneCounterexample, counterexample);
+        await page.getByRole('button', { name: '导出第 292 行' }).click();
+        assert.match(
+          await page
+            .locator('#hdlSource')
+            .evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd)),
+          name === 'enable96' ? /and \(G96, X95, G95\)/ : /not \(G96, G95\)/,
+        );
+        await page.getByRole('button', { name: '定位引脚 G96.Y' }).click();
+        await page.waitForSelector('[data-highlight="G96.Y"]');
+        assert.match(
+          await page.textContent('#canvas output'),
+          new RegExp(high + '.*' + counterexample.output + '.*G96\\.Y'),
+        );
+        await page.click('#hdlOpen');
+        assert.equal(await page.textContent('#hdlChecks'), '');
+        assert.equal(await page.textContent('#hdlDifferences'), '');
+        assert.ok(await page.isHidden('#hdlProofDownload'));
+      },
+    );
 
   for (const width of [17, 18])
     test(
@@ -370,9 +498,10 @@ function checked(files, physical, plan, method) {
   };
 
   const modules = method ? ['ConeSplit', 'ConeCircuit', 'ConeAudit'] : [];
-  if (method === 'literals') modules.push('ConeLiterals');
+  if (method === 'literals' || method === 'parity') modules.push('ConeLiterals');
+  if (method === 'parity') modules.push('ConeParity');
   for (const mod of modules) {
-    const dir = mod === 'ConeSplit' ? 'split' : method;
+    const dir = mod === 'ConeSplit' ? 'split' : mod === 'ConeLiterals' ? 'literals' : method;
     const file = mod + '.lean';
     expected[file] = hash(
       readFileSync(new URL('../../formal/lean/scaled/' + dir + '/' + file, import.meta.url)),
@@ -381,13 +510,16 @@ function checked(files, physical, plan, method) {
   const goals = baseline.goals.slice(0, -4);
   if (method) goals.push('ConeSplit.localEq');
   if (method === 'split') goals.push('ConeSplit.observations', 'ConeSplit.verified');
-  if (method === 'literals')
+  if (method === 'literals' || method === 'parity')
+    goals.push('Literals.characterizes', 'Literals.matched', 'Literals.localEq');
+  if (method === 'literals') goals.push('Literals.observations', 'Literals.verified');
+  if (method === 'parity')
     goals.push(
-      'Literals.characterizes',
-      'Literals.matched',
-      'Literals.localEq',
-      'Literals.observations',
-      'Literals.verified',
+      'Parity.collected',
+      'Parity.matched',
+      'Parity.localEq',
+      'Parity.observations',
+      'Parity.verified',
     );
   if (physical) goals.push(...baseline.goals.slice(-4, -1));
   else {
@@ -425,7 +557,7 @@ function structure(diagram) {
   };
 }
 
-for (const name of examples.filter((n) => !literalExamples.includes(n))) {
+for (const name of examples.filter((n) => !wideExamples.includes(n))) {
   test(
     name + ' binds its independent specification, output coverage and isolated faults',
     async () => {
@@ -579,10 +711,12 @@ test('a single cut covers both values of each enable and preserves the original 
   }
 });
 
-for (const name of literalExamples) {
-  test(name + ' checks signed inputs, including the last priority and activity bits', async () => {
+for (const name of wideExamples) {
+  test(name + ' checks all inputs against the independent reference and actual pins', async () => {
     const { files, physical, wrongSpec, rewired, wrongOutput } = await specimen(name);
     const arb = name === 'arbiter32';
+    const parity = parityExamples.includes(name);
+    const enabled = name === 'enable96';
     const plan = planCones(files);
     const proof = JSON.parse(text(verifiedFile(name)));
     const graph = JSON.parse(files['candidate.json']);
@@ -590,18 +724,18 @@ for (const name of literalExamples) {
     assert.equal(inputs.length, arb ? 33 : 96);
     assert.equal(graph.diagram.nodes.length, 96);
     assert.deepEqual(structure(graph.diagram), { depth: arb ? 34 : 96, shared: arb ? 31 : 0 });
-    assert.equal(graph.reference.logic.nodes.length, arb ? 464 : 193);
+    assert.equal(graph.reference.logic.nodes.length, arb ? 464 : enabled ? 284 : parity ? 97 : 193);
     assert.equal(plan.length, arb ? 33 : 2);
     assert.equal(plan.filter((p) => p.support.length > 17).length, arb ? 17 : 2);
     assert.equal(plan.find((p) => p.name === wrongOutput).support.length, inputs.length);
     assert.ok(plan.every((p) => !p.reason));
-    assert.deepEqual(proof, checked(files, physical, plan, 'literals'));
+    assert.deepEqual(proof, checked(files, physical, plan, parity ? 'parity' : 'literals'));
     assert.deepEqual(planCones(wrongSpec), plan);
 
     const faulty = JSON.parse(wrongSpec['candidate.json']).reference.logic;
     for (const [logic, high, bit] of [
-      [faulty, arb ? ['E0', 'R0', 'R31'] : ['X95'], wrongOutput],
-      [rewired.diagram, arb ? ['E0', 'R0'] : ['X95'], arb ? 'G0' : 'idle'],
+      [faulty, arb ? ['E0', 'R0', 'R31'] : enabled ? ['X94'] : ['X95'], wrongOutput],
+      [rewired.diagram, arb ? ['E0', 'R0'] : ['X95'], arb ? 'G0' : wrongOutput],
     ]) {
       const bits = Object.fromEntries(
         inputs.map(({ name }) => [name, Number(high.includes(name))]),
@@ -612,6 +746,12 @@ for (const name of literalExamples) {
       assert.deepEqual(evaluateLogic(logic, bits), { ...expected, [bit]: 1 - expected[bit] });
     }
     for (const change of [
+      ...(parity
+        ? [
+            (p) => delete p.hashes['ConeParity.lean'],
+            (p) => p.goals.splice(p.goals.indexOf('Parity.matched'), 1),
+          ]
+        : []),
       (p) => delete p.hashes['ConeLiterals.lean'],
       (p) => delete p.hashes['ConeSplit.lean'],
       (p) => (p.hashes['ConeLiterals.lean'] = p.hashes['ConeSplit.lean']),
@@ -671,6 +811,55 @@ test('the 256-input scalar proof covers all active levels without claiming a phy
   }
 });
 
+test('a fresh 24-bit certificate extends the old partial claim without replacing it', () => {
+  const files = candidate(text('neighbors.v'), undefined, text('reverse.v'));
+  const limited = JSON.parse(text('partial.proof.json'));
+  const complete = JSON.parse(text('reverse.proof.json'));
+  assert.deepEqual(complete, checked(files, undefined, planCones(files), 'parity'));
+  for (const key of ['source', 'reference', 'candidate'])
+    assert.deepEqual(complete[key], limited[key]);
+  assert.equal(limited.outputs.at(-1).reason, 'SUPPORT_LIMIT');
+  assert.deepEqual(complete.outputs.slice(0, -1), limited.outputs.slice(0, -1));
+  assert.equal(complete.outputs.at(-1).status, 'PROVED');
+});
+
+test('the 256-input parity proof cancels duplicate names across reordered columns', async () => {
+  const files = candidate(text('parity256.v'), undefined, text('parity256.spec.v'));
+  const plan = planCones(files);
+  const names = Array.from({ length: 256 }, (_, i) => 'D' + i);
+  assert.deepEqual(plan, [{ name: 'Y', support: names.toSorted() }]);
+  const proof = JSON.parse(text('parity256.spec.proof.json'));
+  assert.deepEqual(proof, checked(files, undefined, plan, 'parity'));
+  const { actual, reference } = proof.candidate;
+  assert.equal(actual.logic.nodes.length, 255);
+  assert.equal(reference.logic.nodes.length, 257);
+  const wrong = candidate(
+    proof.source,
+    undefined,
+    proof.reference.replace(' ^ D127 ^ D127;', ' ^ D127;'),
+  );
+  assert.deepEqual(planCones(wrong), plan);
+  const changed = JSON.parse(wrong['candidate.json']).reference.logic;
+  for (const key of ['D0', 'D127', 'D255']) {
+    const bits = Object.fromEntries(names.map((name) => [name, Number(name === key)]));
+    assert.equal(evaluateLogic(actual.logic, bits).Y, 1);
+    assert.equal(evaluateLogic(reference.logic, bits).Y, 1);
+    assert.equal(evaluateLogic(changed, bits).Y, Number(key !== 'D127'));
+  }
+  if (process.env.SCHEMATIC_TEST_PROOF === '1') {
+    const failure = await proveCones(wrong, { lean: process.env.SCHEMATIC_LEAN });
+    assert.equal(failure.status, 'UNKNOWN');
+    assert.equal(failure.reason, 'CHECK_FAILED');
+    assert.equal(failure.certificate, undefined);
+    assert.deepEqual(failure.counterexample, {
+      output: 'Y',
+      inputs: Object.fromEntries(names.map((key) => [key, Number(key === 'D127')])),
+      actual: 1,
+      reference: 0,
+    });
+  }
+});
+
 test('a long signed comparison must reduce to a single conjunction or disjunction', async () => {
   const names = Array.from({ length: 18 }, (_, i) => 'X' + i);
   const source = (rhs) => 'module m(input ' + names + ',output Y);assign Y=' + rhs + ';endmodule';
@@ -723,6 +912,48 @@ test('a long signed comparison must reduce to a single conjunction or disjunctio
   }
 });
 
+test('partial replay charges failed parity probes to the same output budget', async () => {
+  const names = Array.from({ length: 18 }, (_, i) => 'X' + i);
+  const xor = names.join('^'),
+    and = names.join('&');
+  function chain(prefix, op, depth) {
+    let wires = 'wire ' + prefix + '0=' + names.join(op) + ';';
+    for (let i = 0; i < depth; i++) {
+      const prev = prefix + i;
+      wires += 'wire ' + prefix + (i + 1) + '=' + prev + op + prev + ';';
+    }
+    return wires;
+  }
+  for (const mixed of [false, true]) {
+    const head = 'module m(input ' + names + ',output Y,' + (mixed ? 'Z,' : '') + 'W);';
+    const tail = 'assign W=X0;endmodule';
+    const actual = mixed
+      ? chain('N', '^', 14) + chain('M', '&', 13) + 'assign Y=(X0&X1)^N14;assign Z=M13;'
+      : chain('N', '^', 16) + 'assign Y=N16;';
+    const ref = 'assign Y=' + xor + ';' + (mixed ? 'assign Z=' + and + ';' : '');
+    const files = candidate(head + actual + tail, undefined, head + ref + tail);
+    const plan = planCones(files);
+    assert.deepEqual(
+      plan.map(({ name, reason }) => [name, reason]),
+      [
+        ...(mixed ? [['Y', 'SUPPORT_LIMIT']] : []),
+        [mixed ? 'Z' : 'Y', 'PLAN_LIMIT'],
+        ['W', undefined],
+      ],
+    );
+    if (process.env.SCHEMATIC_TEST_PROOF !== '1') continue;
+    const options = { lean: process.env.SCHEMATIC_LEAN };
+    const result = await proveCones(files, options);
+    assert.equal(result.status, 'PARTIAL');
+    assert.ok(result.certificate.hashes['ConeParity.lean']);
+    assert.deepEqual(
+      result.certificate.outputs.map(({ name, reason }) => [name, reason]),
+      plan.map(({ name, reason }) => [name, reason]),
+    );
+    assert.deepEqual(await replayCones(result.certificate, options), result);
+  }
+});
+
 test('only independent 17-input comparisons can split and the total branch budget is finite', () => {
   function make(n, count = 1) {
     const inputs = Array.from({ length: n }, (_, i) => 'A' + i);
@@ -745,7 +976,7 @@ test('only independent 17-input comparisons can split and the total branch budge
   assert.ok(plan.slice(0, 7).every((p) => p.support.length === 17 && !p.reason));
   assert.equal(plan.at(-1).reason, 'PLAN_LIMIT');
   assert.equal(planCones(data, ['Y7'])[0].reason, undefined);
-  assert.equal(planCones(make(18))[0].reason, 'SUPPORT_LIMIT');
+  assert.equal(planCones(make(18))[0].reason, undefined); // Reordered XOR uses parity.
   const { diagram } = JSON.parse(data['candidate.json']);
   diagram.nodes[0].args.reverse();
   for (const spec of [undefined, data['reference.v']])
@@ -760,6 +991,8 @@ test('the fault and timeout receipts bind different positive subsets and failure
     ['pinch96', 'timeout', 81, 96],
     ['arbiter', 'fault', 25, 36],
     ['busy96', 'fault', 1, 2, 'literals'],
+    ['parity96', 'fault', 0, 2, 'parity'],
+    ['enable96', 'fault', 0, 2, 'parity'],
     ['arbiter32', 'fault', 25, 33, 'literals'],
   ]) {
     const { physical, wrongSpec, files, wrongOutput } = await specimen(name);
@@ -817,7 +1050,7 @@ test('the additional Lean JSON theorem binds the physical proofs and their exact
       readFileSync(new URL('../../formal/lean/scaled/wide/' + file, import.meta.url)),
     );
   }
-  const cases = ['pinch96', 'arbiter16', 'busy96'];
+  const cases = ['pinch96', 'arbiter16', 'busy96', ...parityExamples];
   const receipts = Object.fromEntries(
     cases.map(verifiedFile).map((file) => [file, hash(text(file))]),
   );

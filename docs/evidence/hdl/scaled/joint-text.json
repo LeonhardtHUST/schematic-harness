@@ -17,11 +17,15 @@
   "receipts": {
     "pinch96.spec.proof.json": "7f9792a15dfd9972571fed95666bbe0a1e96d2662831e429d84078feb1efeafa",
     "arbiter16.split.proof.json": "214e76ae2d10bf4877abf900f65321d2c43afd36d54174f06ee2d337c645b3a4",
-    "busy96.spec.proof.json": "1732f646de6cc941b376a685244589d0c92e689a85d026a1fd9bcccead847ec1"
+    "busy96.spec.proof.json": "1732f646de6cc941b376a685244589d0c92e689a85d026a1fd9bcccead847ec1",
+    "parity96.spec.proof.json": "b5667ff9bbf641e91a1a587487cfe530324d1c3d335ee85a0a35e89bc3b17c2b",
+    "enable96.spec.proof.json": "9e44369b8263a0eb511a8b3a9c8dc80e5d664499fc5bf75e5fe647d7dc3f4572"
   },
   "rejected": [
     "pinch96: trailing space in candidate.json",
     "arbiter16: trailing space in candidate.json",
-    "busy96: trailing space in candidate.json"
+    "busy96: trailing space in candidate.json",
+    "parity96: trailing space in candidate.json",
+    "enable96: trailing space in candidate.json"
   ]
 }

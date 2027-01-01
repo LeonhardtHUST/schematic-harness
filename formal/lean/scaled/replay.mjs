@@ -68,6 +68,8 @@ assert.equal(full.status, 'PROVED');
 const partial = JSON.parse(read('partial.proof.json'));
 const clipped = await replayCones(partial, options);
 const single = await replayCones(partial, { ...options, outputs: ['Y11'] });
+const reverseFull = await proveCones(candidate(neighbors, undefined, read('reverse.v')), options);
+assert.equal(reverseFull.status, 'PROVED');
 assert.equal(clipped.status, 'PARTIAL');
 assert.equal(clipped.reason, 'CONE_LIMIT');
 assert.equal(single.status, 'PARTIAL');
@@ -128,11 +130,13 @@ const { goals, lean, axioms } = wide.certificate;
 const modules = Object.fromEntries(
   Object.entries(wide.certificate.hashes).filter(([name]) => name.endsWith('.lean')),
 );
-function summarize({ certificate: record }, file, reference, selected) {
+function summarize({ certificate: record }, file, reference, selected, baseMethod = true) {
   assert.deepEqual(record.axioms, []);
   assert.equal(record.lean, lean);
-  for (const [module, hash] of Object.entries(modules)) assert.equal(record.hashes[module], hash);
-  assert.deepEqual(record.goals, record.complete ? goals : goals.slice(0, -1));
+  if (baseMethod) {
+    for (const [module, hash] of Object.entries(modules)) assert.equal(record.hashes[module], hash);
+    assert.deepEqual(record.goals, record.complete ? goals : goals.slice(0, -1));
+  }
   const hashes = Object.fromEntries(
     Object.entries(record.hashes).filter(([name]) => !name.endsWith('.lean')),
   );
@@ -164,7 +168,7 @@ console.log(
       cases: [
         summarize(wide, 'cascade.v'),
         summarize(full, 'neighbors.v', 'swapped.v'),
-        summarize(clipped, 'neighbors.v', 'reverse.v'),
+        summarize(reverseFull, 'neighbors.v', 'reverse.v', undefined, false),
         summarize(single, 'neighbors.v', 'reverse.v', ['Y11']),
       ],
       recovered: {
