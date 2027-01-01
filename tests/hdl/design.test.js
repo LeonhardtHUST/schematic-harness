@@ -628,3 +628,63 @@ test(
     await assert.rejects(checkBinding(data, ir, options), /证书/);
   },
 );
+
+test(
+  'a concrete Z mismatch preserves the paired proof of every neighbor',
+  { skip: process.env.SCHEMATIC_TEST_PROOF !== '1', timeout: 600000 },
+  async (t) => {
+    const { importVerilog } = await import('../../packages/hdl/import.js');
+    const { replayCones } = await import('../../packages/hdl/proof-cones.js');
+    const { checkBinding } = await import('../../packages/workbench/verification.js');
+    const { client } = await launch(t);
+    const { ir, contract } = importVerilog(fixture('scaled/neighbors.v'), 'gates');
+    const reference = fixture('scaled/reverse.v').replace('Z = X23 ^', 'Z = (X23 & X22) ^');
+    const options = { style: 'structural', contract, reference };
+    const data = await client.prove(ir, options);
+    const result = data.verification.generated;
+    assert.equal(data.verification.comparison.status, 'UNKNOWN');
+    assert.equal(result.scope, 'diagram-export-reference');
+    assert.equal(result.status, 'PARTIAL');
+    const cert = result.certificate;
+    assert.equal(cert.complete, false);
+    const names = Array.from({ length: 24 }, (_, i) => 'X' + i);
+    const z = { name: 'Z', support: [...names].sort(), status: 'UNKNOWN', reason: 'SUPPORT_LIMIT' };
+    assert.deepEqual(
+      cert.outputs.filter((p) => p.status !== 'PROVED'),
+      [z],
+    );
+    assert.deepEqual(
+      cert.outputs
+        .filter((p) => p.status === 'PROVED')
+        .map((p) => p.name)
+        .sort(),
+      names.map((_, i) => 'Y' + i).sort(),
+    );
+    await checkBinding(data, ir, options);
+
+    // Supply an external diagnostic. The planner skips Z before witness search.
+    const inputs = Object.fromEntries(names.map((name) => [name, Number(name === 'X23')]));
+    const diagnostic = structuredClone(data);
+    const row = { output: 'Z', inputs, actual: 1, reference: 0 };
+    diagnostic.verification.generated.counterexample = row;
+    await checkBinding(diagnostic, ir, options);
+    for (const change of [{ inputs: { ...inputs, X23: 0 } }, { output: 'Y22' }]) {
+      diagnostic.verification.generated.counterexample = { ...row, ...change };
+      await assert.rejects(checkBinding(diagnostic, ir, options), /反例/);
+    }
+
+    const good = await replayCones(cert, { outputs: ['Y22'] });
+    assert.equal(good.status, 'PARTIAL');
+    assert.deepEqual(good.certificate.outputs, [cert.outputs.find((p) => p.name === 'Y22')]);
+    const limited = await replayCones(cert, { outputs: ['Z'] });
+    assert.equal(limited.status, 'UNKNOWN');
+    assert.deepEqual(limited.certificate.outputs, [z]);
+    assert.equal(limited.certificate.complete, false);
+
+    const promoted = cert.outputs.find((p) => p.name === 'Z');
+    promoted.status = 'PROVED';
+    delete promoted.reason;
+    await assert.rejects(checkBinding(data, ir, options), /证书/);
+    await assert.rejects(replayCones(cert, { outputs: ['Y22'], lean: 'must-not-run' }), /binding/);
+  },
+);
