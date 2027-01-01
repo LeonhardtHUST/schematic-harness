@@ -1,32 +1,61 @@
-// Run only in a disposable Linux network namespace. Never attach to an existing SiYuan server.
+// The Linux kernel runs in its own network namespace in every mode.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, _electron } from 'playwright-core';
 import { requireOfflineDisplay } from './desktop-isolation.mjs';
+import { checkLocator, desktopDesign, showPackage, zoomReference } from './desktop-design.mjs';
+import { metrics } from './measure-routing.mjs';
 import { createService } from '../apps/server/index.js';
+import { scene } from '../packages/editor/draw.js';
+import { index } from '../packages/editor/model.js';
+import { renderSchematic } from '../packages/render/index.js';
 import { compareLogic } from '../packages/equivalence/index.js';
 import { readVerilog } from '../packages/hdl/read-verilog.js';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const plugin = 'siyuan-schematic-harness';
 const origin = 'http://127.0.0.1:38175';
-const stock = 'dc0dcc6137604942661d53d03fc82a085825b54fc7d36f0e3f267e0fecb4bf8c';
-const kernelHash = 'c7979774090569db8af87d499087808142e355f64c26920c2707a9cb93ecd741';
+const native = process.argv[4] === '--native';
+assert.ok(
+  native
+    ? process.argv.length <= 6
+    : process.argv.length <= 5 && (!process.argv[4] || process.argv[4] === '--desktop'),
+  'Use --native [fixture] on the private Windows desktop or --desktop on isolated Xvfb',
+);
+const design = desktopDesign(process.argv[5]);
+const { width, kind, top, parts, registers } = design;
+const nested = kind === 'composition';
+const version = native ? '3.9.1' : '3.9.0';
+const stock = native
+  ? 'e439b4f3071fe77bc9c48c66090cf25432d3208c856099bde7b7b05f84e24119'
+  : 'dc0dcc6137604942661d53d03fc82a085825b54fc7d36f0e3f267e0fecb4bf8c';
+const kernelHash = native
+  ? '4cffba6b27f8fdbe47100c029b405476555f772d91ca7d2302a7a0df2f924522'
+  : 'c7979774090569db8af87d499087808142e355f64c26920c2707a9cb93ecd741';
 const archive = process.argv[2];
 const dest = process.argv[3];
-const desktop = process.argv[4] === '--desktop';
+const desktop = native || process.argv[4] === '--desktop';
 const executablePath = process.env.SCHEMATIC_EDITOR_BROWSER;
 assert.ok(
   archive && dest && (desktop || executablePath),
-  'Provide Chromium, SiYuan 3.9.0 Linux archive and new evidence directory',
+  'Provide Chromium, SiYuan ' + version + ' Linux archive and new evidence directory',
 );
-if (desktop) requireOfflineDisplay();
+if (native) assert.equal(process.platform, 'linux');
+else if (desktop) requireOfflineDisplay();
 else {
   assert.equal(process.platform, 'linux');
   assert.deepEqual(
@@ -40,15 +69,13 @@ const root = mkdtempSync(join(tmpdir(), 'siyuan-hdl-'));
 const workspace = join(root, 'workspace');
 const env = { PATH: '/usr/bin:/bin', HOME: root, TMPDIR: root, LANG: 'C.UTF-8' };
 const bundle = 'plugins/siyuan/dist/package.zip';
-const sourceFile = desktop
-  ? 'docs/evidence/hdl/nested/tower.sv'
-  : 'docs/evidence/hdl/examples/mixed.v';
+const sourceFile = 'docs/evidence/hdl/examples/mixed.v';
 const dynamic = process.env.SCHEMATIC_TEST_PROOF === '1';
-const fixture = readFileSync(sourceFile, 'utf8');
+const fixture = desktop ? design.source : readFileSync(sourceFile, 'utf8');
 const original = dynamic ? fixture.replace('module mixed(', 'module note_mixed(') : fixture;
 const archiveStatus = dynamic ? 'UNMATCHED' : 'MATCHED';
 const { server, pairing } = createService();
-let kernel, browser, page, app;
+let kernel, browser, page, app, windows;
 const report = { archive: stock, kernel: kernelHash, source: digest(original), exports: [] };
 const checks = [];
 
@@ -62,7 +89,7 @@ function stage() {
       'xzf',
       tar,
       '--strip-components=1',
-      desktop ? 'siyuan-3.9.0-linux' : 'siyuan-3.9.0-linux/resources',
+      desktop && !native ? 'siyuan-3.9.0-linux' : 'siyuan-' + version + '-linux/resources',
     ],
     {
       cwd: root,
@@ -132,7 +159,7 @@ async function api(path, data = {}) {
 async function createNote() {
   await wait(async () => (await api('system/bootProgress').catch(() => null))?.progress === 100);
   report.version = await api('system/version');
-  assert.equal(report.version, '3.9.0');
+  assert.equal(report.version, version);
   assert.equal((await api('system/getWorkspaceInfo')).workspaceDir, workspace);
   const entry = await page.request.post(origin + '/api/file/getFile', {
     data: { path: '/data/plugins/' + plugin + '/index.js' },
@@ -159,7 +186,9 @@ async function createNote() {
   assert.match(report.document, /^\d{14}-[a-z0-9]{7}$/);
 }
 async function loadNote() {
-  const base = desktop ? 'https://127.0.0.1:38175/stage/build/app/' : origin + '/';
+  const base = desktop
+    ? 'https://127.0.0.1:' + (native ? 6806 : 38175) + '/stage/build/app/'
+    : origin + '/';
   await page.goto(base + '?id=' + report.document, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
     (name) => window.siyuan?.ws?.app?.plugins?.some((p) => p.name === name),
@@ -446,7 +475,13 @@ try {
   server.listen(47831, '127.0.0.1');
   await once(server, 'listening');
   stage();
-  if (desktop) {
+  if (native) {
+    process.env.TMPDIR = root;
+    const { startWindows } = await import('./siyuan-win32.mjs');
+    windows = await startWindows(root, workspace, env, report);
+    kernel = windows.kernel;
+    await startDesktop();
+  } else if (desktop) {
     mkdirSync(join(root, '.config/siyuan'), { recursive: true });
     writeFileSync(join(root, '.config/siyuan/workspace.json'), JSON.stringify([workspace]));
     await startDesktop();
@@ -466,23 +501,50 @@ try {
   if (page) await page.screenshot({ path: join(dest, 'error.png') }).catch(() => {});
   throw error;
 } finally {
-  if (app) await stopDesktop();
-  if (browser) await browser.close();
-  if (kernel && kernel.exitCode === null && kernel.signalCode === null) {
-    const stopped = once(kernel, 'exit');
-    kernel.kill('SIGTERM');
-    const timer = setTimeout(() => kernel.kill('SIGKILL'), 3000);
-    await stopped;
-    clearTimeout(timer);
+  try {
+    if (windows) await windows.close();
+    if (app) await stopDesktop();
+    if (browser) await browser.close();
+    if (!windows && kernel && kernel.exitCode === null && kernel.signalCode === null) {
+      const stopped = once(kernel, 'exit');
+      kernel.kill('SIGTERM');
+      const timer = setTimeout(() => kernel.kill('SIGKILL'), 3000);
+      await stopped;
+      clearTimeout(timer);
+    }
+  } finally {
+    if (server.listening) {
+      server.closeAllConnections();
+      server.close();
+    }
+    rmSync(root, { force: true, recursive: true });
   }
-  if (server.listening) {
-    server.closeAllConnections();
-    server.close();
+}
+if (desktop) {
+  if (windows) {
+    assert.ok(!existsSync(root));
+    assert.ok(kernel.signalCode || kernel.exitCode !== null);
+    // windows.close() requires the controller to acknowledge cleanup after
+    // verifying each Win32 Job has exited and removing the Windows copy.
+    report.cleanup = { jobsExited: true, kernelExited: true, temporaryCopiesRemoved: true };
   }
-  rmSync(root, { force: true, recursive: true });
+  const filename = report.leanEnabled === false ? 'preview.json' : 'result.json';
+  writeFileSync(join(dest, filename), JSON.stringify(report, null, 2) + '\n');
 }
 
 async function startDesktop() {
+  if (windows) {
+    page = await windows.open();
+    await page.waitForFunction((v) => window.siyuan?.config?.system?.kernelVersion === v, version);
+    const renderer = await page.evaluate(() => ({
+      platform: window.process?.platform,
+      electron: window.process?.versions?.electron,
+    }));
+    assert.deepEqual(renderer, { platform: 'win32', electron: report.desktop.electron });
+    report.desktop.renderer = renderer.platform;
+    page.setDefaultTimeout(20000);
+    return;
+  }
   app = await _electron.launch({
     executablePath: join(root, 'siyuan'),
     cwd: root,
@@ -517,6 +579,11 @@ async function startDesktop() {
   page.on('pageerror', (e) => console.warn(e.message.slice(0, 128)));
 }
 async function stopDesktop() {
+  if (windows) {
+    await windows.stop();
+    page = undefined;
+    return;
+  }
   const child = app.process();
   await api('system/exit', { force: true }).catch(() => {});
   await Promise.race([app.close().catch(() => {}), delay(4000)]);
@@ -524,12 +591,13 @@ async function stopDesktop() {
   if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
   app = page = undefined;
 }
+
 async function desktopExercise(frame) {
   const input = async (f) => {
     await f.locator('#designOpen').click();
-    await f.locator('#designKind').selectOption('composition');
-    await f.locator('#designTop').fill('tower');
-    await f.locator('#designParams').fill('W=2');
+    await f.locator('#designKind').selectOption(kind);
+    await f.locator('#designTop').fill(top);
+    await f.locator('#designParams').fill('W=' + width);
     await f.locator('#designText').fill(fixture);
   };
   await input(frame);
@@ -550,8 +618,17 @@ async function desktopExercise(frame) {
   await frame.locator('#designApply').click();
   await proofStarted;
   await frame.locator('#designIR:visible').waitFor();
-  assert.equal(await frame.locator('#canvas [data-part]').count(), 6);
-  await frame.locator('#designClose').click();
+  assert.equal(await frame.locator('#canvas [data-part]').count(), parts);
+  if (windows) {
+    await windows.download(frame.locator('#designIR'), 'ir');
+    report.parameter = 'W=' + width;
+    report.downloadedIR = digest(readFileSync(join(root, 'panel.ir.json')));
+  }
+  const closeDraft = () => frame.locator('#designClose').click();
+  if (windows && process.env.SCHEMATIC_LEAN !== '') {
+    const { observeCancellation } = await import('./desktop-proof-audit.mjs');
+    report.draftAudit = await observeCancellation(root, closeDraft);
+  } else await closeDraft();
   if (process.env.SCHEMATIC_LEAN !== '') {
     assert.ok(
       await Promise.race([cancelled, delay(8000, false, { ref: false })]),
@@ -582,24 +659,113 @@ async function desktopExercise(frame) {
       maxRedirects: 0,
     });
     const data = await project.json();
-    assert.equal(data.ir.components.length, 6);
-    assert.equal(data.ir.components.filter((c) => c.value === 'SN74HC74N').length, 4);
+    let storedSvg, routing, render;
+    if (windows) {
+      const svg = file.replace('.schematic.json', '.svg');
+      const bytes = readFileSync(join(workspace, 'data', svg));
+      assert.deepEqual(await project.body(), readFileSync(join(workspace, 'data', file)));
+      const raw = await page.request.post(origin + '/api/file/getFile', {
+        data: { path: '/data/' + svg },
+        maxRedirects: 0,
+      });
+      assert.deepEqual(await raw.body(), bytes);
+      storedSvg = digest(bytes);
+      // SiYuan expands empty elements in the served SVG. Compare both XML
+      // trees and read the wire groups separately from the package artwork.
+      const reference = renderSchematic(data.ir, { backend: 'svg', layout: data.layout }).svg;
+      const inspect = ([source, served, reference]) => {
+        const parse = (s) => new DOMParser().parseFromString(s, 'image/svg+xml').documentElement;
+        const svg = parse(source);
+        if (svg.localName !== 'svg' || !svg.isEqualNode(parse(served)))
+          throw Error('Rendered and stored SVG differ');
+        // The plugin adds a white background and thumbnail dimensions, and
+        // strips editor metadata. All artwork, labels and fonts must survive.
+        const expected = parse(reference);
+        for (const node of expected.querySelectorAll(
+          '[data-component],[data-pin],[data-net],[pointer-events]',
+        ))
+          for (const key of ['data-component', 'data-pin', 'data-net', 'pointer-events'])
+            node.removeAttribute(key);
+        const paper = svg.firstElementChild;
+        const box = expected.getAttribute('viewBox').split(/\s+/).map(Number);
+        const scale = Math.min(1, 1200 / box[2], 1000 / box[3]);
+        if (
+          paper?.localName !== 'rect' ||
+          paper.getAttribute('fill') !== '#fff' ||
+          ['x', 'y', 'width', 'height'].some(
+            (key, i) => paper.getAttribute(key) !== String(box[i]),
+          ) ||
+          ['width', 'height'].some(
+            (key, i) =>
+              Number(svg.getAttribute(key)) !== Math.max(1, Math.round(box[i + 2] * scale)),
+          )
+        )
+          throw Error('Incorrect note background or thumbnail dimensions');
+        paper.remove();
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        if (!expected.isEqualNode(svg)) throw Error('Note artwork differs from the saved project');
+        const paths = [...svg.children]
+          .filter((g) => g.localName === 'g' && g.getAttribute('fill') === 'none')
+          .flatMap((g) => [...g.querySelectorAll('path')].map((p) => p.getAttribute('d')));
+        return { paths, texts: svg.querySelectorAll('text').length };
+      };
+      const { paths, texts } = await page.evaluate(inspect, [
+        bytes.toString(),
+        await drawing.text(),
+        reference,
+      ]);
+      render = { svg: digest(reference), texts };
+      if (data.previous) {
+        // Change only the in-memory copies. Both versions still agree, so
+        // detecting the wrong designator depends on re-rendering the project.
+        const changed = bytes.toString().replace('>U1<', '>U0<');
+        assert.notEqual(changed, bytes.toString());
+        await assert.rejects(
+          page.evaluate(inspect, [changed, changed, reference]),
+          /Note artwork differs/,
+        );
+        render.wrongDesignatorRejected = true;
+      }
+      const { routes } = scene(data);
+      assert.equal(paths.length, routes.length);
+      const pins = index(data);
+      const traces = data.layout.wires.map(({ a, b }, i) => {
+        const route = routes[i];
+        assert.equal(paths[i], 'M' + route.map(({ x, y }) => x + ' ' + y).join('L'));
+        const net = pins.get(a).net;
+        assert.equal(net, pins.get(b).net);
+        return { route, net };
+      });
+      const { wires, length, uniqueLength, overlaps, contacts } = metrics(traces);
+      assert.ok(wires > 0);
+      assert.equal(overlaps, 0);
+      assert.equal(contacts, 0);
+      assert.equal(length, uniqueLength);
+      routing = { wires, overlaps, contacts, routes: digest(JSON.stringify(routes)) };
+    }
+    assert.equal(data.ir.components.length, parts);
+    assert.equal(
+      data.ir.components.filter((c) => c.value === 'SN74HC74N').length,
+      Math.ceil(registers / 2),
+    );
     assert.match(await drawing.text(), /SN74HC74N/);
     return {
       file,
       project: digest(await project.body()),
       svg: digest(await drawing.body()),
+      ...(windows && { storedSvg, routing, render }),
       ir: digest(JSON.stringify(data.ir)),
       previous: data.previous,
       rotation: data.layout.parts[0].rotation,
     };
   };
   const first = await asset();
-  console.log('Saved nested project');
-  const previous = app.process().pid;
+  console.log('Saved', top, 'project');
+  const previous = windows?.pid ?? app.process().pid;
   await stopDesktop();
   await startDesktop();
-  assert.notEqual(app.process().pid, previous);
+  assert.notEqual(windows?.pid ?? app.process().pid, previous);
   await wait(async () => (await api('system/bootProgress').catch(() => null))?.progress === 100);
   assert.equal((await api('system/getWorkspaceInfo')).workspaceDir, workspace);
   await loadNote();
@@ -615,7 +781,10 @@ async function desktopExercise(frame) {
   await page.getByText('Plugin', { exact: true }).last().hover();
   await page.getByText('编辑原理图', { exact: true }).last().click();
   const reopened = await pair();
-  await reopened.locator('[data-label="ref"][data-index="0"]').click();
+  const ref = reopened.locator('[data-label="ref"][data-index="0"]');
+  if (width > 2)
+    report.labelHeightPx = await zoomReference(page, reopened.locator('#canvas svg'), ref);
+  await ref.click();
   await reopened.getByRole('button', { name: '旋转 R', exact: true }).click();
   await reopened.locator('#save').click();
   await reopened.getByText('已保存至笔记', { exact: true }).waitFor();
@@ -625,51 +794,67 @@ async function desktopExercise(frame) {
   assert.equal(second.rotation, (first.rotation + 90) % 360);
   assert.notEqual(second.svg, first.svg);
   report.assets = [first, second];
+  if (width > 2) report.rotatedView = await showPackage(reopened, reopened.locator('#canvas svg'));
   await page.screenshot({ path: join(dest, 'reopened.png') });
+  if (windows && width > 2) {
+    report.locator = await checkLocator(reopened, reopened.locator('#canvas svg'), parts, () =>
+      page.screenshot({ path: join(dest, 'located.png') }),
+    );
+    assert.deepEqual(await asset(), second);
+  }
   console.log('Reopened and saved new version');
   await input(reopened);
+  // Four separate audits can each take up to ten minutes under load.
+  const proofTimeout = 4 * 600000 + 30000;
+  const started = performance.now();
   const [proofResponse] = await Promise.all([
     page.waitForResponse(
       (r) =>
         r.url().endsWith('/api/design') &&
         r.request().method() === 'POST' &&
         r.request().postDataJSON().asset,
-      { timeout: 900000 },
+      { timeout: proofTimeout },
     ),
     reopened.locator('#designVerify').click(),
   ]);
-  await reopened.locator('#designApply:enabled').waitFor({ timeout: 900000 });
+  await reopened.locator('#designApply:enabled').waitFor({ timeout: proofTimeout });
   const status = await reopened.locator('#designStatus').textContent();
   if (process.env.SCHEMATIC_LEAN === '') {
     assert.match(status, /未启用/);
     report.leanEnabled = false;
-    writeFileSync(join(dest, 'preview.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('Preview OK');
     return;
   }
   assert.match(status, /PROVED/);
+  if (windows) report.proofElapsedMs = Math.round(performance.now() - started);
   await page.screenshot({ path: join(dest, 'verified.png') });
-  const destFile = join(root, 'tower.design.json');
-  await app.evaluate(({ session }, file) => {
-    session.defaultSession.once('will-download', (_event, item) => {
-      item.setSavePath(file);
-      item.once('done', (_event, state) => (globalThis.hdlDownloadState = state));
-    });
-  }, destFile);
-  await reopened.locator('#designDownload').click();
-  assert.equal(await wait(() => app.evaluate(() => globalThis.hdlDownloadState)), 'completed');
+  const destFile = join(root, 'panel.design.json');
+  if (windows) await windows.download(reopened.locator('#designDownload'), 'design');
+  else {
+    await app.evaluate(({ session }, file) => {
+      session.defaultSession.once('will-download', (_event, item) => {
+        item.setSavePath(file);
+        item.once('done', (_event, state) => (globalThis.hdlDownloadState = state));
+      });
+    }, destFile);
+    await reopened.locator('#designDownload').click();
+    assert.equal(await wait(() => app.evaluate(() => globalThis.hdlDownloadState)), 'completed');
+  }
   const cert = JSON.parse(readFileSync(destFile, 'utf8'));
   assert.equal(cert.format, 'hdl-design/3');
   for (const audit of cert.proofs) assert.deepEqual(audit.axioms, []);
   const response = await proofResponse.json();
   assert.deepEqual(response.data.certificate, cert);
-  assert.deepEqual(
-    response.data.instances.map((i) => i.path),
-    cert.proofs[0].record.paths,
-  );
+  assert.equal(cert.proofs[0].record.registers, registers);
+  assert.equal(response.data.instances?.length, design.paths);
+  if (nested)
+    assert.deepEqual(
+      response.data.instances.map((i) => i.path),
+      cert.proofs[0].record.paths,
+    );
   assert.deepEqual(
     cert.proofs.map((p) => p.suite),
-    ['nested', 'sequential-diagram', 'temporal-json', 'artifact-json'],
+    [nested ? 'nested' : 'sv-frontend', 'sequential-diagram', 'temporal-json', 'artifact-json'],
   );
   assert.equal(cert.binding.hashes['diagram.json'], first.ir);
   assert.equal(
@@ -677,12 +862,13 @@ async function desktopExercise(frame) {
     second.file,
   );
   assert.equal(cert.binding.hashes['source.sv'], report.source);
-  writeFileSync(join(dest, 'tower.design.json'), JSON.stringify(cert, null, 2) + '\n');
+  if (windows) assert.equal(cert.binding.hashes['sequential.json'], report.downloadedIR);
+  writeFileSync(join(dest, top + '.design.json'), JSON.stringify(cert, null, 2) + '\n');
   await reopened.locator('#designParams').fill('W=1');
   assert.ok(await reopened.locator('#designDownload').isHidden());
   report.invalidated = true;
   // Deliver the earlier proof only after switching the actual note back to its prior asset.
-  await reopened.locator('#designParams').fill('W=2');
+  await reopened.locator('#designParams').fill('W=' + width);
   const { promise: pending, resolve: arrived } = Promise.withResolvers();
   const { promise: ready, resolve: release } = Promise.withResolvers();
   const { promise: complete, resolve: done } = Promise.withResolvers();
@@ -731,6 +917,5 @@ async function desktopExercise(frame) {
   assert.equal((await asset()).file, second.file);
   report.history = { viewed: first.file, current: second.file, lateCertificateHidden: true };
   report.audits = cert.proofs.map((p) => [p.suite, p.goals.length]);
-  writeFileSync(join(dest, 'result.json'), JSON.stringify(report, null, 2) + '\n');
   console.log('Verified', report.audits);
 }

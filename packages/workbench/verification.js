@@ -71,6 +71,7 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
   const generated = report.generated;
   if (generated?.counterexample) await checkCounterexample(data, reference);
   if (!['PROVED', 'PARTIAL'].includes(generated?.status)) return data;
+  const { candidate, usesCones, validScalarAudit } = await import('../hdl/proof-binding.js');
   const cert = generated.certificate;
   const cones = cert?.format === 'hdl-cones/1';
   const complete = generated.status === 'PROVED';
@@ -90,6 +91,7 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
         ['FAIL', 'UNSUPPORTED'].includes(report.comparison.status))) ||
     !report.readback ||
     ['FAIL', 'UNSUPPORTED'].includes(report.readback.status) ||
+    cones !== usesCones(contract, logic) ||
     (!cones &&
       (cert?.format !== 'hdl-proof/1' ||
         !complete ||
@@ -99,7 +101,7 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     !Array.isArray(cert.axioms) ||
     cert.axioms.length !== 0 ||
     !Array.isArray(cert.goals) ||
-    (!cones && !cert.goals.includes('UserCircuit.correct')) ||
+    (!cones && !validScalarAudit(cert)) ||
     (cones &&
       (cert.complete !== complete ||
         !validConeAudit(cert) ||
@@ -141,8 +143,10 @@ export async function checkBinding(data, ir, { contract, style, reference }, doc
     cert.hashes?.['actual.v'] !== binding.sourceSha256 ||
     cert.reference !== (include ? reference : null) ||
     cert.hashes['reference.v'] !== (include ? binding.referenceSha256 : await hex('')) ||
-    (include ? !cert.candidate?.reference : cert.candidate?.reference !== null) ||
-    JSON.stringify(cert.candidate.diagram) !== JSON.stringify(atInterface(data)) ||
+    JSON.stringify(cert.candidate) !==
+      candidate(data.source, atInterface(data), include ? reference : undefined)[
+        'candidate.json'
+      ] ||
     cert.hashes['candidate.json'] !== (await hex(JSON.stringify(cert.candidate)))
   )
     throw Error('Lean 证书与本次图稿、导出或参考不匹配，请重新生成');

@@ -1,0 +1,105 @@
+{
+  "status": "PROVED",
+  "format": "hdl-design/3",
+  "scope": "source-ir-pins",
+  "top": "capture",
+  "params": ["W=16"],
+  "binding": {
+    "document": {
+      "id": "be06ecbe-b3a9-4e6b-b723-c7e9ac4d86f3",
+      "revision": 1
+    },
+    "hashes": {
+      "source.sv": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+      "sequential.json": "2d4832725ea3e2ca18bae7127cf79c12934b0db542cd58f9e8b23deba8e90acf",
+      "parameters.json": "3b9f519fc894faa1d7e2deffa0cc5038f2b790ccf6b3481506d09dc8f0827666",
+      "diagram.json": "afb469af049637eaef6ae468b2bf4fd58ca7055841a9ef057b46f47bc461292c"
+    },
+    "options": "52dc40762ba654e632bae3f3c06694300ef64f7238c7d1e7dd73e0394b26bca8"
+  },
+  "audits": [
+    {
+      "suite": "sv-frontend",
+      "goals": [
+        "HDL.accepted",
+        "HDL.complete",
+        "HDL.unique",
+        "HDL.recognizes",
+        "HDL.deterministic",
+        "HDL.total",
+        "HDL.uniqueOutputs",
+        "HDL.sameCorrect",
+        "SV.parses",
+        "SV.projections",
+        "SV.simultaneous",
+        "SV.traces",
+        "SV.verified",
+        "SVProof.evidence",
+        "SVProof.correct",
+        "SVAudit.binding"
+      ],
+      "axioms": []
+    },
+    {
+      "suite": "sequential-diagram",
+      "goals": [
+        "Diagram.invert",
+        "Diagram.clear",
+        "Diagram.rising",
+        "Diagram.one",
+        "Diagram.traces",
+        "Diagram.verified",
+        "DiagramProof.controls",
+        "DiagramProof.orderOK",
+        "DiagramProof.coversOK",
+        "DiagramProof.schematic",
+        "DiagramProof.evidence",
+        "DiagramProof.correct",
+        "DiagramAudit.binding"
+      ],
+      "axioms": []
+    },
+    {
+      "suite": "temporal-json",
+      "goals": [
+        "Temporal.lossless",
+        "Temporal.done",
+        "Temporal.exactDecode",
+        "Temporal.unique",
+        "Temporal.traces",
+        "TemporalProof.tokens",
+        "TemporalProof.config",
+        "TemporalProof.params",
+        "TemporalProof.ir",
+        "TemporalProof.evidence",
+        "TemporalProof.correct",
+        "TemporalAudit.binding",
+        "TemporalAudit.raw",
+        "TemporalAudit.readIR"
+      ],
+      "axioms": []
+    },
+    {
+      "suite": "artifact-json",
+      "goals": [
+        "Artifact.exactDecode",
+        "Artifact.unique",
+        "Artifact.wires",
+        "Artifact.histories",
+        "Artifact.traces",
+        "Artifact.verified",
+        "ArtifactCase.evidence",
+        "ArtifactProof.instanceTokens",
+        "ArtifactProof.instanceTree",
+        "ArtifactProof.instanceTable",
+        "ArtifactProof.sheetTokens",
+        "ArtifactProof.sheetTree",
+        "ArtifactProof.sheetPins",
+        "ArtifactProof.decoded",
+        "ArtifactProof.correct",
+        "ArtifactAudit.binding"
+      ],
+      "axioms": []
+    }
+  ]
+}

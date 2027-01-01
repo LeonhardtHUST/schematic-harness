@@ -1,0 +1,12 @@
+{
+  "sessions": 2,
+  "rejectedWrongProject": true,
+  "installation": "offline-cli",
+  "renderer": "workspace-copy",
+  "parameter": "W=32",
+  "privateDesktop": true,
+  "restarted": true,
+  "jobsExited": true,
+  "temporaryCopyRemoved": true,
+  "leanEnabled": false
+}

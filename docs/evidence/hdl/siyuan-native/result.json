@@ -1,0 +1,63 @@
+{
+  "archive": "e439b4f3071fe77bc9c48c66090cf25432d3208c856099bde7b7b05f84e24119",
+  "kernel": "4cffba6b27f8fdbe47100c029b405476555f772d91ca7d2302a7a0df2f924522",
+  "source": "7bd777fc9c8a4811bc1c8e6218eadaf01731df0959ff0f4992bdfa2057a08eb3",
+  "exports": [],
+  "pluginZip": "6567441c01e9a443759a8cec8d0d6573fcf06d3e509b39e7eebd7105cc9a273c",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "workspaceBuild": "86a5cd68f657016bc783d3396053c4e4e02dd171332d95feb416952d2bd48d15",
+  "desktop": {
+    "version": "3.9.1",
+    "packaged": true,
+    "electron": "45.8.1",
+    "protocolIntercepted": "siyuan",
+    "externalDevelopmentKernel": true,
+    "privateDesktop": true,
+    "windows": "10.0.26300",
+    "renderer": "win32"
+  },
+  "version": "3.9.1",
+  "document": "20261229030200-5y5j7hb",
+  "anchor": "20261229030200-ws4i4mk",
+  "downloadedIR": "a774c17ec5860cad8f53abe725b1a1a0e445165c4337bd42f43e40760b96fc4f",
+  "draftCancelled": true,
+  "block": "20261229030209-zllwa7y",
+  "restarted": true,
+  "assets": [
+    {
+      "file": "assets/schematic-harness/7427f92c-4bc3-4b3b-be6f-c21f745d5a40.schematic.json",
+      "project": "00bd4fb251a8e953a7487bf093318df27ee9fb3ceeeb54aaee339ae7beafc2f6",
+      "svg": "01e331b2a11e481a34899aca8c15a3b4ceef56fbdcebdb92fdeed65e7650cd8e",
+      "storedSvg": "988344955cb58c171136700a2989fae3ce64c5f811550e40487a52d8cba368f6",
+      "ir": "2c22f26ff323fc2dfcc452db426254df9312f5d928b178535e875baee8fbb186",
+      "previous": null,
+      "rotation": 0
+    },
+    {
+      "file": "assets/schematic-harness/ea288c8b-6ae6-43ba-aba5-89444f1aeb53.schematic.json",
+      "project": "07336d576e9c5b3a65240489b19324cf45db20dafc7328642793377e4707d5c9",
+      "svg": "e1b309c217105b227d1cc3b5c01374643241a0e7640a78fe033c4283eb4a9882",
+      "storedSvg": "22d91c74e7fa804f9be84a833fec1816e9fd8fe3f2a79ddbbdfe82245994e594",
+      "ir": "2c22f26ff323fc2dfcc452db426254df9312f5d928b178535e875baee8fbb186",
+      "previous": "assets/schematic-harness/7427f92c-4bc3-4b3b-be6f-c21f745d5a40.schematic.json",
+      "rotation": 90
+    }
+  ],
+  "invalidated": true,
+  "history": {
+    "viewed": "assets/schematic-harness/7427f92c-4bc3-4b3b-be6f-c21f745d5a40.schematic.json",
+    "current": "assets/schematic-harness/ea288c8b-6ae6-43ba-aba5-89444f1aeb53.schematic.json",
+    "lateCertificateHidden": true
+  },
+  "audits": [
+    ["nested", 20],
+    ["sequential-diagram", 13],
+    ["temporal-json", 14],
+    ["artifact-json", 16]
+  ],
+  "cleanup": {
+    "jobsExited": true,
+    "kernelExited": true,
+    "temporaryCopiesRemoved": true
+  }
+}

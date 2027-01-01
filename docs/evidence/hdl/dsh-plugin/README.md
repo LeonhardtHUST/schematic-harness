@@ -29,9 +29,11 @@ vp exec node scripts/hdl-design.mjs --check docs/evidence/hdl/dsh-plugin/tower.d
 
 完整运行需要 WSL 和 Windows 侧的 Node、已安装 DSH 资源、[匹配的独立 Electron](../dsh-desktop/README.md)及复核过的下游包。下游先运行 `vp run verify:client` 和 `vp pm pack`。安装器需要能获取包依赖。请用尚未创建的输出目录和空闲端口，实际路径按本机调整。脚本只把临时配置交给安装器，测试完成后清除临时目录。
 
+下列旧开发入口可能在启动时短暂显示欢迎窗口，须显式传入 `--allow-visible-development`。后台联调使用[原生私有桌面](../dsh-native/README.md#复验)。未指定模式时脚本会直接退出。
+
 ```sh
 SCHEMATIC_WINDOWS_NODE=/mnt/c/tools/node/node.exe \
 SCHEMATIC_WINDOWS_ELECTRON=/mnt/c/tools/electron/electron.exe \
 SCHEMATIC_DSH_RESOURCES="/mnt/c/path/to/DeepSeek Harness/resources" \
-  vp exec node scripts/dsh-desktop.mjs ./desktop-check ../dsh-electronic-schematic/dsh-electronic-schematic-0.1.0.tgz
+  vp exec node scripts/dsh-desktop.mjs ./desktop-check ../dsh-electronic-schematic/dsh-electronic-schematic-0.1.0.tgz --allow-visible-development
 ```

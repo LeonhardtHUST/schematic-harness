@@ -1,0 +1,52 @@
+{
+  "archive": "e439b4f3071fe77bc9c48c66090cf25432d3208c856099bde7b7b05f84e24119",
+  "kernel": "4cffba6b27f8fdbe47100c029b405476555f772d91ca7d2302a7a0df2f924522",
+  "source": "7bd777fc9c8a4811bc1c8e6218eadaf01731df0959ff0f4992bdfa2057a08eb3",
+  "exports": [],
+  "pluginZip": "6567441c01e9a443759a8cec8d0d6573fcf06d3e509b39e7eebd7105cc9a273c",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "workspaceBuild": "86a5cd68f657016bc783d3396053c4e4e02dd171332d95feb416952d2bd48d15",
+  "desktop": {
+    "version": "3.9.1",
+    "packaged": true,
+    "electron": "45.8.1",
+    "protocolIntercepted": "siyuan",
+    "externalDevelopmentKernel": true,
+    "privateDesktop": true,
+    "windows": "10.0.26300",
+    "renderer": "win32"
+  },
+  "version": "3.9.1",
+  "document": "20261229031901-4ouwlxh",
+  "anchor": "20261229031901-0f7wjh2",
+  "parameter": "W=16",
+  "downloadedIR": "fef159b08653e35bc6638c7396c034e1fc923e53d82f3c76e373f70d117eb4de",
+  "block": "20261229031911-gitlzih",
+  "restarted": true,
+  "assets": [
+    {
+      "file": "assets/schematic-harness/537f7107-70d0-4759-b42f-6ce06bd5e019.schematic.json",
+      "project": "2726381f5978194b308077af28c0013dc7d6b0fe426ae65205f6bdc94812b082",
+      "svg": "72a288d1d2e0c4122dcdeb8246b0c30e8bfc50d805cda548b6315c10b1ab6e11",
+      "storedSvg": "42bd214d4a5dc4ed83ce3cc126dcc8910997d523b738e8e8f4d2db497341b36d",
+      "ir": "bf13662ff237f68ed71e1516051603cdc44f3608eb716c7cff7f56dd02b8d717",
+      "previous": null,
+      "rotation": 0
+    },
+    {
+      "file": "assets/schematic-harness/58a607c0-9945-4fdb-acd3-c1657c437f02.schematic.json",
+      "project": "d012f0cebc93857a3f049d2627ea23e5dc44c88a563f80ccb51fd9fd3c0d6f3e",
+      "svg": "6f43ac236dd99672f96cd6e3bab68625bde5a58ff06026adfb97047a280ccbdb",
+      "storedSvg": "d3168972fcb60e7bced066f0f03113e64bfcb6352230b6417a28303553cedef8",
+      "ir": "bf13662ff237f68ed71e1516051603cdc44f3608eb716c7cff7f56dd02b8d717",
+      "previous": "assets/schematic-harness/537f7107-70d0-4759-b42f-6ce06bd5e019.schematic.json",
+      "rotation": 90
+    }
+  ],
+  "leanEnabled": false,
+  "cleanup": {
+    "jobsExited": true,
+    "kernelExited": true,
+    "temporaryCopiesRemoved": true
+  }
+}

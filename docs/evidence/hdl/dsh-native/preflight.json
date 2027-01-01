@@ -1,0 +1,16 @@
+{
+  "scope": "installation-files",
+  "launched": false,
+  "version": "0.2.2-rc.5",
+  "executable": "DeepSeek Harness.exe",
+  "hashes": {
+    "exe": "96062a66a78baa8a4e8ddbf16f21057f9719043c37c8de8c05d04fa062d3029a",
+    "asar": "5ec8acd9e72b93b6680c953c1be44a729fd3a5170e472e8025690a1713d20f69",
+    "update": "96c202ea3c06458f37646aba93512ba634edd4ab110b24de0eb44f5582e95d85"
+  },
+  "updater": {
+    "provider": "generic",
+    "channel": "nightly",
+    "contacted": false
+  }
+}

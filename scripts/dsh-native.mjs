@@ -7,23 +7,26 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   readFileSync,
   readdirSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir, release } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { checkLocator, showPackage, zoomReference } from './desktop-design.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
 const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export async function runNative({
   source,
-  code,
+  getInvites,
   archivePath,
   resources,
   helper,
@@ -32,10 +35,18 @@ export async function runNative({
   expected,
   library,
   smoke,
+  compareLayout,
+  editorComparison,
   verifyPanel,
+  observe,
+  width,
+  top,
+  kind,
   advance,
 }) {
   assert.equal(process.platform, 'win32');
+  assert.ok(!compareLayout || smoke);
+  assert.ok(!editorComparison || (smoke && !compareLayout));
   const { chromium } = await import(pathToFileURL(library));
   const root = mkdtempSync(join(tmpdir(), 'dsh-native-'));
   const bin = join(root, 'bin');
@@ -84,6 +95,8 @@ export async function runNative({
       child.stdin.end();
       const result = await done;
       child = undefined;
+      const failure = join(data, 'install-error.txt');
+      if (existsSync(failure)) throw Error('DSH offline CLI failed: ' + read(failure));
       assert.deepEqual(result, [0, null], 'Private desktop job did not exit cleanly');
     }
   }
@@ -148,6 +161,10 @@ export async function runNative({
       mkdirSync(directory);
     copyFileSync(helper, guard);
     execFileSync(guard, ['--probe'], options);
+    const preflight = JSON.parse(
+      read(new URL('../docs/evidence/hdl/dsh-native/preflight.json', import.meta.url)),
+    );
+    assert.equal(sha(join(resources, 'app-update.yml')), preflight.hashes.update);
     const copied = spawnSync(
       join(env.Path, 'robocopy.exe'),
       [
@@ -166,10 +183,15 @@ export async function runNative({
       { ...options, stdio: 'ignore' },
     );
     assert.equal(copied.status, 1, 'Failed to copy release');
+    assert.ok(!existsSync(join(local, 'app-update.yml')));
+    assert.ok(!existsSync(join(local, 'elevate.exe')));
+    assert.ok(!existsSync(join(bin, 'Uninstall DeepSeek Harness.exe')));
     const releaseDir = join(local, 'release');
     mkdirSync(releaseDir);
     for (const file of ['app.asar', 'app.asar.unpacked'])
       renameSync(join(local, file), join(releaseDir, file));
+    // The desktop CLI locates its bundled pnpm relative to app.asar.
+    symlinkSync(join(local, 'runtime'), join(releaseDir, 'runtime'), 'junction');
     const asar = join(releaseDir, 'app.asar');
     const hashes = { exe: sha(exe), asar: sha(asar) };
     assert.equal(hashes.exe, expected.exe);
@@ -191,21 +213,44 @@ export async function runNative({
     copyFileSync(archivePath, tarball);
     assert.equal(sha(tarball), expected.archive);
     copyFileSync(modules, join(root, 'modules.tgz'));
-    mkdirSync(plugin, { recursive: true });
+    const dependencies = join(root, 'deps');
+    mkdirSync(dependencies);
+    mkdirSync(profile, { recursive: true });
     const tar = join(env.Path, 'tar.exe');
-    execFileSync(tar, ['xzf', tarball, '--strip-components=1', '-C', plugin], options);
-    execFileSync(tar, ['xzf', join(root, 'modules.tgz'), '-C', plugin], options);
+    execFileSync(tar, ['xzf', join(root, 'modules.tgz'), '-C', dependencies], options);
+    writeFileSync(
+      join(profile, 'pnpm-workspace.yaml'),
+      [
+        'offline: true',
+        'ignoreScripts: true',
+        'registry: http://127.0.0.1:1/',
+        'overrides:',
+        '  ajv: link:../../../deps/node_modules/ajv',
+        '  yaml: link:../../../deps/node_modules/yaml',
+      ].join('\n') + '\n',
+    );
     writeFileSync(
       join(profile, 'package.json'),
       JSON.stringify({
         name: 'dsh-profile-desktop',
         private: true,
-        dependencies: { [name]: JSON.parse(read(join(plugin, 'package.json'))).version },
-        dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', name] } },
+        dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } },
       }),
     );
+    assert.ok(!existsSync(plugin));
     console.log('Ready to start verified Windows copy');
     const first = await open();
+    const installation = read(join(data, 'installed'));
+    assert.equal(installation, 'offline-cli');
+    const installed = JSON.parse(read(join(profile, 'package.json')));
+    assert.ok(installed.dsh.profile.bundles.includes(name));
+    assert.match(installed.dependencies[name], /^file:/);
+    const lock = read(join(profile, 'pnpm-lock.yaml'));
+    const integrity = createHash('sha512').update(readFileSync(tarball)).digest('base64');
+    assert.ok(lock.includes('sha512-' + integrity), 'Installed plugin tarball differs');
+    for (const dependency of ['ajv', 'yaml'])
+      assert.ok(lock.includes('link:../../../deps/node_modules/' + dependency));
+    assert.equal(sha(join(plugin, 'dist', 'client.js')), expected.client);
     await first
       .getByText(/^(原理图工作台|Schematic workbench)$/)
       .first()
@@ -213,6 +258,49 @@ export async function runNative({
     const previous = read(marker);
     const pid = child.pid;
     await stop();
+    if (editorComparison) {
+      const dist = realpathSync(join(plugin, 'dist'));
+      assert.ok(dist.startsWith(realpathSync(root) + '\\'));
+      const target = join(dist, 'client.js');
+      assert.equal(editorComparison.baseline, expected.client);
+      writeFileSync(target + '.new', readFileSync(join(dirname(helper), 'editor-client.js')), {
+        flag: 'wx',
+      });
+      assert.equal(sha(target + '.new'), editorComparison.candidate);
+      renameSync(target + '.new', target);
+      writeFileSync(
+        join(out, 'client.json'),
+        JSON.stringify({ base: expected.archive, ...editorComparison }, null, 2) + '\n',
+        { flag: 'wx' },
+      );
+    }
+    if (compareLayout) {
+      // Compare the installed renderer with this checkout in a disposable
+      // profile. Replacing directory entries avoids writing through pnpm links.
+      const editor = realpathSync(join(plugin, 'src', 'client', 'editor'));
+      assert.ok(editor.startsWith(realpathSync(root) + '\\'));
+      const files = {};
+      for (const file of ['branches.js', 'draw.js', 'labels.js', 'model.js']) {
+        const target = join(editor, file);
+        const source = new URL('../packages/editor/' + file, import.meta.url);
+        writeFileSync(target + '.new', readFileSync(source), { flag: 'wx' });
+        renameSync(target + '.new', target);
+        files[file] = sha(target);
+      }
+      writeFileSync(
+        join(out, 'renderer.json'),
+        JSON.stringify(
+          {
+            base: expected.archive,
+            client: sha(join(plugin, 'dist', 'client.js')),
+            files,
+          },
+          null,
+          2,
+        ) + '\n',
+        { flag: 'wx' },
+      );
+    }
     const panel = await open();
     assert.notEqual(child.pid, pid);
     assert.equal(read(marker), previous);
@@ -222,7 +310,7 @@ export async function runNative({
       windows: release(),
       node: process.version,
       privateDesktop: true,
-      installation: 'offline-profile',
+      installation,
     };
     assert.ok(meta.isolated && !meta.development && meta.protocolIntercepted === 'dsh');
     const cdp = await browser.newBrowserCDPSession();
@@ -231,18 +319,104 @@ export async function runNative({
       downloadPath: downloads,
       eventsEnabled: true,
     });
+    async function downloaded(button, suffix) {
+      const { promise, resolve } = Promise.withResolvers();
+      const progress = ({ state }) => {
+        if (state !== 'inProgress') resolve(state);
+      };
+      cdp.on('Browser.downloadProgress', progress);
+      try {
+        await button.evaluate((el) => el.click());
+        assert.equal(
+          await Promise.race([promise, delay(30000, null, { ref: false })]),
+          'completed',
+        );
+      } finally {
+        cdp.off('Browser.downloadProgress', progress);
+      }
+      const files = readdirSync(downloads).filter((s) => s.endsWith(suffix));
+      assert.equal(files.length, 1);
+      return readFileSync(join(downloads, files[0]));
+    }
     result = await verifyPanel({
       panel,
       meta,
       name,
       source,
-      code,
+      getInvites,
       plugin,
       tarball,
       out,
       advance,
       workspaceNames,
       smoke,
+      observe,
+      width,
+      top,
+      kind,
+      async checkPreview() {
+        const editor = panel.locator('section[aria-labelledby="ses-editor-title"] textarea');
+        await editor.waitFor();
+        const ir = JSON.parse(await editor.inputValue());
+        await panel.locator('[data-action="render"]').click();
+        const image = panel.locator('img.ses-preview');
+        await image.waitFor({ timeout: 60000 });
+        const bytes = await downloaded(panel.locator('[data-download="preview"]'), '.svg');
+        writeFileSync(join(out, 'preview.svg'), bytes, { flag: 'wx' });
+        const view = await image.evaluate(async (img, file) => {
+          await img.decode();
+          const svg = decodeURIComponent(img.src.slice(img.src.indexOf(',') + 1));
+          if (svg !== file) throw Error('DSH preview and downloaded SVG differ');
+          const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+          if (root.localName !== 'svg') throw Error('Expected the DSH SVG preview');
+          const texts = [...root.querySelectorAll('text')].map((n) => n.textContent);
+          return {
+            parts: [...root.querySelectorAll('[data-component]')].map((n) =>
+              n.getAttribute('data-component'),
+            ),
+            labels: texts.filter((s) => /^U\d+$/.test(s)),
+            texts: texts.length,
+            width: img.clientWidth,
+            height: img.clientHeight,
+          };
+        }, bytes.toString());
+        const ids = ir.components.map((c) => c.id).sort();
+        assert.deepEqual(view.parts.sort(), ids);
+        assert.deepEqual(view.labels.sort(), ids);
+        assert.ok(view.width > 0 && view.height > 0);
+        const preview = {
+          ir: createHash('sha256').update(JSON.stringify(ir)).digest('hex'),
+          svg: createHash('sha256').update(bytes).digest('hex'),
+          parts: ids.length,
+          texts: view.texts,
+          size: [view.width, view.height],
+        };
+        if (width > 2) {
+          await panel.locator('[data-action="edit_canvas"]').click();
+          const dialog = panel.locator('.ses-page dialog[open]');
+          const canvas = dialog.locator('svg[aria-label="原理图画布"]');
+          const ref = canvas.locator('[data-label="ref"][data-index="0"]');
+          preview.labelHeightPx = await zoomReference(panel, canvas, ref);
+          await ref.click();
+          preview.selectedView = await showPackage(dialog, canvas);
+          await canvas.screenshot({ path: join(out, 'zoomed.png') });
+          if (editorComparison)
+            preview.locator = await checkLocator(dialog, canvas, ids.length, () =>
+              dialog.screenshot({ path: join(out, 'located.png') }),
+            );
+          await dialog.locator(':scope > button').last().click();
+          await dialog.waitFor({ state: 'hidden' });
+          assert.deepEqual(JSON.parse(await editor.inputValue()), ir);
+        }
+        writeFileSync(join(out, 'preview.json'), JSON.stringify(preview, null, 2) + '\n', {
+          flag: 'wx',
+        });
+        console.log(
+          'Matched DSH editor IR, visible preview and downloaded SVG',
+          ids.length,
+          view.texts,
+        );
+      },
       async onWorkspace(label) {
         // The sidebar label appears before the host creates its session.
         // Opening the next workspace immediately can discard the first one.
@@ -261,17 +435,8 @@ export async function runNative({
         throw Error('No DSH session for ' + label);
       },
       async download(button) {
-        const saved = new Promise((resolve) =>
-          cdp.on('Browser.downloadProgress', ({ state }) => {
-            if (state !== 'inProgress') resolve(state);
-          }),
-        );
-        await button.evaluate((el) => el.click());
-        assert.equal(await Promise.race([saved, delay(30000, null, { ref: false })]), 'completed');
-        const files = readdirSync(downloads).filter((s) => s.endsWith('.design.json'));
-        assert.equal(files.length, 1);
         // Export only the file bytes, without Windows Zone.Identifier streams.
-        writeFileSync(join(out, 'tower.design.json'), readFileSync(join(downloads, files[0])), {
+        writeFileSync(join(out, top + '.design.json'), await downloaded(button, '.design.json'), {
           flag: 'wx',
         });
       },
@@ -284,13 +449,17 @@ export async function runNative({
     }
     console.log('Private desktop jobs exited and temporary copy removed');
   }
+  assert.ok(!existsSync(root));
   if (smoke) {
-    assert.ok(!existsSync(root));
     writeFileSync(
       join(out, 'smoke.json'),
       JSON.stringify(
         {
           ...result,
+          installation: 'offline-cli',
+          ...(compareLayout && { renderer: 'workspace-copy' }),
+          ...(editorComparison && { editor: 'workspace-copy' }),
+          parameter: 'W=' + width,
           privateDesktop: true,
           restarted: true,
           jobsExited: true,

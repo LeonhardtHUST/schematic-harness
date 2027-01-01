@@ -31,13 +31,11 @@ def verify_file(root, entry):
 
 
 def inspect(root):
-    manifest = ElementTree.parse(root / "AppxManifest.xml")
-    identity = manifest.find("{*}Identity").attrib
-    require(identity["Name"] == "89C2A984.SiYuan", "Expected the SiYuan Store package")
     blockmap = ElementTree.parse(root / "AppxBlockMap.xml")
     require(blockmap.getroot().attrib["HashMethod"].endswith("#sha256"), "Expected SHA-256")
     entries = {file.attrib["Name"]: file for file in blockmap.findall("{*}File")}
     files = {
+        "manifest": "AppxManifest.xml",
         "desktop": r"app\SiYuan.exe",
         "kernel": r"app\resources\kernel\SiYuan-Kernel.exe",
         "package": r"app\resources\app\package.json",
@@ -45,9 +43,20 @@ def inspect(root):
         "preload": r"app\resources\app\electron-dist\preload.js",
         "workspace": r"app\resources\stage\build\app\index.html",
     }
-    executables = {e.get("Executable") for e in manifest.iter()}
-    require({files["desktop"], files["kernel"]} <= executables, "Missing Store entry points")
     hashes = {key: verify_file(root, entries[path]) for key, path in files.items()}
+    manifest = ElementTree.parse(root / files["manifest"])
+    identity = manifest.find("{*}Identity").attrib
+    require(identity["Name"] == "89C2A984.SiYuan", "Expected the SiYuan Store package")
+    # The Store alias named siyuan.exe starts the kernel, not the GUI.
+    app = manifest.find("./{*}Applications/{*}Application[@Id='SiYuan']")
+    require(app is not None and app.get("Executable") == files["desktop"],
+            "Unexpected Store desktop entry")
+    alias = app.find("./{*}Extensions/{*}Extension[@Category='windows.appExecutionAlias']")
+    require(alias is not None and alias.get("Executable") == files["kernel"],
+            "Unexpected Store command target")
+    require(alias.find(".//{*}ExecutionAlias[@Alias='siyuan.exe']") is not None,
+            "Missing Store command alias")
+    require(app.find(".//{*}Protocol[@Name='siyuan']") is not None, "Missing SiYuan protocol")
     package = json.loads((root / "app/resources/app/package.json").read_bytes())
     require(package["main"] == "electron-dist/main.js", "Unexpected Electron entry")
     version = package["version"]
@@ -65,6 +74,11 @@ def inspect(root):
         "launched": False,
         "appx": identity["Version"],
         "version": version,
+        "entryPoints": {
+            "desktop": app.get("Executable"),
+            "siyuan.exe": alias.get("Executable"),
+            "protocol": "siyuan",
+        },
         "hashes": hashes,
         "plugin": plugin_hash,
         "minAppVersion": plugin["minAppVersion"],

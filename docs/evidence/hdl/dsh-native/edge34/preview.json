@@ -1,0 +1,13 @@
+{
+  "ir": "ed1e81552ee65cc7fe19a1f40693ce7c95129eb6978f7627706ebeb263bbc4ea",
+  "svg": "6d70667f39899be9ad94147ddf8ea9ee9708a94c752bb7539ec9818b1671378c",
+  "parts": 100,
+  "texts": 2568,
+  "size": [405, 25],
+  "labelHeightPx": [2, 25],
+  "selectedView": {
+    "clearancePx": 41,
+    "labelHeightPx": 18,
+    "zoomOuts": 1
+  }
+}

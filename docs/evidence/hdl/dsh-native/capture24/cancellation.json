@@ -1,0 +1,47 @@
+{
+  "cancelled": 2,
+  "audits": [
+    {
+      "trigger": "cancel",
+      "module": "Lowering.lean",
+      "markerObserved": true,
+      "slotBusyAtCancellation": true,
+      "processesExited": true,
+      "temporaryDirectoriesRemoved": true,
+      "slotsAvailable": 2
+    },
+    {
+      "trigger": "edit",
+      "module": "Lowering.lean",
+      "markerObserved": true,
+      "slotBusyAtCancellation": true,
+      "processesExited": true,
+      "temporaryDirectoriesRemoved": true,
+      "slotsAvailable": 2
+    }
+  ],
+  "requests": [
+    {
+      "status": 200,
+      "elapsedMs": 24
+    },
+    {
+      "status": "aborted",
+      "elapsedMs": 614
+    },
+    {
+      "status": "aborted",
+      "elapsedMs": 635
+    },
+    {
+      "status": 200,
+      "elapsedMs": 153140
+    },
+    {
+      "status": 409,
+      "elapsedMs": 10
+    }
+  ],
+  "jobsExited": true,
+  "temporaryCopyRemoved": true
+}

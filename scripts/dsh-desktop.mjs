@@ -16,36 +16,101 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
+import { desktopDesign } from './desktop-design.mjs';
 
 const save = (f, data) => writeFileSync(f, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' });
 const read = (f) => readFileSync(f, 'utf8');
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+const visibleDevelopment = '--allow-visible-development';
+const desktopRequired = 'DSH requires --native on a private desktop or --wine on isolated Xvfb';
+
+// Build the archived client twice in the disposable work directory. Do not
+// test a replacement unless the unchanged source reproduces the shipped bytes.
+async function editorComparison(root, archive, expected) {
+  assert.equal(sha(archive), expected.archive);
+  execFileSync('tar', [
+    'xzf',
+    archive,
+    '-C',
+    root,
+    '--strip-components=1',
+    'package/src',
+    'package/package.json',
+  ]);
+  const { build } = await import('vite-plus');
+  const client = join(root, 'editor-client.js');
+  async function bundle() {
+    const result = await build({
+      root,
+      configFile: false,
+      logLevel: 'error',
+      build: {
+        write: false,
+        target: 'es2022',
+        lib: {
+          entry: 'src/client/index.js',
+          formats: ['iife'],
+          name: '__dshElectronicSchematic',
+          fileName: () => 'client.js',
+        },
+        rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
+      },
+    });
+    const { output } = Array.isArray(result) ? result[0] : result;
+    assert.equal(output.length, 1);
+    writeFileSync(client, output[0].code);
+    return sha(client);
+  }
+  const baseline = await bundle();
+  assert.equal(baseline, expected.client);
+  const entry = join(root, 'src/client/editor/index.js');
+  copyFileSync('packages/editor/index.js', entry);
+  const candidate = await bundle();
+  assert.notEqual(candidate, baseline);
+  return { baseline, candidate, editor: sha(entry) };
+}
 
 async function drive() {
-  const { createService } = await import('../apps/server/index.js');
-  const { createClient } = await import('../packages/client/index.js');
+  const args = process.argv.slice(2);
+  const development = args.at(-1) === visibleDevelopment;
+  if (development) args.pop();
+  const [destination, archive, mode, option, comparison] = args;
+  const wine = mode === '--wine';
+  const native = mode === '--native';
+  assert.ok(development ? args.length <= 2 : native || wine, desktopRequired);
+  assert.ok(native || args.length <= 3);
+  const compareLayout = comparison === '--compare-layout';
+  const compareEditor = comparison === '--compare-editor';
+  assert.ok(
+    args.length <= 4 ||
+      (native &&
+        (compareLayout || compareEditor) &&
+        args.length === 5 &&
+        process.env.SCHEMATIC_LEAN === ''),
+    'Comparisons require a private desktop with Lean disabled',
+  );
+  const { width, kind, top, source, parts, paths } = desktopDesign(option);
+  if (compareEditor) assert.ok(width > 2, 'Editor comparison needs a zoomable desktop fixture');
   const win = (p) => execFileSync('wslpath', ['-w', p], { encoding: 'utf8' }).trim();
   const {
     SCHEMATIC_WINDOWS_NODE: node,
     SCHEMATIC_WINDOWS_ELECTRON: exe,
     SCHEMATIC_DSH_RESOURCES: resources,
   } = process.env;
-  const wine = process.argv[4] === '--wine';
-  const native = process.argv[4] === '--native';
-  assert.ok(!process.argv[4] || wine || native);
   if (process.env.SCHEMATIC_NATIVE_MODULES && !wine)
     assert.ok(native, 'Use --native with the private desktop fixture');
-  if (wine) {
-    assert.ok(process.argv[3], 'Supply a trusted local plugin archive');
-  } else {
+  if (native) assert.ok(process.env.SCHEMATIC_NATIVE_MODULES, 'Missing SCHEMATIC_NATIVE_MODULES');
+  if (!development) assert.ok(archive, 'Supply a trusted local plugin archive');
+  if (!wine) {
     assert.ok(node?.startsWith('/mnt/') && node.endsWith('/node.exe'));
-    if (native) assert.ok(process.argv[3], 'Supply a trusted local plugin archive');
-    else assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
+    if (development) assert.ok(exe?.startsWith('/mnt/') && exe.endsWith('/electron.exe'));
     assert.ok(resources?.startsWith('/mnt/') && resources.endsWith('/resources'));
   }
-  const out = resolve(process.argv[2]);
+  const { createService } = await import('../apps/server/index.js');
+  const { createClient } = await import('../packages/client/index.js');
+  const out = resolve(destination);
   mkdirSync(out);
-  const archivePath = process.argv[3] && realpathSync(process.argv[3]);
+  const archivePath = archive && realpathSync(archive);
   const bundle = archivePath
     ? null
     : {
@@ -55,21 +120,26 @@ async function drive() {
         'client.js': read('plugins/dsh-design/client.js'),
         'api.js': read('packages/client/index.js') + read('packages/client/local-request.js'),
       };
-  const source = read('docs/evidence/hdl/nested/tower.sv');
-  const spec = { kind: 'composition', top: 'tower', source, params: ['W=2'], mode: 'packages' };
+  const spec = {
+    kind,
+    top,
+    source,
+    params: ['W=' + width],
+    mode: 'packages',
+  };
   const { server, pairing } = createService();
+  const audits = [];
+  const requests = [];
   let cancelled = 0;
   server.on('request', (req, res) => {
     if (req.url.endsWith('/design')) {
       const start = Date.now();
       res.once('close', () => {
         if (!res.writableFinished) cancelled++;
-        console.log(
-          'Design request',
-          res.writableFinished ? res.statusCode : 'aborted',
-          Date.now() - start,
-          'ms',
-        );
+        const status = res.writableFinished ? res.statusCode : 'aborted';
+        const elapsedMs = Date.now() - start;
+        if (native && req.url.startsWith('/api/documents/')) requests.push({ status, elapsedMs });
+        console.log('Design request', status, elapsedMs, 'ms');
       });
     }
   });
@@ -81,18 +151,24 @@ async function drive() {
     const web = createClient('http://127.0.0.1:' + port);
     await web.pair(pairing);
     const { diagram, target, instances } = await web.mapDesign(spec);
+    assert.equal(diagram.components.length, parts);
+    assert.equal(instances?.length, paths);
     const project = { ir: diagram };
-    const doc = await web.save({ title: 'tower', project });
+    const doc = await web.save({ title: top, project });
     const sibling = await web.mapDesign({ ...spec, params: ['W=1'] });
-    const alt = await web.save({ title: 'tower-1', project: { ir: sibling.diagram } });
-    const code = JSON.stringify(
-      await Promise.all([doc, alt].map(async ({ id }) => (await web.call('invite', { id })).code)),
-    );
+    const alt = await web.save({ title: top + '-1', project: { ir: sibling.diagram } });
+    // A one-use invitation expires after two minutes. The Windows copy may
+    // still be installing or restarting then, so wait for its two sessions.
+    async function getInvites() {
+      const issue = async ({ id }) => (await web.call('invite', { id })).code;
+      return JSON.stringify(await Promise.all([doc, alt].map(issue)));
+    }
+    const code = native ? undefined : await getInvites();
     async function advance() {
       const saved = await web.save({
         id: doc.id,
         revision: doc.revision,
-        title: 'tower',
+        title: top,
         project,
       });
       return saved.revision;
@@ -104,6 +180,7 @@ async function drive() {
     } else {
       if (native) {
         build = mkdtempSync(join(tmpdir(), 'dsh-guard-'));
+        process.env.TMPDIR = build;
         execFileSync('x86_64-w64-mingw32-gcc', [
           '-std=c11',
           '-Wall',
@@ -123,11 +200,22 @@ async function drive() {
             modules: win(realpathSync(process.env.SCHEMATIC_NATIVE_MODULES)),
             expected: JSON.parse(read('docs/evidence/hdl/dsh-release/desktop.json')),
             smoke: process.env.SCHEMATIC_LEAN === '',
+            compareLayout,
+            width,
+            top,
+            kind,
           }
         : { exe: win(exe) };
-      const child = spawn(node, [win(fileURLToPath(import.meta.url))], {
-        stdio: ['pipe', 'pipe', 'inherit'],
-      });
+      if (compareEditor)
+        launcher.editorComparison = await editorComparison(build, archivePath, launcher.expected);
+      const child = spawn(
+        node,
+        [win(fileURLToPath(import.meta.url)), native ? '--native' : visibleDevelopment],
+        {
+          stdio: ['pipe', 'pipe', 'inherit'],
+          windowsHide: true,
+        },
+      );
       const done = once(child, 'exit');
       child.stdin.write(
         JSON.stringify({
@@ -142,21 +230,60 @@ async function drive() {
           library: win(realpathSync('node_modules/playwright-core/index.mjs')),
         }) + '\n',
       );
-      for await (const line of createInterface({ input: child.stdout })) {
-        if (line === 'advance') {
-          child.stdin.end((await advance()) + '\n');
-        } else console.log(line);
+      try {
+        for await (const line of createInterface({ input: child.stdout })) {
+          if (native && line === 'invite') {
+            child.stdin.write((await getInvites()) + '\n');
+          } else if (native && ['observe cancel', 'observe edit'].includes(line)) {
+            const { observeCancellation } = await import('./desktop-proof-audit.mjs');
+            const audit = await observeCancellation(build, () => child.stdin.write('active\n'));
+            audits.push({ trigger: line.slice(8), ...audit });
+            child.stdin.write('clean\n');
+          } else if (line === 'advance') {
+            child.stdin.end((await advance()) + '\n');
+          } else console.log(line);
+        }
+      } catch (error) {
+        child.stdin.end();
+        await done;
+        throw error;
       }
       assert.deepEqual(await done, [0, null]);
+      if (native) {
+        const preview = JSON.parse(read(join(out, 'preview.json')));
+        assert.equal(
+          preview.ir,
+          createHash('sha256').update(JSON.stringify(diagram)).digest('hex'),
+        );
+        assert.equal(preview.parts, parts);
+        if (compareLayout) {
+          const { renderSchematic } = await import('../packages/render/index.js');
+          const { svg } = renderSchematic(diagram, { backend: 'svg' });
+          assert.equal(preview.svg, createHash('sha256').update(svg).digest('hex'));
+        }
+      }
       if (launcher.smoke) return;
     }
     if (archivePath) {
-      assert.equal(cancelled, 1);
+      if (native) {
+        assert.deepEqual(
+          audits.map((a) => a.trigger),
+          ['cancel', 'edit'],
+        );
+        assert.deepEqual(
+          requests.map((r) => r.status),
+          [200, 'aborted', 'aborted', 200, 409],
+        );
+      }
+      assert.equal(cancelled, native ? 2 : 1);
       const report = JSON.parse(read(join(out, 'desktop.json')));
-      assert.equal(report.archive, sha(process.argv[3]));
-      save(join(out, 'cancellation.json'), { cancelled });
+      assert.equal(report.archive, sha(archivePath));
+      save(join(out, 'cancellation.json'), {
+        cancelled,
+        ...(native && { audits, requests, jobsExited: true, temporaryCopyRemoved: true }),
+      });
     }
-    const record = JSON.parse(read(join(out, 'tower.design.json')));
+    const record = JSON.parse(read(join(out, top + '.design.json')));
     assert.deepEqual(record.spec, spec);
     assert.deepEqual(record.diagram, diagram);
     const bound = { id: doc.id, revision: 1 };
@@ -197,6 +324,7 @@ async function verifyPanel({
   name,
   source,
   code,
+  getInvites = () => code,
   plugin,
   tarball,
   out,
@@ -204,7 +332,12 @@ async function verifyPanel({
   download,
   workspaceNames = ['workspace'],
   onWorkspace,
+  checkPreview,
+  observe,
   smoke = false,
+  width = 2,
+  kind = 'composition',
+  top = 'tower',
 }) {
   await handleDialogs(panel);
   const sidebar = panel.getByText(/^(原理图工作台|Schematic workbench)$/).first();
@@ -227,22 +360,25 @@ async function verifyPanel({
     .evaluateAll((rows) => rows.map((r) => r.value));
   assert.ok(new Set(sessionIds).size >= 2);
   console.log('Two isolated DSH sessions');
+  const invites = JSON.parse(await getInvites());
   const action = (name) => panel.locator('[data-action="' + name + '"]');
   const field = (k) => panel.locator('[data-design-field="' + k + '"]');
   const status = (k) => panel.locator('[data-design-status="' + k + '"]');
   const proof = panel.locator('[data-design-proof]');
+  const editedParameter = width === 3 ? 'W=4' : 'W=3';
   const connect = async (index, w) => {
     await sessions.selectOption(sessionIds[index]);
     assert.equal(await proof.count(), 0);
-    await panel.locator('.ses-page input[type=password]').fill(JSON.parse(code)[index]);
+    await panel.locator('.ses-page input[type=password]').fill(invites[index]);
     await action('document_pair').click();
     await panel
-      .getByText('tower' + (index ? '-1' : '') + ' r1', { exact: true })
+      .getByText(top + (index ? '-1' : '') + ' r1', { exact: true })
       .first()
       .waitFor();
     await action('document_get').click();
     await panel.locator('[data-design] summary').click();
-    await field('top').fill('tower');
+    await field('kind').selectOption(kind);
+    await field('top').fill(top);
     await field('params').fill('W=' + w);
     await field('source').fill(source);
   };
@@ -252,20 +388,32 @@ async function verifyPanel({
       message === '将用最新图稿替换当前 IR，继续吗？' ||
       message === 'Replace the current IR with the latest document?';
   });
-  await connect(1, 2);
+  await connect(1, width);
   await action('design_start').click();
   await status('designMismatch').waitFor();
-  await connect(0, 2);
+  await connect(0, width);
+  await checkPreview?.();
   if (smoke) {
     console.log('Reopened both documents and rejected wrong parameters');
     return { sessions: sessionIds.length, rejectedWrongProject: true };
   }
-  await action('design_start').click();
-  await action('design_cancel').waitFor();
-  await panel.waitForTimeout(1700);
-  await action('design_cancel').click();
-  await status('designCancelled').waitFor();
-  await panel.waitForTimeout(1500);
+  for (const trigger of observe ? ['cancel', 'edit'] : ['cancel']) {
+    await action('design_start').click();
+    await action('design_cancel').waitFor();
+    if (observe) await observe('active', trigger);
+    else await panel.waitForTimeout(1700);
+    if (trigger === 'cancel') {
+      await action('design_cancel').click();
+      await status('designCancelled').waitFor();
+    } else {
+      await field('params').fill(editedParameter);
+      await action('design_cancel').waitFor({ state: 'detached' });
+      await field('params').fill('W=' + width);
+    }
+    if (observe) await observe('clean');
+    else await panel.waitForTimeout(1500);
+    assert.equal(await proof.count(), 0);
+  }
   console.log('Mismatched document rejected and check cancelled');
   await action('design_start').click();
   await panel.waitForFunction(
@@ -283,10 +431,10 @@ async function verifyPanel({
   await proof.waitFor();
 
   await download(action('design_download'), proof);
-  const record = JSON.parse(read(join(out, 'tower.design.json')));
+  const record = JSON.parse(read(join(out, top + '.design.json')));
   assert.equal(record.format, 'hdl-design/3');
-  await field('params').fill('W=3');
-  await field('params').fill('W=2');
+  await field('params').fill(editedParameter);
+  await field('params').fill('W=' + width);
   assert.equal(await proof.count(), 0);
 
   assert.equal(await advance(), 2);
@@ -305,6 +453,7 @@ async function verifyPanel({
     clearedOnChange: true,
     rejectedStaleRevision: true,
     targets: record.proofs.map((p) => p.goals.length),
+    ...(observe && { parameter: record.spec.params[0], documentBinding: record.binding.options }),
     client: sha(join(plugin, 'dist', 'client.js')),
     archive: sha(tarball),
   });
@@ -312,15 +461,31 @@ async function verifyPanel({
 }
 
 async function test() {
+  // Hiding after _electron.launch cannot suppress an initial welcome window.
+  // Require an explicit mode on the Windows side as well as in the WSL driver.
+  const native = process.argv[2] === '--native';
+  assert.ok(
+    process.argv.length === 3 && (native || process.argv[2] === visibleDevelopment),
+    desktopRequired,
+  );
   const stdin = createInterface({ input: process.stdin });
   const lines = stdin[Symbol.asyncIterator]();
   const job = JSON.parse((await lines.next()).value);
-  if (job.helper) {
+  assert.equal(Boolean(job.helper), native, 'Private desktop helper does not match the mode');
+  if (native) {
     try {
       const { runNative } = await import('./dsh-native.mjs');
       return await runNative({
         ...job,
         verifyPanel,
+        async getInvites() {
+          console.log('invite');
+          return (await lines.next()).value;
+        },
+        async observe(state, trigger) {
+          if (state === 'active') console.log('observe ' + trigger);
+          assert.equal((await lines.next()).value, state);
+        },
         async advance() {
           console.log('advance');
           return Number((await lines.next()).value);

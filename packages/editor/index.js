@@ -15,7 +15,8 @@ import { scene, bounds, snapshot } from './draw.js';
 
 export function mountEditor(element, { project, onChange }) {
   let p = prepare(project),
-    box = bounds(p),
+    box,
+    fullBox,
     coords,
     styles,
     routes,
@@ -39,20 +40,25 @@ export function mountEditor(element, { project, onChange }) {
   canvas.setAttribute('aria-label', '原理图画布');
   canvas.style.userSelect = 'none';
   const tip = '点引脚连线，拖动位号或数值调整位置。滚轮缩放，拖动空白处平移。图元待核验。';
-  function draw() {
+  function showView(next) {
+    box = next;
     canvas.setAttribute('viewBox', box.join(' '));
-    const view = scene(p, ui, styles);
-    coords = view.coords;
-    routes = view.routes;
-    canvas.innerHTML = view.html;
-    for (const el of canvas.querySelectorAll('[data-label]')) el.style.cursor = 'move';
-    for (const [b, enabled] of controls) b.disabled = !enabled();
     status.textContent = ui.start
       ? '点另一引脚完成连线，点导线创建接点，点空白处添加折点。按 Esc 取消。折点数 ' +
         ui.bends.length
       : ui.selected.size
         ? '拖动标注可单独移动文字。选择“自动标注”恢复位置。按 R 旋转，按住 Shift 多选。图元待核验。'
         : tip;
+  }
+  function draw() {
+    const view = scene(p, ui, styles);
+    fullBox = bounds(p, view);
+    showView(box ?? [...fullBox]);
+    coords = view.coords;
+    routes = view.routes;
+    canvas.innerHTML = view.html;
+    for (const el of canvas.querySelectorAll('[data-label]')) el.style.cursor = 'move';
+    for (const [b, enabled] of controls) b.disabled = !enabled();
   }
   function clear() {
     ui.selected.clear();
@@ -133,8 +139,7 @@ export function mountEditor(element, { project, onChange }) {
     if (/^\d+$/.test(id)) insert(devices[id], position(e));
   };
   function zoom(f, pos = center()) {
-    box = [pos.x + (box[0] - pos.x) * f, pos.y + (box[1] - pos.y) * f, box[2] * f, box[3] * f];
-    draw();
+    showView([pos.x + (box[0] - pos.x) * f, pos.y + (box[1] - pos.y) * f, box[2] * f, box[3] * f]);
   }
   const selected = () => p.layout.parts.filter((q) => ui.selected.has(q.id));
   function rotate() {
@@ -250,19 +255,60 @@ export function mountEditor(element, { project, onChange }) {
     清除折点: () => {
       if (ui.wire !== null) edit(() => (p.layout.wires[ui.wire].bends = []));
     },
-    适应: () => {
-      box = bounds(p);
-      draw();
-    },
-    '＋': () => zoom(0.8),
-    '−': () => zoom(1.25),
   })) {
     const b = button(bar, name, run);
     if (enabled[name]) controls.set(b, enabled[name]);
     if (name === '自动标注') b.title = '恢复所选器件的位号和数值位置';
-    if (name === '＋' || name === '−')
-      b.setAttribute('aria-label', name === '＋' ? '放大' : '缩小');
   }
+  const viewTools = document.createElement('span');
+  viewTools.style.cssText = 'display:flex;gap:4px;margin-left:auto';
+  bar.append(viewTools);
+  button(viewTools, '适应', () => showView([...fullBox]));
+  button(viewTools, '＋', () => zoom(0.8)).setAttribute('aria-label', '放大');
+  button(viewTools, '−', () => zoom(1.25)).setAttribute('aria-label', '缩小');
+  const reference = document.createElement('input');
+  reference.setAttribute('aria-label', '器件位号');
+  reference.placeholder = '位号如 U1';
+  reference.style.width = '7em';
+  viewTools.append(reference);
+  function locatePart() {
+    const id = reference.value.trim();
+    const parts = p.layout.parts;
+    let i = parts.findIndex((part) => part.id === id);
+    if (i < 0) {
+      const matches = parts.filter((part) => part.id.toLowerCase() === id.toLowerCase());
+      if (matches.length !== 1) {
+        status.textContent = matches.length ? '请按位号的原始大小写输入' : '未找到器件 ' + id;
+        return;
+      }
+      i = parts.indexOf(matches[0]);
+    }
+    // At whole-sheet scale Chromium rounds subpixel text to oversized boxes.
+    // Measure at a legible scale before fitting the body and its movable labels.
+    const { x, y } = parts[i];
+    showView([x - 180, y - 180, 360, 360]);
+    const nodes = canvas.querySelectorAll(`[data-part="${i}"],[data-index="${i}"]`);
+    const rects = Array.from(nodes, (node) => node.getBoundingClientRect());
+    const inverse = canvas.getScreenCTM().inverse();
+    const start = new DOMPoint(
+      Math.min(...rects.map((r) => r.left)),
+      Math.min(...rects.map((r) => r.top)),
+    ).matrixTransform(inverse);
+    const end = new DOMPoint(
+      Math.max(...rects.map((r) => r.right)),
+      Math.max(...rects.map((r) => r.bottom)),
+    ).matrixTransform(inverse);
+    showView([start.x - 24, start.y - 24, end.x - start.x + 48, end.y - start.y + 48]);
+    status.textContent = '已定位 ' + parts[i].id;
+  }
+  button(viewTools, '定位', locatePart);
+  reference.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      locatePart();
+    }
+  };
   function hit(e) {
     const part = e.target.closest('[data-part]'),
       wire = e.target.closest('[data-wire]');
@@ -421,7 +467,7 @@ export function mountEditor(element, { project, onChange }) {
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
-    if (e.deltaY > 0 ? box[2] < 50000 : box[2] > 150)
+    if (e.deltaY > 0 ? box[2] < Math.max(50000, fullBox[2]) : box[2] > 150)
       zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, position(e));
   };
   root.onkeydown = (e) => {

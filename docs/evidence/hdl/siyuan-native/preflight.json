@@ -3,7 +3,13 @@
   "launched": false,
   "appx": "3.9.1.0",
   "version": "3.9.1",
+  "entryPoints": {
+    "desktop": "app\\SiYuan.exe",
+    "siyuan.exe": "app\\resources\\kernel\\SiYuan-Kernel.exe",
+    "protocol": "siyuan"
+  },
   "hashes": {
+    "manifest": "4f422fa366b3807597ff9dcc6426af1edfe72211e37baff0fbc5e9cb644bda61",
     "desktop": "b07b048d8bebb26219e3bc4bdd13beb8f3cdc961b76231b1b247f058fa59af3f",
     "kernel": "15553ab3ee77ff2b6692cc42e456c9f1a05d283b280686ddbac136cb6d7e4719",
     "package": "20af4e11168adb5b59bd0fc8eac80183993c8d28333106914ff09a019155d378",

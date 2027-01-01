@@ -1,0 +1,4380 @@
+{
+  "format": "hdl-design/3",
+  "lean": "4.8.0",
+  "binding": {
+    "document": {
+      "id": "195febd7-bc9f-4917-af76-14e5c3166a00",
+      "revision": 1
+    },
+    "hashes": {
+      "source.sv": "5dbc573e84ad0e76e7fe4306007e96f6bdd3fd05b2822e87273462db86a119b5",
+      "sequential.json": "96c8f1240115b6dcf81003776c0226fc6f98b1a3618d5c8a2b27db741c63dedb",
+      "parameters.json": "c249e3ad13790d8a1ab30b528546a513dd650b730caaabd56e95f293a3f5257d",
+      "instances.json": "565254996b8b630573aa677258e254821f88e08743a230295c6404f462ea59ad",
+      "diagram.json": "12e7f7f6c4f74e56a30abad83afe3dccf7462fb66f453e5f578928a801834d49"
+    },
+    "options": "eaae13245961a33ae1c5415313963bfb395435784c20e9096bf1ffc60c756859"
+  },
+  "scope": "source-ir-pins",
+  "proofs": [
+    {
+      "suite": "nested",
+      "goals": [
+        "HDL.accepted",
+        "HDL.deterministic",
+        "HDL.total",
+        "HDL.uniqueOutputs",
+        "HDL.sameCorrect",
+        "SV.traces",
+        "Composition.localEq",
+        "Composition.simultaneous",
+        "Composition.traces",
+        "Nested.connections",
+        "Nested.isolated",
+        "Nested.network",
+        "Nested.sampled",
+        "Nested.simultaneous",
+        "Nested.histories",
+        "Nested.verified",
+        "NestedProof.recursiveEq",
+        "NestedProof.evidence",
+        "NestedProof.correct",
+        "NestedAudit.binding"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+        "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+        "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+        "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+        "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+        "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+        "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+        "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+        "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+        "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+        "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+        "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+        "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+        "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+        "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+        "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+        "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+        "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+        "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+        "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+        "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+        "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+        "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+        "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+        "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+        "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+        "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+        "TemporalProof.lean": "baabcf880dbba1c81e0f69283810bee2af5e73647dddeac7123a3613753beab7",
+        "NestedLookup.lean": "c89271cb6e38ca8e2eef63205cc8f068dfe94a8edb572eba9d62e4db7b1c2d36",
+        "NestedSyntax.lean": "0373c851a6a85e16e74582c34b5283974d30f7544ef774453733911eb87c8556",
+        "NestedWide.lean": "563c7301ff9b187c9b300c87f0d0a09cd457ad2858c12784b5846f843e105896",
+        "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+        "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+        "JointCase.lean": "95b29f5e0548c4e8eae5d98fa1209bf747a523973e6c33532394df65b0325f2a",
+        "ArtifactSections.lean": "1ac043cd0cfeeded7cf8e233396d944aebd05313e42a673ab529a82b617a45ac",
+        "ArtifactScan.lean": "d35fdeac87ad896d3b10ab211a81b107b435f2b970c1126678a1e517f7aaf1b0",
+        "ArtifactArrays.lean": "9ebe4a729267256df74cee041f48a38efd1ab0ee747ebe5b089b4bd2dcbdf32a",
+        "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+        "ArtifactWide.lean": "96f8831234c081f0dda7bbac4d889343eb3b6c425da94be9b183ee161ccd196c",
+        "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+        "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+        "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+        "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6"
+      },
+      "record": {
+        "module": "panel",
+        "registers": 57,
+        "gates": 57,
+        "parameters": {
+          "W": 3
+        },
+        "overrides": [
+          {
+            "name": "W",
+            "value": 3
+          }
+        ],
+        "tokens": 608,
+        "clock": {
+          "edge": "posedge",
+          "name": "clk"
+        },
+        "reset": {
+          "name": "rst_n",
+          "active": 0,
+          "kind": "async"
+        },
+        "paths": [
+          "panel.sticky",
+          "panel.main",
+          "panel.main.first",
+          "panel.main.first.lo",
+          "panel.main.first.lo.a",
+          "panel.main.first.lo.b",
+          "panel.main.first.hi",
+          "panel.main.first.hi.a",
+          "panel.main.first.hi.b",
+          "panel.main.last",
+          "panel.main.last.lo",
+          "panel.main.last.lo.a",
+          "panel.main.last.lo.b",
+          "panel.main.last.hi",
+          "panel.main.last.hi.a",
+          "panel.main.last.hi.b",
+          "panel.fixed",
+          "panel.fixed.first",
+          "panel.fixed.first.lo",
+          "panel.fixed.first.lo.a",
+          "panel.fixed.first.lo.b",
+          "panel.fixed.first.hi",
+          "panel.fixed.first.hi.a",
+          "panel.fixed.first.hi.b",
+          "panel.fixed.last",
+          "panel.fixed.last.lo",
+          "panel.fixed.last.lo.a",
+          "panel.fixed.last.lo.b",
+          "panel.fixed.last.hi",
+          "panel.fixed.last.hi.a",
+          "panel.fixed.last.hi.b"
+        ],
+        "hashes": {
+          "source.sv": "5dbc573e84ad0e76e7fe4306007e96f6bdd3fd05b2822e87273462db86a119b5",
+          "hints.json": "61d776718227ffe39f3b4f53c09e264ba95c2a2aa6dd0606bc3e758523039d4e",
+          "parameters.json": "c249e3ad13790d8a1ab30b528546a513dd650b730caaabd56e95f293a3f5257d",
+          "instances.json": "565254996b8b630573aa677258e254821f88e08743a230295c6404f462ea59ad",
+          "sequential.json": "96c8f1240115b6dcf81003776c0226fc6f98b1a3618d5c8a2b27db741c63dedb"
+        }
+      }
+    },
+    {
+      "suite": "sequential-diagram",
+      "goals": [
+        "Diagram.invert",
+        "Diagram.clear",
+        "Diagram.rising",
+        "Diagram.one",
+        "Diagram.traces",
+        "Diagram.verified",
+        "DiagramProof.controls",
+        "DiagramProof.orderOK",
+        "DiagramProof.coversOK",
+        "DiagramProof.schematic",
+        "DiagramProof.evidence",
+        "DiagramProof.correct",
+        "DiagramAudit.binding"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+        "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+        "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+        "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+        "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+        "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+        "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+        "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+        "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+        "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+        "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+        "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+        "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+        "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+        "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+        "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+        "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+        "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+        "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+        "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+        "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+        "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+        "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+        "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+        "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+        "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+        "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+        "TemporalProof.lean": "baabcf880dbba1c81e0f69283810bee2af5e73647dddeac7123a3613753beab7",
+        "NestedLookup.lean": "c89271cb6e38ca8e2eef63205cc8f068dfe94a8edb572eba9d62e4db7b1c2d36",
+        "NestedSyntax.lean": "0373c851a6a85e16e74582c34b5283974d30f7544ef774453733911eb87c8556",
+        "NestedWide.lean": "563c7301ff9b187c9b300c87f0d0a09cd457ad2858c12784b5846f843e105896",
+        "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+        "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+        "JointCase.lean": "95b29f5e0548c4e8eae5d98fa1209bf747a523973e6c33532394df65b0325f2a",
+        "ArtifactSections.lean": "1ac043cd0cfeeded7cf8e233396d944aebd05313e42a673ab529a82b617a45ac",
+        "ArtifactScan.lean": "d35fdeac87ad896d3b10ab211a81b107b435f2b970c1126678a1e517f7aaf1b0",
+        "ArtifactArrays.lean": "9ebe4a729267256df74cee041f48a38efd1ab0ee747ebe5b089b4bd2dcbdf32a",
+        "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+        "ArtifactWide.lean": "96f8831234c081f0dda7bbac4d889343eb3b6c425da94be9b183ee161ccd196c",
+        "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+        "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+        "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+        "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6"
+      },
+      "record": {
+        "module": "panel",
+        "registers": 57,
+        "components": 44,
+        "hashes": {
+          "sequential.json": "96c8f1240115b6dcf81003776c0226fc6f98b1a3618d5c8a2b27db741c63dedb",
+          "diagram.json": "12e7f7f6c4f74e56a30abad83afe3dccf7462fb66f453e5f578928a801834d49",
+          "hints.json": "a12ff11cb0e0ee16b79141be15df13c40e29596d5f1239e2d40c58626b9ccd8a"
+        }
+      }
+    },
+    {
+      "suite": "temporal-json",
+      "goals": [
+        "Temporal.lossless",
+        "Temporal.done",
+        "Temporal.exactDecode",
+        "Temporal.unique",
+        "Temporal.traces",
+        "TemporalProof.tokens",
+        "TemporalProof.config",
+        "TemporalProof.params",
+        "TemporalProof.ir",
+        "TemporalProof.evidence",
+        "TemporalProof.correct",
+        "TemporalAudit.binding",
+        "TemporalAudit.raw",
+        "TemporalAudit.readIR"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+        "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+        "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+        "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+        "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+        "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+        "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+        "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+        "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+        "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+        "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+        "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+        "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+        "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+        "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+        "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+        "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+        "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+        "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+        "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+        "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+        "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+        "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+        "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+        "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+        "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+        "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+        "TemporalProof.lean": "baabcf880dbba1c81e0f69283810bee2af5e73647dddeac7123a3613753beab7",
+        "NestedLookup.lean": "c89271cb6e38ca8e2eef63205cc8f068dfe94a8edb572eba9d62e4db7b1c2d36",
+        "NestedSyntax.lean": "0373c851a6a85e16e74582c34b5283974d30f7544ef774453733911eb87c8556",
+        "NestedWide.lean": "563c7301ff9b187c9b300c87f0d0a09cd457ad2858c12784b5846f843e105896",
+        "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+        "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+        "JointCase.lean": "95b29f5e0548c4e8eae5d98fa1209bf747a523973e6c33532394df65b0325f2a",
+        "ArtifactSections.lean": "1ac043cd0cfeeded7cf8e233396d944aebd05313e42a673ab529a82b617a45ac",
+        "ArtifactScan.lean": "d35fdeac87ad896d3b10ab211a81b107b435f2b970c1126678a1e517f7aaf1b0",
+        "ArtifactArrays.lean": "9ebe4a729267256df74cee041f48a38efd1ab0ee747ebe5b089b4bd2dcbdf32a",
+        "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+        "ArtifactWide.lean": "96f8831234c081f0dda7bbac4d889343eb3b6c425da94be9b183ee161ccd196c",
+        "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+        "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+        "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+        "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6"
+      },
+      "record": {
+        "module": "panel",
+        "vector": true,
+        "registers": 57,
+        "gates": 57,
+        "parameters": {
+          "W": 3
+        },
+        "hashes": {
+          "sequential.json": "96c8f1240115b6dcf81003776c0226fc6f98b1a3618d5c8a2b27db741c63dedb",
+          "parameters.json": "c249e3ad13790d8a1ab30b528546a513dd650b730caaabd56e95f293a3f5257d"
+        }
+      }
+    },
+    {
+      "suite": "artifact-json",
+      "goals": [
+        "Artifact.exactDecode",
+        "Artifact.unique",
+        "Artifact.wires",
+        "Artifact.histories",
+        "Artifact.traces",
+        "Artifact.verified",
+        "ArtifactCase.evidence",
+        "ArtifactProof.instanceTokens",
+        "ArtifactProof.instanceTree",
+        "ArtifactProof.instanceTable",
+        "ArtifactProof.sheetTokens",
+        "ArtifactProof.sheetTree",
+        "ArtifactProof.sheetPins",
+        "ArtifactProof.decoded",
+        "ArtifactProof.correct",
+        "ArtifactAudit.binding"
+      ],
+      "axioms": [],
+      "modules": {
+        "lean-toolchain": "61561b06f5587e027815fac8f59bf6ca160dfbf3f7372fc6297664acfd85b8c0",
+        "Lowering.lean": "dc1bf395d754c77a09ac59e0089a601df80491981867c0334dad2c43b94d7823",
+        "Sequential.lean": "7da53ffa1cd85fad9f8e3ecc01c392fb020f1ffba830885694f60710e72cca29",
+        "Lexer.lean": "0b315998af2a7338719611485bbb5834b56e8d220a86c8195237b61a5a03f281",
+        "Grammar.lean": "4451f2895a5ac2d3074840d93ccd07e8f519f314c6b9a1051e9b521767f10760",
+        "Scalar.lean": "237907aa13035b29e9a15e0e38e444988c7acaeba99ed5e7faf6e98ef079f102",
+        "Equations.lean": "a498cc8f9bf1d613aee0e0340a242874ca888981d680ef3e96c9a854bce1fbb8",
+        "Equivalence.lean": "5ca4d3557562f5fdd4ea276739d64b567bfd4e67809bdf814cb34ce86edc9187",
+        "Validation.lean": "184cef5a81b6924f9a9fd07bb0423b672c05a8dd236400f156dab2883a2b0be1",
+        "ReadArtifact.lean": "a74e9d24b1d6f4491b3186e1950b9ffecb89e61332d743c8e4fa85ad81ff07cc",
+        "SVBits.lean": "f22c803467818cd30273b6fde2688f7fe90c231d3db85ed13cf63d501f190d17",
+        "SVGrammar.lean": "38965e7935edead7dba3f318262425169f2dee421894326bfc723fa80ff057e7",
+        "SVTrace.lean": "a774a877df6c167095c05c66a01059da10191c5d8998296b20fd6813ee5d2ed1",
+        "ReadSV.lean": "080584ffcadf973e28b8af3d8cf5db27b32483e417217f3ef0ba7ac101fee69e",
+        "Temporal.lean": "9174b5217f076343e71e2b1c80fedf1a977c3e95793f623968b4d624fb725494",
+        "ReadTemporal.lean": "c8c1e7baaae21ef74a317edc7829729aba1634603d36bcf8e5bafd49fb2b2aa2",
+        "Hierarchy.lean": "40620b8714d61692aee789170fa048ef5a1981a5185400c0b676e3b3a7758ced",
+        "Composition.lean": "e810d688b440f433d41a4b27aee65affbd8c191519958495d9568071916f53cd",
+        "VerifyComposition.lean": "7f6b71804ececada81e8d98ecc0abf83d96f9140991cb568bc76639f66c91491",
+        "Emission.lean": "2d4a5abe094e911c0451434a384e4238e92d9eade930ac6d4fac44291ec2c6c4",
+        "ReadComposition.lean": "8d977cbe6359d2ed339ed5fea2cc3e3bda80a4b79ca0727f96a31015232425e1",
+        "Nested.lean": "a6b534fe7f832ae608f67777b8859924f8facd0801713213714ccf61d1990d92",
+        "LeafTrace.lean": "070cc781ca2fc7a3b9f73308acdad2346474fddee6458f2152b6aeeae6cd26a8",
+        "VerifyNested.lean": "dc897a0c82cd101456ac69fe04be6a99266c340394f97f995486cd0dbb091cf8",
+        "ReadNested.lean": "00cb7cf990fa7331c4aca5a095e367e9ab1dc1f75f7829c5b52503877835d94f",
+        "Encoded.lean": "f75a0f6f891478ce0d36297f6fe16ff37beea2bb59a237f28d44be36af31c42c",
+        "PinLogic.lean": "7b6a8a7cd6e0a972106ef19f6674a6a209a782887842fc68ec17537d27a68c35",
+        "ConeIndex.lean": "e4bc6742b3cff00a21e9c7fad9d54f7f6e84bebd6cc263e17bb3e52ce586aea3",
+        "ConeLookup.lean": "ae2685aa1e8325cd00cde9cdc9d5a89ff3c5ce1b61fb6944169ea0c6150859c6",
+        "ConeSchedule.lean": "dd01fff614af934ecac3688182e28809becf6bbf36f2bf2b37cf23a6cdaf8ebd",
+        "ConeTheory.lean": "5154a02a4439e7b3409a6932ca0f4f8724346fe968a9c7d011728a783e0caa18",
+        "IndexedOutputs.lean": "6385bd99708b25b0d616b8db85a55629d85a76bae5ee6ab2837d2abb321f9b2e",
+        "Diagram.lean": "f359e598a28ef73c978c1f041980ba282e99fb256dcb75e4c530553fdcb3486c",
+        "Extract.lean": "1791b2509b6c434d3458ee3bb4da6cb1109dba71e97f0eee616544ca8fadf710",
+        "ReadDiagram.lean": "d68e0e3a57cd6f097bcd0634a3da4e537c799bf281878e8644554cdee767403b",
+        "ArtifactJSON.lean": "bff7298af3196fcba2553861f53817a099fa35309589febc7ce116220d430aaf",
+        "ArtifactTables.lean": "691e04c0b4bb1acffdf0c61b1818925ff246f5ade2dcb8d8c74606af6d0308d2",
+        "ReadArtifactJSON.lean": "c6be98350e034fcb54048a27b762b51c0c412090a2b5f383aec9a1b6a4871f1a",
+        "ArtifactLink.lean": "4e6fd1cb46449dc851feecc8a6c68c3f9ae4e06a971494b82c22223146e9432e",
+        "ParseStep.lean": "5ba0235ad583496e5f7e9b439285a1570a8fcc2b3ce4c4afa509d92a93fda1e7",
+        "ArtifactChunks.lean": "50ac69358fae23735e6e58c4e399f34ff4ca17d94230b27e8a70c1a5ea71bd88",
+        "TemporalProof.lean": "baabcf880dbba1c81e0f69283810bee2af5e73647dddeac7123a3613753beab7",
+        "NestedLookup.lean": "c89271cb6e38ca8e2eef63205cc8f068dfe94a8edb572eba9d62e4db7b1c2d36",
+        "NestedSyntax.lean": "0373c851a6a85e16e74582c34b5283974d30f7544ef774453733911eb87c8556",
+        "NestedWide.lean": "563c7301ff9b187c9b300c87f0d0a09cd457ad2858c12784b5846f843e105896",
+        "ArtifactIndexed.lean": "f6789f48efd2ca742a77db22fd8e8108d55489b93ac88711f2c780c4b7d294c8",
+        "ArtifactLayout.lean": "58f83c470c42eb83c8cdb7e2fffbe7c1b621c45cec854c2d1c220eb24dc7f8b7",
+        "JointCase.lean": "95b29f5e0548c4e8eae5d98fa1209bf747a523973e6c33532394df65b0325f2a",
+        "ArtifactSections.lean": "1ac043cd0cfeeded7cf8e233396d944aebd05313e42a673ab529a82b617a45ac",
+        "ArtifactScan.lean": "d35fdeac87ad896d3b10ab211a81b107b435f2b970c1126678a1e517f7aaf1b0",
+        "ArtifactArrays.lean": "9ebe4a729267256df74cee041f48a38efd1ab0ee747ebe5b089b4bd2dcbdf32a",
+        "ArtifactRouted.lean": "7dbd1b4cac895d65ce0c648bf9a6891470aacaeb081b4b06d03ab50cc18ed45e",
+        "ArtifactWide.lean": "96f8831234c081f0dda7bbac4d889343eb3b6c425da94be9b183ee161ccd196c",
+        "ArtifactAudit.lean": "731a1b1c382b3c33b39fb48415e8cdddb40ed392e09d35b1d1d5f78fa59b3e6a",
+        "NestedAudit.lean": "a1a564b3558b5fe617008776ef9d8baa7e49ec354e827721e09df73b86459ba1",
+        "DiagramAudit.lean": "c6c4f418bb9293fe874603e4b99bc13f90ea919ab3e26345da2c2b1280d46087",
+        "TemporalAudit.lean": "f611a4603e849c9d63fdc6344d437a2d77336252cc2ed3fb201f346d2f4209b6"
+      },
+      "record": {
+        "module": "panel",
+        "parameters": {
+          "W": 3
+        },
+        "paths": [
+          "panel.sticky",
+          "panel.main",
+          "panel.main.first",
+          "panel.main.first.lo",
+          "panel.main.first.lo.a",
+          "panel.main.first.lo.b",
+          "panel.main.first.hi",
+          "panel.main.first.hi.a",
+          "panel.main.first.hi.b",
+          "panel.main.last",
+          "panel.main.last.lo",
+          "panel.main.last.lo.a",
+          "panel.main.last.lo.b",
+          "panel.main.last.hi",
+          "panel.main.last.hi.a",
+          "panel.main.last.hi.b",
+          "panel.fixed",
+          "panel.fixed.first",
+          "panel.fixed.first.lo",
+          "panel.fixed.first.lo.a",
+          "panel.fixed.first.lo.b",
+          "panel.fixed.first.hi",
+          "panel.fixed.first.hi.a",
+          "panel.fixed.first.hi.b",
+          "panel.fixed.last",
+          "panel.fixed.last.lo",
+          "panel.fixed.last.lo.a",
+          "panel.fixed.last.lo.b",
+          "panel.fixed.last.hi",
+          "panel.fixed.last.hi.a",
+          "panel.fixed.last.hi.b"
+        ],
+        "registers": 57,
+        "components": 44,
+        "hashes": {
+          "source.sv": "5dbc573e84ad0e76e7fe4306007e96f6bdd3fd05b2822e87273462db86a119b5",
+          "sequential.json": "96c8f1240115b6dcf81003776c0226fc6f98b1a3618d5c8a2b27db741c63dedb",
+          "parameters.json": "c249e3ad13790d8a1ab30b528546a513dd650b730caaabd56e95f293a3f5257d",
+          "instances.json": "565254996b8b630573aa677258e254821f88e08743a230295c6404f462ea59ad",
+          "diagram.json": "12e7f7f6c4f74e56a30abad83afe3dccf7462fb66f453e5f578928a801834d49"
+        }
+      }
+    }
+  ],
+  "spec": {
+    "kind": "composition",
+    "mode": "packages",
+    "top": "panel",
+    "params": ["W=3"],
+    "source": "module stage #(parameter integer N = 1)\n  (input logic clk, rst_n, input logic [0:N-1] d, output logic [N-1:0] q);\n  always_ff @(posedge clk or negedge rst_n) begin\n    if (!rst_n) q <= '0;\n    else q <= d ^ q;\n  end\nendmodule\n\nmodule pair #(parameter integer HI = 0)\n  (input logic c, r, input logic [HI:0] x, output logic [0:HI] y);\n  logic [HI:0] mid;\n  stage #(.N(HI+1)) a (.clk(c), .rst_n(r), .d(x), .q(mid));\n  stage #(.N(HI+1)) b (.clk(c), .rst_n(r), .d(mid), .q(y));\nendmodule\n\nmodule tower #(parameter integer W = 2)\n  (input logic clk, rst_n, input logic [W-1:0] data, output logic [W-1:0] out);\n  logic [W-1:0] mid;\n  pair #(.HI(W-1)) lo (.c(clk), .r(rst_n), .x(data), .y(mid));\n  pair #(.HI(W-1)) hi (.c(clk), .r(rst_n), .x(mid), .y(out));\nendmodule\n\nmodule rack #(parameter integer W = 4)\n  (input logic clk, rst_n, input logic [W-1:0] data, output logic [W-1:0] out);\n  logic [0:W-1] link;\n  tower #(.W(W)) first (.clk(clk), .rst_n(rst_n), .data(data), .out(link));\n  tower #(.W(W)) last (.clk(clk), .rst_n(rst_n), .data(link), .out(out));\nendmodule\n\nmodule panel #(parameter integer W = 3)\n  (input logic clk, rst_n, input logic [0:0] flag, input logic [W-1:0] data, input logic [0:3] aux,\n   output logic [0:0] parity, output logic [W-1:0] out, output logic [3:0] check);\n  stage sticky (.clk(clk), .rst_n(rst_n), .d(flag), .q(parity));\n  rack #(.W(W)) main (.clk(clk), .rst_n(rst_n), .data(data), .out(out));\n  rack fixed (.clk(clk), .rst_n(rst_n), .data(aux), .out(check));\nendmodule\n"
+  },
+  "diagram": {
+    "ir_version": "schematic-ir/1.0",
+    "document_id": "panel",
+    "read_status": "born-digital",
+    "source": {
+      "kind": "generated",
+      "logic_units": {},
+      "sequential_ports": [
+        {
+          "name": "clk",
+          "direction": "input",
+          "net": "clk"
+        },
+        {
+          "name": "rst_n",
+          "direction": "input",
+          "net": "rst_n"
+        },
+        {
+          "name": "flag_0",
+          "direction": "input",
+          "net": "flag_0"
+        },
+        {
+          "name": "data_2",
+          "direction": "input",
+          "net": "data_2"
+        },
+        {
+          "name": "data_1",
+          "direction": "input",
+          "net": "data_1"
+        },
+        {
+          "name": "data_0",
+          "direction": "input",
+          "net": "data_0"
+        },
+        {
+          "name": "aux_0",
+          "direction": "input",
+          "net": "aux_0"
+        },
+        {
+          "name": "aux_1",
+          "direction": "input",
+          "net": "aux_1"
+        },
+        {
+          "name": "aux_2",
+          "direction": "input",
+          "net": "aux_2"
+        },
+        {
+          "name": "aux_3",
+          "direction": "input",
+          "net": "aux_3"
+        },
+        {
+          "name": "parity_0",
+          "direction": "output",
+          "net": "parity_0"
+        },
+        {
+          "name": "out_2",
+          "direction": "output",
+          "net": "out_2"
+        },
+        {
+          "name": "out_1",
+          "direction": "output",
+          "net": "out_1"
+        },
+        {
+          "name": "out_0",
+          "direction": "output",
+          "net": "out_0"
+        },
+        {
+          "name": "check_3",
+          "direction": "output",
+          "net": "check_3"
+        },
+        {
+          "name": "check_2",
+          "direction": "output",
+          "net": "check_2"
+        },
+        {
+          "name": "check_1",
+          "direction": "output",
+          "net": "check_1"
+        },
+        {
+          "name": "check_0",
+          "direction": "output",
+          "net": "check_0"
+        }
+      ]
+    },
+    "interpretation": {
+      "detected_families": ["unknown"],
+      "crossing_convention": "unknown"
+    },
+    "components": [
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D1",
+          "3": "clk",
+          "4": "VCC",
+          "5": "parity_0",
+          "6": "NC1",
+          "8": "NC2",
+          "9": "Q1",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D2",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U1"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D3",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q2",
+          "6": "NC3",
+          "8": "NC4",
+          "9": "Q3",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D4",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U2"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D5",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q4",
+          "6": "NC5",
+          "8": "NC6",
+          "9": "Q5",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D6",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U3"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D7",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q6",
+          "6": "NC7",
+          "8": "NC8",
+          "9": "Q7",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D8",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U4"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D9",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q8",
+          "6": "NC9",
+          "8": "NC10",
+          "9": "Q9",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D10",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U5"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D11",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q10",
+          "6": "NC11",
+          "8": "NC12",
+          "9": "Q11",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D12",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U6"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D13",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q12",
+          "6": "NC13",
+          "8": "NC14",
+          "9": "Q13",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D14",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U7"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D15",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q14",
+          "6": "NC15",
+          "8": "NC16",
+          "9": "Q15",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D16",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U8"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D17",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q16",
+          "6": "NC17",
+          "8": "NC18",
+          "9": "Q17",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D18",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U9"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D19",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q18",
+          "6": "NC19",
+          "8": "NC20",
+          "9": "Q19",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D20",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U10"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D21",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q20",
+          "6": "NC21",
+          "8": "NC22",
+          "9": "Q21",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D22",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U11"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D23",
+          "3": "clk",
+          "4": "VCC",
+          "5": "out_2",
+          "6": "NC23",
+          "8": "NC24",
+          "9": "out_1",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D24",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U12"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D25",
+          "3": "clk",
+          "4": "VCC",
+          "5": "out_0",
+          "6": "NC25",
+          "8": "NC26",
+          "9": "Q22",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D26",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U13"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D27",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q23",
+          "6": "NC27",
+          "8": "NC28",
+          "9": "Q24",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D28",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U14"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D29",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q25",
+          "6": "NC29",
+          "8": "NC30",
+          "9": "Q26",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D30",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U15"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D31",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q27",
+          "6": "NC31",
+          "8": "NC32",
+          "9": "Q28",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D32",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U16"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D33",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q29",
+          "6": "NC33",
+          "8": "NC34",
+          "9": "Q30",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D34",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U17"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D35",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q31",
+          "6": "NC35",
+          "8": "NC36",
+          "9": "Q32",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D36",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U18"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D37",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q33",
+          "6": "NC37",
+          "8": "NC38",
+          "9": "Q34",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D38",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U19"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D39",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q35",
+          "6": "NC39",
+          "8": "NC40",
+          "9": "Q36",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D40",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U20"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D41",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q37",
+          "6": "NC41",
+          "8": "NC42",
+          "9": "Q38",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D42",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U21"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D43",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q39",
+          "6": "NC43",
+          "8": "NC44",
+          "9": "Q40",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D44",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U22"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D45",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q41",
+          "6": "NC45",
+          "8": "NC46",
+          "9": "Q42",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D46",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U23"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D47",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q43",
+          "6": "NC47",
+          "8": "NC48",
+          "9": "Q44",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D48",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U24"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D49",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q45",
+          "6": "NC49",
+          "8": "NC50",
+          "9": "Q46",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D50",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U25"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D51",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q47",
+          "6": "NC51",
+          "8": "NC52",
+          "9": "Q48",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D52",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U26"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D53",
+          "3": "clk",
+          "4": "VCC",
+          "5": "Q49",
+          "6": "NC53",
+          "8": "NC54",
+          "9": "check_3",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D54",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U27"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D55",
+          "3": "clk",
+          "4": "VCC",
+          "5": "check_2",
+          "6": "NC55",
+          "8": "NC56",
+          "9": "check_1",
+          "10": "VCC",
+          "11": "clk",
+          "12": "D56",
+          "13": "rst_n"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U28"
+      },
+      {
+        "type": "logic_sequential.d_flip_flop",
+        "value": "SN74HC74N",
+        "device_kind": "flip_flop",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "rst_n",
+          "2": "D57",
+          "3": "clk",
+          "4": "VCC",
+          "5": "check_0",
+          "6": "NC57",
+          "8": "NC58",
+          "9": "NC59",
+          "10": "VCC",
+          "11": "GND",
+          "12": "GND",
+          "13": "VCC"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "CLR": "1",
+            "D": "2",
+            "CLK": "3",
+            "PRE": "4",
+            "Q": "5",
+            "QN": "6"
+          },
+          "B": {
+            "CLR": "13",
+            "D": "12",
+            "CLK": "11",
+            "PRE": "10",
+            "Q": "9",
+            "QN": "8"
+          }
+        },
+        "id": "U29"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q26",
+          "2": "Q30",
+          "3": "D34",
+          "4": "Q27",
+          "5": "Q31",
+          "6": "D35",
+          "8": "D36",
+          "9": "Q28",
+          "10": "Q32",
+          "11": "D37",
+          "12": "Q29",
+          "13": "Q33"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U30"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q30",
+          "2": "Q34",
+          "3": "D38",
+          "4": "Q31",
+          "5": "Q35",
+          "6": "D39",
+          "8": "D40",
+          "9": "Q32",
+          "10": "Q36",
+          "11": "D41",
+          "12": "Q33",
+          "13": "Q37"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U31"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "aux_0",
+          "2": "Q22",
+          "3": "D26",
+          "4": "aux_1",
+          "5": "Q23",
+          "6": "D27",
+          "8": "D28",
+          "9": "aux_2",
+          "10": "Q24",
+          "11": "D29",
+          "12": "aux_3",
+          "13": "Q25"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U32"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q22",
+          "2": "Q26",
+          "3": "D30",
+          "4": "Q23",
+          "5": "Q27",
+          "6": "D31",
+          "8": "D32",
+          "9": "Q24",
+          "10": "Q28",
+          "11": "D33",
+          "12": "Q25",
+          "13": "Q29"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U33"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q42",
+          "2": "Q46",
+          "3": "D50",
+          "4": "Q43",
+          "5": "Q47",
+          "6": "D51",
+          "8": "D52",
+          "9": "Q44",
+          "10": "Q48",
+          "11": "D53",
+          "12": "Q45",
+          "13": "Q49"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U34"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q46",
+          "2": "check_3",
+          "3": "D54",
+          "4": "Q47",
+          "5": "check_2",
+          "6": "D55",
+          "8": "D56",
+          "9": "Q48",
+          "10": "check_1",
+          "11": "D57",
+          "12": "Q49",
+          "13": "check_0"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U35"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q34",
+          "2": "Q38",
+          "3": "D42",
+          "4": "Q35",
+          "5": "Q39",
+          "6": "D43",
+          "8": "D44",
+          "9": "Q36",
+          "10": "Q40",
+          "11": "D45",
+          "12": "Q37",
+          "13": "Q41"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U36"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q38",
+          "2": "Q42",
+          "3": "D46",
+          "4": "Q39",
+          "5": "Q43",
+          "6": "D47",
+          "8": "D48",
+          "9": "Q40",
+          "10": "Q44",
+          "11": "D49",
+          "12": "Q41",
+          "13": "Q45"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U37"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q4",
+          "2": "Q7",
+          "3": "D8",
+          "4": "Q5",
+          "5": "Q8",
+          "6": "D9",
+          "8": "D10",
+          "9": "Q6",
+          "10": "Q9",
+          "11": "D11",
+          "12": "Q7",
+          "13": "Q10"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U38"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q8",
+          "2": "Q11",
+          "3": "D12",
+          "4": "Q9",
+          "5": "Q12",
+          "6": "D13",
+          "8": "D2",
+          "9": "data_2",
+          "10": "Q1",
+          "11": "D3",
+          "12": "data_1",
+          "13": "Q2"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U39"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "data_0",
+          "2": "Q3",
+          "3": "D4",
+          "4": "Q1",
+          "5": "Q4",
+          "6": "D5",
+          "8": "D6",
+          "9": "Q2",
+          "10": "Q5",
+          "11": "D7",
+          "12": "Q3",
+          "13": "Q6"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U40"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q16",
+          "2": "Q19",
+          "3": "D20",
+          "4": "Q17",
+          "5": "Q20",
+          "6": "D21",
+          "8": "D22",
+          "9": "Q18",
+          "10": "Q21",
+          "11": "D23",
+          "12": "Q19",
+          "13": "out_2"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U41"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q20",
+          "2": "out_1",
+          "3": "D24",
+          "4": "Q21",
+          "5": "out_0",
+          "6": "D25",
+          "8": "D14",
+          "9": "Q10",
+          "10": "Q13",
+          "11": "D15",
+          "12": "Q11",
+          "13": "Q14"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U42"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "Q12",
+          "2": "Q15",
+          "3": "D16",
+          "4": "Q13",
+          "5": "Q16",
+          "6": "D17",
+          "8": "D18",
+          "9": "Q14",
+          "10": "Q17",
+          "11": "D19",
+          "12": "Q15",
+          "13": "Q18"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U43"
+      },
+      {
+        "type": "logic_basic.xor",
+        "value": "SN74HC86N",
+        "device_kind": "logic_gate_ic",
+        "device_class": "independently_powered_ic",
+        "terminals": {
+          "1": "flag_0",
+          "2": "parity_0",
+          "3": "D1",
+          "4": "GND",
+          "5": "GND",
+          "6": "$nc_U44_6",
+          "8": "$nc_U44_8",
+          "9": "GND",
+          "10": "GND",
+          "11": "$nc_U44_11",
+          "12": "GND",
+          "13": "GND"
+        },
+        "power_unit_connections": {
+          "7": "GND",
+          "14": "VCC"
+        },
+        "required_supply_pins": ["7", "14"],
+        "package_units": {
+          "A": {
+            "A": "1",
+            "B": "2",
+            "Y": "3"
+          },
+          "B": {
+            "A": "4",
+            "B": "5",
+            "Y": "6"
+          },
+          "C": {
+            "A": "9",
+            "B": "10",
+            "Y": "8"
+          },
+          "D": {
+            "A": "12",
+            "B": "13",
+            "Y": "11"
+          }
+        },
+        "id": "U44"
+      }
+    ],
+    "nets": {
+      "rst_n": {
+        "origin": "generated"
+      },
+      "D1": {
+        "origin": "generated"
+      },
+      "clk": {
+        "origin": "generated"
+      },
+      "VCC": {
+        "origin": "generated"
+      },
+      "parity_0": {
+        "origin": "generated"
+      },
+      "NC1": {
+        "origin": "generated"
+      },
+      "NC2": {
+        "origin": "generated"
+      },
+      "Q1": {
+        "origin": "generated"
+      },
+      "D2": {
+        "origin": "generated"
+      },
+      "GND": {
+        "origin": "generated",
+        "spice_ground": true
+      },
+      "D3": {
+        "origin": "generated"
+      },
+      "Q2": {
+        "origin": "generated"
+      },
+      "NC3": {
+        "origin": "generated"
+      },
+      "NC4": {
+        "origin": "generated"
+      },
+      "Q3": {
+        "origin": "generated"
+      },
+      "D4": {
+        "origin": "generated"
+      },
+      "D5": {
+        "origin": "generated"
+      },
+      "Q4": {
+        "origin": "generated"
+      },
+      "NC5": {
+        "origin": "generated"
+      },
+      "NC6": {
+        "origin": "generated"
+      },
+      "Q5": {
+        "origin": "generated"
+      },
+      "D6": {
+        "origin": "generated"
+      },
+      "D7": {
+        "origin": "generated"
+      },
+      "Q6": {
+        "origin": "generated"
+      },
+      "NC7": {
+        "origin": "generated"
+      },
+      "NC8": {
+        "origin": "generated"
+      },
+      "Q7": {
+        "origin": "generated"
+      },
+      "D8": {
+        "origin": "generated"
+      },
+      "D9": {
+        "origin": "generated"
+      },
+      "Q8": {
+        "origin": "generated"
+      },
+      "NC9": {
+        "origin": "generated"
+      },
+      "NC10": {
+        "origin": "generated"
+      },
+      "Q9": {
+        "origin": "generated"
+      },
+      "D10": {
+        "origin": "generated"
+      },
+      "D11": {
+        "origin": "generated"
+      },
+      "Q10": {
+        "origin": "generated"
+      },
+      "NC11": {
+        "origin": "generated"
+      },
+      "NC12": {
+        "origin": "generated"
+      },
+      "Q11": {
+        "origin": "generated"
+      },
+      "D12": {
+        "origin": "generated"
+      },
+      "D13": {
+        "origin": "generated"
+      },
+      "Q12": {
+        "origin": "generated"
+      },
+      "NC13": {
+        "origin": "generated"
+      },
+      "NC14": {
+        "origin": "generated"
+      },
+      "Q13": {
+        "origin": "generated"
+      },
+      "D14": {
+        "origin": "generated"
+      },
+      "D15": {
+        "origin": "generated"
+      },
+      "Q14": {
+        "origin": "generated"
+      },
+      "NC15": {
+        "origin": "generated"
+      },
+      "NC16": {
+        "origin": "generated"
+      },
+      "Q15": {
+        "origin": "generated"
+      },
+      "D16": {
+        "origin": "generated"
+      },
+      "D17": {
+        "origin": "generated"
+      },
+      "Q16": {
+        "origin": "generated"
+      },
+      "NC17": {
+        "origin": "generated"
+      },
+      "NC18": {
+        "origin": "generated"
+      },
+      "Q17": {
+        "origin": "generated"
+      },
+      "D18": {
+        "origin": "generated"
+      },
+      "D19": {
+        "origin": "generated"
+      },
+      "Q18": {
+        "origin": "generated"
+      },
+      "NC19": {
+        "origin": "generated"
+      },
+      "NC20": {
+        "origin": "generated"
+      },
+      "Q19": {
+        "origin": "generated"
+      },
+      "D20": {
+        "origin": "generated"
+      },
+      "D21": {
+        "origin": "generated"
+      },
+      "Q20": {
+        "origin": "generated"
+      },
+      "NC21": {
+        "origin": "generated"
+      },
+      "NC22": {
+        "origin": "generated"
+      },
+      "Q21": {
+        "origin": "generated"
+      },
+      "D22": {
+        "origin": "generated"
+      },
+      "D23": {
+        "origin": "generated"
+      },
+      "out_2": {
+        "origin": "generated"
+      },
+      "NC23": {
+        "origin": "generated"
+      },
+      "NC24": {
+        "origin": "generated"
+      },
+      "out_1": {
+        "origin": "generated"
+      },
+      "D24": {
+        "origin": "generated"
+      },
+      "D25": {
+        "origin": "generated"
+      },
+      "out_0": {
+        "origin": "generated"
+      },
+      "NC25": {
+        "origin": "generated"
+      },
+      "NC26": {
+        "origin": "generated"
+      },
+      "Q22": {
+        "origin": "generated"
+      },
+      "D26": {
+        "origin": "generated"
+      },
+      "D27": {
+        "origin": "generated"
+      },
+      "Q23": {
+        "origin": "generated"
+      },
+      "NC27": {
+        "origin": "generated"
+      },
+      "NC28": {
+        "origin": "generated"
+      },
+      "Q24": {
+        "origin": "generated"
+      },
+      "D28": {
+        "origin": "generated"
+      },
+      "D29": {
+        "origin": "generated"
+      },
+      "Q25": {
+        "origin": "generated"
+      },
+      "NC29": {
+        "origin": "generated"
+      },
+      "NC30": {
+        "origin": "generated"
+      },
+      "Q26": {
+        "origin": "generated"
+      },
+      "D30": {
+        "origin": "generated"
+      },
+      "D31": {
+        "origin": "generated"
+      },
+      "Q27": {
+        "origin": "generated"
+      },
+      "NC31": {
+        "origin": "generated"
+      },
+      "NC32": {
+        "origin": "generated"
+      },
+      "Q28": {
+        "origin": "generated"
+      },
+      "D32": {
+        "origin": "generated"
+      },
+      "D33": {
+        "origin": "generated"
+      },
+      "Q29": {
+        "origin": "generated"
+      },
+      "NC33": {
+        "origin": "generated"
+      },
+      "NC34": {
+        "origin": "generated"
+      },
+      "Q30": {
+        "origin": "generated"
+      },
+      "D34": {
+        "origin": "generated"
+      },
+      "D35": {
+        "origin": "generated"
+      },
+      "Q31": {
+        "origin": "generated"
+      },
+      "NC35": {
+        "origin": "generated"
+      },
+      "NC36": {
+        "origin": "generated"
+      },
+      "Q32": {
+        "origin": "generated"
+      },
+      "D36": {
+        "origin": "generated"
+      },
+      "D37": {
+        "origin": "generated"
+      },
+      "Q33": {
+        "origin": "generated"
+      },
+      "NC37": {
+        "origin": "generated"
+      },
+      "NC38": {
+        "origin": "generated"
+      },
+      "Q34": {
+        "origin": "generated"
+      },
+      "D38": {
+        "origin": "generated"
+      },
+      "D39": {
+        "origin": "generated"
+      },
+      "Q35": {
+        "origin": "generated"
+      },
+      "NC39": {
+        "origin": "generated"
+      },
+      "NC40": {
+        "origin": "generated"
+      },
+      "Q36": {
+        "origin": "generated"
+      },
+      "D40": {
+        "origin": "generated"
+      },
+      "D41": {
+        "origin": "generated"
+      },
+      "Q37": {
+        "origin": "generated"
+      },
+      "NC41": {
+        "origin": "generated"
+      },
+      "NC42": {
+        "origin": "generated"
+      },
+      "Q38": {
+        "origin": "generated"
+      },
+      "D42": {
+        "origin": "generated"
+      },
+      "D43": {
+        "origin": "generated"
+      },
+      "Q39": {
+        "origin": "generated"
+      },
+      "NC43": {
+        "origin": "generated"
+      },
+      "NC44": {
+        "origin": "generated"
+      },
+      "Q40": {
+        "origin": "generated"
+      },
+      "D44": {
+        "origin": "generated"
+      },
+      "D45": {
+        "origin": "generated"
+      },
+      "Q41": {
+        "origin": "generated"
+      },
+      "NC45": {
+        "origin": "generated"
+      },
+      "NC46": {
+        "origin": "generated"
+      },
+      "Q42": {
+        "origin": "generated"
+      },
+      "D46": {
+        "origin": "generated"
+      },
+      "D47": {
+        "origin": "generated"
+      },
+      "Q43": {
+        "origin": "generated"
+      },
+      "NC47": {
+        "origin": "generated"
+      },
+      "NC48": {
+        "origin": "generated"
+      },
+      "Q44": {
+        "origin": "generated"
+      },
+      "D48": {
+        "origin": "generated"
+      },
+      "D49": {
+        "origin": "generated"
+      },
+      "Q45": {
+        "origin": "generated"
+      },
+      "NC49": {
+        "origin": "generated"
+      },
+      "NC50": {
+        "origin": "generated"
+      },
+      "Q46": {
+        "origin": "generated"
+      },
+      "D50": {
+        "origin": "generated"
+      },
+      "D51": {
+        "origin": "generated"
+      },
+      "Q47": {
+        "origin": "generated"
+      },
+      "NC51": {
+        "origin": "generated"
+      },
+      "NC52": {
+        "origin": "generated"
+      },
+      "Q48": {
+        "origin": "generated"
+      },
+      "D52": {
+        "origin": "generated"
+      },
+      "D53": {
+        "origin": "generated"
+      },
+      "Q49": {
+        "origin": "generated"
+      },
+      "NC53": {
+        "origin": "generated"
+      },
+      "NC54": {
+        "origin": "generated"
+      },
+      "check_3": {
+        "origin": "generated"
+      },
+      "D54": {
+        "origin": "generated"
+      },
+      "D55": {
+        "origin": "generated"
+      },
+      "check_2": {
+        "origin": "generated"
+      },
+      "NC55": {
+        "origin": "generated"
+      },
+      "NC56": {
+        "origin": "generated"
+      },
+      "check_1": {
+        "origin": "generated"
+      },
+      "D56": {
+        "origin": "generated"
+      },
+      "D57": {
+        "origin": "generated"
+      },
+      "check_0": {
+        "origin": "generated"
+      },
+      "NC57": {
+        "origin": "generated"
+      },
+      "NC58": {
+        "origin": "generated"
+      },
+      "NC59": {
+        "origin": "generated"
+      },
+      "aux_0": {
+        "origin": "generated"
+      },
+      "aux_1": {
+        "origin": "generated"
+      },
+      "aux_2": {
+        "origin": "generated"
+      },
+      "aux_3": {
+        "origin": "generated"
+      },
+      "data_2": {
+        "origin": "generated"
+      },
+      "data_1": {
+        "origin": "generated"
+      },
+      "data_0": {
+        "origin": "generated"
+      },
+      "flag_0": {
+        "origin": "generated"
+      },
+      "$nc_U44_6": {
+        "origin": "generated"
+      },
+      "$nc_U44_8": {
+        "origin": "generated"
+      },
+      "$nc_U44_11": {
+        "origin": "generated"
+      }
+    },
+    "observations": {
+      "wires": [
+        {
+          "id": "w1",
+          "pins": [
+            "U1.1",
+            "U1.13",
+            "U2.1",
+            "U2.13",
+            "U3.1",
+            "U3.13",
+            "U4.1",
+            "U4.13",
+            "U5.1",
+            "U5.13",
+            "U6.1",
+            "U6.13",
+            "U7.1",
+            "U7.13",
+            "U8.1",
+            "U8.13",
+            "U9.1",
+            "U9.13",
+            "U10.1",
+            "U10.13",
+            "U11.1",
+            "U11.13",
+            "U12.1",
+            "U12.13",
+            "U13.1",
+            "U13.13",
+            "U14.1",
+            "U14.13",
+            "U15.1",
+            "U15.13",
+            "U16.1",
+            "U16.13",
+            "U17.1",
+            "U17.13",
+            "U18.1",
+            "U18.13",
+            "U19.1",
+            "U19.13",
+            "U20.1",
+            "U20.13",
+            "U21.1",
+            "U21.13",
+            "U22.1",
+            "U22.13",
+            "U23.1",
+            "U23.13",
+            "U24.1",
+            "U24.13",
+            "U25.1",
+            "U25.13",
+            "U26.1",
+            "U26.13",
+            "U27.1",
+            "U27.13",
+            "U28.1",
+            "U28.13",
+            "U29.1"
+          ],
+          "net_labels": ["rst_n"]
+        },
+        {
+          "id": "w2",
+          "pins": ["U1.2", "U44.3"],
+          "net_labels": ["D1"]
+        },
+        {
+          "id": "w3",
+          "pins": [
+            "U1.3",
+            "U1.11",
+            "U2.3",
+            "U2.11",
+            "U3.3",
+            "U3.11",
+            "U4.3",
+            "U4.11",
+            "U5.3",
+            "U5.11",
+            "U6.3",
+            "U6.11",
+            "U7.3",
+            "U7.11",
+            "U8.3",
+            "U8.11",
+            "U9.3",
+            "U9.11",
+            "U10.3",
+            "U10.11",
+            "U11.3",
+            "U11.11",
+            "U12.3",
+            "U12.11",
+            "U13.3",
+            "U13.11",
+            "U14.3",
+            "U14.11",
+            "U15.3",
+            "U15.11",
+            "U16.3",
+            "U16.11",
+            "U17.3",
+            "U17.11",
+            "U18.3",
+            "U18.11",
+            "U19.3",
+            "U19.11",
+            "U20.3",
+            "U20.11",
+            "U21.3",
+            "U21.11",
+            "U22.3",
+            "U22.11",
+            "U23.3",
+            "U23.11",
+            "U24.3",
+            "U24.11",
+            "U25.3",
+            "U25.11",
+            "U26.3",
+            "U26.11",
+            "U27.3",
+            "U27.11",
+            "U28.3",
+            "U28.11",
+            "U29.3"
+          ],
+          "net_labels": ["clk"]
+        },
+        {
+          "id": "w4",
+          "pins": [
+            "U1.4",
+            "U1.10",
+            "U1.14",
+            "U2.4",
+            "U2.10",
+            "U2.14",
+            "U3.4",
+            "U3.10",
+            "U3.14",
+            "U4.4",
+            "U4.10",
+            "U4.14",
+            "U5.4",
+            "U5.10",
+            "U5.14",
+            "U6.4",
+            "U6.10",
+            "U6.14",
+            "U7.4",
+            "U7.10",
+            "U7.14",
+            "U8.4",
+            "U8.10",
+            "U8.14",
+            "U9.4",
+            "U9.10",
+            "U9.14",
+            "U10.4",
+            "U10.10",
+            "U10.14",
+            "U11.4",
+            "U11.10",
+            "U11.14",
+            "U12.4",
+            "U12.10",
+            "U12.14",
+            "U13.4",
+            "U13.10",
+            "U13.14",
+            "U14.4",
+            "U14.10",
+            "U14.14",
+            "U15.4",
+            "U15.10",
+            "U15.14",
+            "U16.4",
+            "U16.10",
+            "U16.14",
+            "U17.4",
+            "U17.10",
+            "U17.14",
+            "U18.4",
+            "U18.10",
+            "U18.14",
+            "U19.4",
+            "U19.10",
+            "U19.14",
+            "U20.4",
+            "U20.10",
+            "U20.14",
+            "U21.4",
+            "U21.10",
+            "U21.14",
+            "U22.4",
+            "U22.10",
+            "U22.14",
+            "U23.4",
+            "U23.10",
+            "U23.14",
+            "U24.4",
+            "U24.10",
+            "U24.14",
+            "U25.4",
+            "U25.10",
+            "U25.14",
+            "U26.4",
+            "U26.10",
+            "U26.14",
+            "U27.4",
+            "U27.10",
+            "U27.14",
+            "U28.4",
+            "U28.10",
+            "U28.14",
+            "U29.4",
+            "U29.10",
+            "U29.13",
+            "U29.14",
+            "U30.14",
+            "U31.14",
+            "U32.14",
+            "U33.14",
+            "U34.14",
+            "U35.14",
+            "U36.14",
+            "U37.14",
+            "U38.14",
+            "U39.14",
+            "U40.14",
+            "U41.14",
+            "U42.14",
+            "U43.14",
+            "U44.14"
+          ],
+          "net_labels": ["VCC"]
+        },
+        {
+          "id": "w5",
+          "pins": ["U1.5", "U44.2"],
+          "net_labels": ["parity_0"]
+        },
+        {
+          "id": "w6",
+          "pins": ["U1.6"],
+          "net_labels": ["NC1"]
+        },
+        {
+          "id": "w7",
+          "pins": ["U1.8"],
+          "net_labels": ["NC2"]
+        },
+        {
+          "id": "w8",
+          "pins": ["U1.9", "U39.10", "U40.4"],
+          "net_labels": ["Q1"]
+        },
+        {
+          "id": "w9",
+          "pins": ["U1.12", "U39.8"],
+          "net_labels": ["D2"]
+        },
+        {
+          "id": "w10",
+          "pins": [
+            "U1.7",
+            "U2.7",
+            "U3.7",
+            "U4.7",
+            "U5.7",
+            "U6.7",
+            "U7.7",
+            "U8.7",
+            "U9.7",
+            "U10.7",
+            "U11.7",
+            "U12.7",
+            "U13.7",
+            "U14.7",
+            "U15.7",
+            "U16.7",
+            "U17.7",
+            "U18.7",
+            "U19.7",
+            "U20.7",
+            "U21.7",
+            "U22.7",
+            "U23.7",
+            "U24.7",
+            "U25.7",
+            "U26.7",
+            "U27.7",
+            "U28.7",
+            "U29.11",
+            "U29.12",
+            "U29.7",
+            "U30.7",
+            "U31.7",
+            "U32.7",
+            "U33.7",
+            "U34.7",
+            "U35.7",
+            "U36.7",
+            "U37.7",
+            "U38.7",
+            "U39.7",
+            "U40.7",
+            "U41.7",
+            "U42.7",
+            "U43.7",
+            "U44.4",
+            "U44.5",
+            "U44.9",
+            "U44.10",
+            "U44.12",
+            "U44.13",
+            "U44.7"
+          ],
+          "net_labels": ["GND"]
+        },
+        {
+          "id": "w11",
+          "pins": ["U2.2", "U39.11"],
+          "net_labels": ["D3"]
+        },
+        {
+          "id": "w12",
+          "pins": ["U2.5", "U39.13", "U40.9"],
+          "net_labels": ["Q2"]
+        },
+        {
+          "id": "w13",
+          "pins": ["U2.6"],
+          "net_labels": ["NC3"]
+        },
+        {
+          "id": "w14",
+          "pins": ["U2.8"],
+          "net_labels": ["NC4"]
+        },
+        {
+          "id": "w15",
+          "pins": ["U2.9", "U40.2", "U40.12"],
+          "net_labels": ["Q3"]
+        },
+        {
+          "id": "w16",
+          "pins": ["U2.12", "U40.3"],
+          "net_labels": ["D4"]
+        },
+        {
+          "id": "w17",
+          "pins": ["U3.2", "U40.6"],
+          "net_labels": ["D5"]
+        },
+        {
+          "id": "w18",
+          "pins": ["U3.5", "U38.1", "U40.5"],
+          "net_labels": ["Q4"]
+        },
+        {
+          "id": "w19",
+          "pins": ["U3.6"],
+          "net_labels": ["NC5"]
+        },
+        {
+          "id": "w20",
+          "pins": ["U3.8"],
+          "net_labels": ["NC6"]
+        },
+        {
+          "id": "w21",
+          "pins": ["U3.9", "U38.4", "U40.10"],
+          "net_labels": ["Q5"]
+        },
+        {
+          "id": "w22",
+          "pins": ["U3.12", "U40.8"],
+          "net_labels": ["D6"]
+        },
+        {
+          "id": "w23",
+          "pins": ["U4.2", "U40.11"],
+          "net_labels": ["D7"]
+        },
+        {
+          "id": "w24",
+          "pins": ["U4.5", "U38.9", "U40.13"],
+          "net_labels": ["Q6"]
+        },
+        {
+          "id": "w25",
+          "pins": ["U4.6"],
+          "net_labels": ["NC7"]
+        },
+        {
+          "id": "w26",
+          "pins": ["U4.8"],
+          "net_labels": ["NC8"]
+        },
+        {
+          "id": "w27",
+          "pins": ["U4.9", "U38.2", "U38.12"],
+          "net_labels": ["Q7"]
+        },
+        {
+          "id": "w28",
+          "pins": ["U4.12", "U38.3"],
+          "net_labels": ["D8"]
+        },
+        {
+          "id": "w29",
+          "pins": ["U5.2", "U38.6"],
+          "net_labels": ["D9"]
+        },
+        {
+          "id": "w30",
+          "pins": ["U5.5", "U38.5", "U39.1"],
+          "net_labels": ["Q8"]
+        },
+        {
+          "id": "w31",
+          "pins": ["U5.6"],
+          "net_labels": ["NC9"]
+        },
+        {
+          "id": "w32",
+          "pins": ["U5.8"],
+          "net_labels": ["NC10"]
+        },
+        {
+          "id": "w33",
+          "pins": ["U5.9", "U38.10", "U39.4"],
+          "net_labels": ["Q9"]
+        },
+        {
+          "id": "w34",
+          "pins": ["U5.12", "U38.8"],
+          "net_labels": ["D10"]
+        },
+        {
+          "id": "w35",
+          "pins": ["U6.2", "U38.11"],
+          "net_labels": ["D11"]
+        },
+        {
+          "id": "w36",
+          "pins": ["U6.5", "U38.13", "U42.9"],
+          "net_labels": ["Q10"]
+        },
+        {
+          "id": "w37",
+          "pins": ["U6.6"],
+          "net_labels": ["NC11"]
+        },
+        {
+          "id": "w38",
+          "pins": ["U6.8"],
+          "net_labels": ["NC12"]
+        },
+        {
+          "id": "w39",
+          "pins": ["U6.9", "U39.2", "U42.12"],
+          "net_labels": ["Q11"]
+        },
+        {
+          "id": "w40",
+          "pins": ["U6.12", "U39.3"],
+          "net_labels": ["D12"]
+        },
+        {
+          "id": "w41",
+          "pins": ["U7.2", "U39.6"],
+          "net_labels": ["D13"]
+        },
+        {
+          "id": "w42",
+          "pins": ["U7.5", "U39.5", "U43.1"],
+          "net_labels": ["Q12"]
+        },
+        {
+          "id": "w43",
+          "pins": ["U7.6"],
+          "net_labels": ["NC13"]
+        },
+        {
+          "id": "w44",
+          "pins": ["U7.8"],
+          "net_labels": ["NC14"]
+        },
+        {
+          "id": "w45",
+          "pins": ["U7.9", "U42.10", "U43.4"],
+          "net_labels": ["Q13"]
+        },
+        {
+          "id": "w46",
+          "pins": ["U7.12", "U42.8"],
+          "net_labels": ["D14"]
+        },
+        {
+          "id": "w47",
+          "pins": ["U8.2", "U42.11"],
+          "net_labels": ["D15"]
+        },
+        {
+          "id": "w48",
+          "pins": ["U8.5", "U42.13", "U43.9"],
+          "net_labels": ["Q14"]
+        },
+        {
+          "id": "w49",
+          "pins": ["U8.6"],
+          "net_labels": ["NC15"]
+        },
+        {
+          "id": "w50",
+          "pins": ["U8.8"],
+          "net_labels": ["NC16"]
+        },
+        {
+          "id": "w51",
+          "pins": ["U8.9", "U43.2", "U43.12"],
+          "net_labels": ["Q15"]
+        },
+        {
+          "id": "w52",
+          "pins": ["U8.12", "U43.3"],
+          "net_labels": ["D16"]
+        },
+        {
+          "id": "w53",
+          "pins": ["U9.2", "U43.6"],
+          "net_labels": ["D17"]
+        },
+        {
+          "id": "w54",
+          "pins": ["U9.5", "U41.1", "U43.5"],
+          "net_labels": ["Q16"]
+        },
+        {
+          "id": "w55",
+          "pins": ["U9.6"],
+          "net_labels": ["NC17"]
+        },
+        {
+          "id": "w56",
+          "pins": ["U9.8"],
+          "net_labels": ["NC18"]
+        },
+        {
+          "id": "w57",
+          "pins": ["U9.9", "U41.4", "U43.10"],
+          "net_labels": ["Q17"]
+        },
+        {
+          "id": "w58",
+          "pins": ["U9.12", "U43.8"],
+          "net_labels": ["D18"]
+        },
+        {
+          "id": "w59",
+          "pins": ["U10.2", "U43.11"],
+          "net_labels": ["D19"]
+        },
+        {
+          "id": "w60",
+          "pins": ["U10.5", "U41.9", "U43.13"],
+          "net_labels": ["Q18"]
+        },
+        {
+          "id": "w61",
+          "pins": ["U10.6"],
+          "net_labels": ["NC19"]
+        },
+        {
+          "id": "w62",
+          "pins": ["U10.8"],
+          "net_labels": ["NC20"]
+        },
+        {
+          "id": "w63",
+          "pins": ["U10.9", "U41.2", "U41.12"],
+          "net_labels": ["Q19"]
+        },
+        {
+          "id": "w64",
+          "pins": ["U10.12", "U41.3"],
+          "net_labels": ["D20"]
+        },
+        {
+          "id": "w65",
+          "pins": ["U11.2", "U41.6"],
+          "net_labels": ["D21"]
+        },
+        {
+          "id": "w66",
+          "pins": ["U11.5", "U41.5", "U42.1"],
+          "net_labels": ["Q20"]
+        },
+        {
+          "id": "w67",
+          "pins": ["U11.6"],
+          "net_labels": ["NC21"]
+        },
+        {
+          "id": "w68",
+          "pins": ["U11.8"],
+          "net_labels": ["NC22"]
+        },
+        {
+          "id": "w69",
+          "pins": ["U11.9", "U41.10", "U42.4"],
+          "net_labels": ["Q21"]
+        },
+        {
+          "id": "w70",
+          "pins": ["U11.12", "U41.8"],
+          "net_labels": ["D22"]
+        },
+        {
+          "id": "w71",
+          "pins": ["U12.2", "U41.11"],
+          "net_labels": ["D23"]
+        },
+        {
+          "id": "w72",
+          "pins": ["U12.5", "U41.13"],
+          "net_labels": ["out_2"]
+        },
+        {
+          "id": "w73",
+          "pins": ["U12.6"],
+          "net_labels": ["NC23"]
+        },
+        {
+          "id": "w74",
+          "pins": ["U12.8"],
+          "net_labels": ["NC24"]
+        },
+        {
+          "id": "w75",
+          "pins": ["U12.9", "U42.2"],
+          "net_labels": ["out_1"]
+        },
+        {
+          "id": "w76",
+          "pins": ["U12.12", "U42.3"],
+          "net_labels": ["D24"]
+        },
+        {
+          "id": "w77",
+          "pins": ["U13.2", "U42.6"],
+          "net_labels": ["D25"]
+        },
+        {
+          "id": "w78",
+          "pins": ["U13.5", "U42.5"],
+          "net_labels": ["out_0"]
+        },
+        {
+          "id": "w79",
+          "pins": ["U13.6"],
+          "net_labels": ["NC25"]
+        },
+        {
+          "id": "w80",
+          "pins": ["U13.8"],
+          "net_labels": ["NC26"]
+        },
+        {
+          "id": "w81",
+          "pins": ["U13.9", "U32.2", "U33.1"],
+          "net_labels": ["Q22"]
+        },
+        {
+          "id": "w82",
+          "pins": ["U13.12", "U32.3"],
+          "net_labels": ["D26"]
+        },
+        {
+          "id": "w83",
+          "pins": ["U14.2", "U32.6"],
+          "net_labels": ["D27"]
+        },
+        {
+          "id": "w84",
+          "pins": ["U14.5", "U32.5", "U33.4"],
+          "net_labels": ["Q23"]
+        },
+        {
+          "id": "w85",
+          "pins": ["U14.6"],
+          "net_labels": ["NC27"]
+        },
+        {
+          "id": "w86",
+          "pins": ["U14.8"],
+          "net_labels": ["NC28"]
+        },
+        {
+          "id": "w87",
+          "pins": ["U14.9", "U32.10", "U33.9"],
+          "net_labels": ["Q24"]
+        },
+        {
+          "id": "w88",
+          "pins": ["U14.12", "U32.8"],
+          "net_labels": ["D28"]
+        },
+        {
+          "id": "w89",
+          "pins": ["U15.2", "U32.11"],
+          "net_labels": ["D29"]
+        },
+        {
+          "id": "w90",
+          "pins": ["U15.5", "U32.13", "U33.12"],
+          "net_labels": ["Q25"]
+        },
+        {
+          "id": "w91",
+          "pins": ["U15.6"],
+          "net_labels": ["NC29"]
+        },
+        {
+          "id": "w92",
+          "pins": ["U15.8"],
+          "net_labels": ["NC30"]
+        },
+        {
+          "id": "w93",
+          "pins": ["U15.9", "U30.1", "U33.2"],
+          "net_labels": ["Q26"]
+        },
+        {
+          "id": "w94",
+          "pins": ["U15.12", "U33.3"],
+          "net_labels": ["D30"]
+        },
+        {
+          "id": "w95",
+          "pins": ["U16.2", "U33.6"],
+          "net_labels": ["D31"]
+        },
+        {
+          "id": "w96",
+          "pins": ["U16.5", "U30.4", "U33.5"],
+          "net_labels": ["Q27"]
+        },
+        {
+          "id": "w97",
+          "pins": ["U16.6"],
+          "net_labels": ["NC31"]
+        },
+        {
+          "id": "w98",
+          "pins": ["U16.8"],
+          "net_labels": ["NC32"]
+        },
+        {
+          "id": "w99",
+          "pins": ["U16.9", "U30.9", "U33.10"],
+          "net_labels": ["Q28"]
+        },
+        {
+          "id": "w100",
+          "pins": ["U16.12", "U33.8"],
+          "net_labels": ["D32"]
+        },
+        {
+          "id": "w101",
+          "pins": ["U17.2", "U33.11"],
+          "net_labels": ["D33"]
+        },
+        {
+          "id": "w102",
+          "pins": ["U17.5", "U30.12", "U33.13"],
+          "net_labels": ["Q29"]
+        },
+        {
+          "id": "w103",
+          "pins": ["U17.6"],
+          "net_labels": ["NC33"]
+        },
+        {
+          "id": "w104",
+          "pins": ["U17.8"],
+          "net_labels": ["NC34"]
+        },
+        {
+          "id": "w105",
+          "pins": ["U17.9", "U30.2", "U31.1"],
+          "net_labels": ["Q30"]
+        },
+        {
+          "id": "w106",
+          "pins": ["U17.12", "U30.3"],
+          "net_labels": ["D34"]
+        },
+        {
+          "id": "w107",
+          "pins": ["U18.2", "U30.6"],
+          "net_labels": ["D35"]
+        },
+        {
+          "id": "w108",
+          "pins": ["U18.5", "U30.5", "U31.4"],
+          "net_labels": ["Q31"]
+        },
+        {
+          "id": "w109",
+          "pins": ["U18.6"],
+          "net_labels": ["NC35"]
+        },
+        {
+          "id": "w110",
+          "pins": ["U18.8"],
+          "net_labels": ["NC36"]
+        },
+        {
+          "id": "w111",
+          "pins": ["U18.9", "U30.10", "U31.9"],
+          "net_labels": ["Q32"]
+        },
+        {
+          "id": "w112",
+          "pins": ["U18.12", "U30.8"],
+          "net_labels": ["D36"]
+        },
+        {
+          "id": "w113",
+          "pins": ["U19.2", "U30.11"],
+          "net_labels": ["D37"]
+        },
+        {
+          "id": "w114",
+          "pins": ["U19.5", "U30.13", "U31.12"],
+          "net_labels": ["Q33"]
+        },
+        {
+          "id": "w115",
+          "pins": ["U19.6"],
+          "net_labels": ["NC37"]
+        },
+        {
+          "id": "w116",
+          "pins": ["U19.8"],
+          "net_labels": ["NC38"]
+        },
+        {
+          "id": "w117",
+          "pins": ["U19.9", "U31.2", "U36.1"],
+          "net_labels": ["Q34"]
+        },
+        {
+          "id": "w118",
+          "pins": ["U19.12", "U31.3"],
+          "net_labels": ["D38"]
+        },
+        {
+          "id": "w119",
+          "pins": ["U20.2", "U31.6"],
+          "net_labels": ["D39"]
+        },
+        {
+          "id": "w120",
+          "pins": ["U20.5", "U31.5", "U36.4"],
+          "net_labels": ["Q35"]
+        },
+        {
+          "id": "w121",
+          "pins": ["U20.6"],
+          "net_labels": ["NC39"]
+        },
+        {
+          "id": "w122",
+          "pins": ["U20.8"],
+          "net_labels": ["NC40"]
+        },
+        {
+          "id": "w123",
+          "pins": ["U20.9", "U31.10", "U36.9"],
+          "net_labels": ["Q36"]
+        },
+        {
+          "id": "w124",
+          "pins": ["U20.12", "U31.8"],
+          "net_labels": ["D40"]
+        },
+        {
+          "id": "w125",
+          "pins": ["U21.2", "U31.11"],
+          "net_labels": ["D41"]
+        },
+        {
+          "id": "w126",
+          "pins": ["U21.5", "U31.13", "U36.12"],
+          "net_labels": ["Q37"]
+        },
+        {
+          "id": "w127",
+          "pins": ["U21.6"],
+          "net_labels": ["NC41"]
+        },
+        {
+          "id": "w128",
+          "pins": ["U21.8"],
+          "net_labels": ["NC42"]
+        },
+        {
+          "id": "w129",
+          "pins": ["U21.9", "U36.2", "U37.1"],
+          "net_labels": ["Q38"]
+        },
+        {
+          "id": "w130",
+          "pins": ["U21.12", "U36.3"],
+          "net_labels": ["D42"]
+        },
+        {
+          "id": "w131",
+          "pins": ["U22.2", "U36.6"],
+          "net_labels": ["D43"]
+        },
+        {
+          "id": "w132",
+          "pins": ["U22.5", "U36.5", "U37.4"],
+          "net_labels": ["Q39"]
+        },
+        {
+          "id": "w133",
+          "pins": ["U22.6"],
+          "net_labels": ["NC43"]
+        },
+        {
+          "id": "w134",
+          "pins": ["U22.8"],
+          "net_labels": ["NC44"]
+        },
+        {
+          "id": "w135",
+          "pins": ["U22.9", "U36.10", "U37.9"],
+          "net_labels": ["Q40"]
+        },
+        {
+          "id": "w136",
+          "pins": ["U22.12", "U36.8"],
+          "net_labels": ["D44"]
+        },
+        {
+          "id": "w137",
+          "pins": ["U23.2", "U36.11"],
+          "net_labels": ["D45"]
+        },
+        {
+          "id": "w138",
+          "pins": ["U23.5", "U36.13", "U37.12"],
+          "net_labels": ["Q41"]
+        },
+        {
+          "id": "w139",
+          "pins": ["U23.6"],
+          "net_labels": ["NC45"]
+        },
+        {
+          "id": "w140",
+          "pins": ["U23.8"],
+          "net_labels": ["NC46"]
+        },
+        {
+          "id": "w141",
+          "pins": ["U23.9", "U34.1", "U37.2"],
+          "net_labels": ["Q42"]
+        },
+        {
+          "id": "w142",
+          "pins": ["U23.12", "U37.3"],
+          "net_labels": ["D46"]
+        },
+        {
+          "id": "w143",
+          "pins": ["U24.2", "U37.6"],
+          "net_labels": ["D47"]
+        },
+        {
+          "id": "w144",
+          "pins": ["U24.5", "U34.4", "U37.5"],
+          "net_labels": ["Q43"]
+        },
+        {
+          "id": "w145",
+          "pins": ["U24.6"],
+          "net_labels": ["NC47"]
+        },
+        {
+          "id": "w146",
+          "pins": ["U24.8"],
+          "net_labels": ["NC48"]
+        },
+        {
+          "id": "w147",
+          "pins": ["U24.9", "U34.9", "U37.10"],
+          "net_labels": ["Q44"]
+        },
+        {
+          "id": "w148",
+          "pins": ["U24.12", "U37.8"],
+          "net_labels": ["D48"]
+        },
+        {
+          "id": "w149",
+          "pins": ["U25.2", "U37.11"],
+          "net_labels": ["D49"]
+        },
+        {
+          "id": "w150",
+          "pins": ["U25.5", "U34.12", "U37.13"],
+          "net_labels": ["Q45"]
+        },
+        {
+          "id": "w151",
+          "pins": ["U25.6"],
+          "net_labels": ["NC49"]
+        },
+        {
+          "id": "w152",
+          "pins": ["U25.8"],
+          "net_labels": ["NC50"]
+        },
+        {
+          "id": "w153",
+          "pins": ["U25.9", "U34.2", "U35.1"],
+          "net_labels": ["Q46"]
+        },
+        {
+          "id": "w154",
+          "pins": ["U25.12", "U34.3"],
+          "net_labels": ["D50"]
+        },
+        {
+          "id": "w155",
+          "pins": ["U26.2", "U34.6"],
+          "net_labels": ["D51"]
+        },
+        {
+          "id": "w156",
+          "pins": ["U26.5", "U34.5", "U35.4"],
+          "net_labels": ["Q47"]
+        },
+        {
+          "id": "w157",
+          "pins": ["U26.6"],
+          "net_labels": ["NC51"]
+        },
+        {
+          "id": "w158",
+          "pins": ["U26.8"],
+          "net_labels": ["NC52"]
+        },
+        {
+          "id": "w159",
+          "pins": ["U26.9", "U34.10", "U35.9"],
+          "net_labels": ["Q48"]
+        },
+        {
+          "id": "w160",
+          "pins": ["U26.12", "U34.8"],
+          "net_labels": ["D52"]
+        },
+        {
+          "id": "w161",
+          "pins": ["U27.2", "U34.11"],
+          "net_labels": ["D53"]
+        },
+        {
+          "id": "w162",
+          "pins": ["U27.5", "U34.13", "U35.12"],
+          "net_labels": ["Q49"]
+        },
+        {
+          "id": "w163",
+          "pins": ["U27.6"],
+          "net_labels": ["NC53"]
+        },
+        {
+          "id": "w164",
+          "pins": ["U27.8"],
+          "net_labels": ["NC54"]
+        },
+        {
+          "id": "w165",
+          "pins": ["U27.9", "U35.2"],
+          "net_labels": ["check_3"]
+        },
+        {
+          "id": "w166",
+          "pins": ["U27.12", "U35.3"],
+          "net_labels": ["D54"]
+        },
+        {
+          "id": "w167",
+          "pins": ["U28.2", "U35.6"],
+          "net_labels": ["D55"]
+        },
+        {
+          "id": "w168",
+          "pins": ["U28.5", "U35.5"],
+          "net_labels": ["check_2"]
+        },
+        {
+          "id": "w169",
+          "pins": ["U28.6"],
+          "net_labels": ["NC55"]
+        },
+        {
+          "id": "w170",
+          "pins": ["U28.8"],
+          "net_labels": ["NC56"]
+        },
+        {
+          "id": "w171",
+          "pins": ["U28.9", "U35.10"],
+          "net_labels": ["check_1"]
+        },
+        {
+          "id": "w172",
+          "pins": ["U28.12", "U35.8"],
+          "net_labels": ["D56"]
+        },
+        {
+          "id": "w173",
+          "pins": ["U29.2", "U35.11"],
+          "net_labels": ["D57"]
+        },
+        {
+          "id": "w174",
+          "pins": ["U29.5", "U35.13"],
+          "net_labels": ["check_0"]
+        },
+        {
+          "id": "w175",
+          "pins": ["U29.6"],
+          "net_labels": ["NC57"]
+        },
+        {
+          "id": "w176",
+          "pins": ["U29.8"],
+          "net_labels": ["NC58"]
+        },
+        {
+          "id": "w177",
+          "pins": ["U29.9"],
+          "net_labels": ["NC59"]
+        },
+        {
+          "id": "w178",
+          "pins": ["U32.1"],
+          "net_labels": ["aux_0"]
+        },
+        {
+          "id": "w179",
+          "pins": ["U32.4"],
+          "net_labels": ["aux_1"]
+        },
+        {
+          "id": "w180",
+          "pins": ["U32.9"],
+          "net_labels": ["aux_2"]
+        },
+        {
+          "id": "w181",
+          "pins": ["U32.12"],
+          "net_labels": ["aux_3"]
+        },
+        {
+          "id": "w182",
+          "pins": ["U39.9"],
+          "net_labels": ["data_2"]
+        },
+        {
+          "id": "w183",
+          "pins": ["U39.12"],
+          "net_labels": ["data_1"]
+        },
+        {
+          "id": "w184",
+          "pins": ["U40.1"],
+          "net_labels": ["data_0"]
+        },
+        {
+          "id": "w185",
+          "pins": ["U44.1"],
+          "net_labels": ["flag_0"]
+        },
+        {
+          "id": "w186",
+          "pins": ["U44.6"],
+          "net_labels": ["$nc_U44_6"]
+        },
+        {
+          "id": "w187",
+          "pins": ["U44.8"],
+          "net_labels": ["$nc_U44_8"]
+        },
+        {
+          "id": "w188",
+          "pins": ["U44.11"],
+          "net_labels": ["$nc_U44_11"]
+        }
+      ],
+      "crossings": []
+    },
+    "uncertainties": [],
+    "render_request": {
+      "preset": "default",
+      "backend": "auto",
+      "crossing_compatibility": "standard"
+    }
+  }
+}

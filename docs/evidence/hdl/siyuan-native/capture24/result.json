@@ -1,0 +1,100 @@
+{
+  "archive": "e439b4f3071fe77bc9c48c66090cf25432d3208c856099bde7b7b05f84e24119",
+  "kernel": "4cffba6b27f8fdbe47100c029b405476555f772d91ca7d2302a7a0df2f924522",
+  "source": "59dfd60353ac6a5d04360d8a6a87db7c59dd8c14298fe3e0d30c388e43dc3903",
+  "exports": [],
+  "pluginZip": "6567441c01e9a443759a8cec8d0d6573fcf06d3e509b39e7eebd7105cc9a273c",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "workspaceBuild": "86a5cd68f657016bc783d3396053c4e4e02dd171332d95feb416952d2bd48d15",
+  "desktop": {
+    "version": "3.9.1",
+    "packaged": true,
+    "electron": "45.8.1",
+    "protocolIntercepted": "siyuan",
+    "externalDevelopmentKernel": true,
+    "privateDesktop": true,
+    "windows": "10.0.26300",
+    "renderer": "win32"
+  },
+  "version": "3.9.1",
+  "document": "20261230125726-sv3rlfw",
+  "anchor": "20261230125726-o0npjn4",
+  "parameter": "W=24",
+  "downloadedIR": "73183912e70d49f94159b0405a7871b17fb8d8c6458a22854f5d28294987eacd",
+  "draftAudit": {
+    "module": "Lowering.lean",
+    "markerObserved": true,
+    "slotBusyAtCancellation": true,
+    "processesExited": true,
+    "temporaryDirectoriesRemoved": true,
+    "slotsAvailable": 2
+  },
+  "draftCancelled": true,
+  "block": "20261230125732-sa29i9v",
+  "restarted": true,
+  "labelHeightPx": [2, 22],
+  "assets": [
+    {
+      "file": "assets/schematic-harness/68412248-a7a2-4434-bfff-d47e0bd0650f.schematic.json",
+      "project": "8dbf41429951715dc7397d408843debe7e9c6c3d1aae190deef4137e539f107f",
+      "svg": "fe854208dc650e9ad2a697e24dc84d361a695d4753c10778a78e2a24d6b2f742",
+      "storedSvg": "fd97636eaecd2f05030370c22a302834d807111541ad5d8d0db124ca072a2155",
+      "routing": {
+        "wires": 1045,
+        "overlaps": 0,
+        "contacts": 0,
+        "routes": "c5e59ad14613f8f4be754e9bc5523fc0a0ed8113804c207ba0d41b91cf87005f"
+      },
+      "render": {
+        "svg": "b4c898575700717a88d3feaeb8379e2e393741a6fc0c62052ca249924d12d8d8",
+        "texts": 1776
+      },
+      "ir": "accd97f3c0c757860ba454b84fdeeafac5b1aa76c0c52f75d9f853963d7ca375",
+      "previous": null,
+      "rotation": 0
+    },
+    {
+      "file": "assets/schematic-harness/ffd5d834-97b7-409c-88b4-67bfbd60a305.schematic.json",
+      "project": "9ea83b3fd7d070322301b77a3fa8c0bd82083d67b3496474348b7f927fc09667",
+      "svg": "e3c59f04a603a22980165eb23911f8ba381f7bc34b45a177304d7945a49f031b",
+      "storedSvg": "b2fb785f00396de53fe03e27e73c87e755232f6f9a13452125513023ccd4522b",
+      "routing": {
+        "wires": 1045,
+        "overlaps": 0,
+        "contacts": 0,
+        "routes": "c1d04012fcd0db9b88eb1e8b007153ba9aff687f4950b8300539ae48a9df3e32"
+      },
+      "render": {
+        "svg": "7e61927c98cdfe2def8cdbb612fb0af45a96f1c5b8d237437c875c8a8b99fd44",
+        "texts": 1776,
+        "wrongDesignatorRejected": true
+      },
+      "ir": "accd97f3c0c757860ba454b84fdeeafac5b1aa76c0c52f75d9f853963d7ca375",
+      "previous": "assets/schematic-harness/68412248-a7a2-4434-bfff-d47e0bd0650f.schematic.json",
+      "rotation": 90
+    }
+  ],
+  "rotatedView": {
+    "clearancePx": 22,
+    "labelHeightPx": 17,
+    "zoomOuts": 1
+  },
+  "proofElapsedMs": 131792,
+  "invalidated": true,
+  "history": {
+    "viewed": "assets/schematic-harness/68412248-a7a2-4434-bfff-d47e0bd0650f.schematic.json",
+    "current": "assets/schematic-harness/ffd5d834-97b7-409c-88b4-67bfbd60a305.schematic.json",
+    "lateCertificateHidden": true
+  },
+  "audits": [
+    ["sv-frontend", 16],
+    ["sequential-diagram", 13],
+    ["temporal-json", 14],
+    ["artifact-json", 16]
+  ],
+  "cleanup": {
+    "jobsExited": true,
+    "kernelExited": true,
+    "temporaryCopiesRemoved": true
+  }
+}

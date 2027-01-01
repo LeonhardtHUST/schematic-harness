@@ -1,4 +1,4 @@
-// A private, never-activated Windows desktop for the disposable DSH release.
+// A private, never-activated Windows desktop for a disposable release copy.
 // The job is the only process group we own. Closing stdin stops the group.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -31,6 +31,7 @@ static BOOL CALLBACK findWindow(HWND window, LPARAM context) {
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command, int show) {
     (void)instance; (void)previous; (void)show;
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     WCHAR name[64];
     swprintf(name, 64, L"schematic-harness-%lu-%llu", GetCurrentProcessId(), GetTickCount64());
     HDESK desk = CreateDesktopW(name, NULL, NULL, 0,
@@ -50,7 +51,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command, int s
     startup.wShowWindow = SW_HIDE;
     PROCESS_INFORMATION child = {0};
     WCHAR exe[MAX_PATH];
+#ifdef SIYUAN_DESKTOP
+    DWORD length = GetFullPathNameW(L"SiYuan.exe", MAX_PATH, exe, NULL);
+#else
     DWORD length = GetFullPathNameW(L"DeepSeek Harness.exe", MAX_PATH, exe, NULL);
+#endif
     if (!length || length >= MAX_PATH || !CreateProcessW(exe, command, NULL, NULL, FALSE,
             CREATE_SUSPENDED | CREATE_NO_WINDOW, NULL, NULL, &startup, &child)) return 4;
     if (!AssignProcessToJobObject(job, child.hProcess)) {
@@ -64,6 +69,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command, int s
     DWORD count;
     int status = 7;
     while (WaitForSingleObject(child.hProcess, 100) == WAIT_TIMEOUT) {
+        if (!isolated(desk)) {
+            status = 12;
+            break;
+        }
         if (!PeekNamedPipe(control, NULL, 0, NULL, &count, NULL) || count > 0) {
             status = ready ? 0 : 8;
             break;
@@ -71,7 +80,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command, int s
         if (!ready) {
             DWORD pid = child.dwProcessId;
             EnumDesktopWindows(desk, findWindow, (LPARAM)&pid);
-            if (!pid && isolated(desk)) {
+            if (!pid) {
                 if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), "ready\n", 6, &count, NULL)) return 9;
                 ready = TRUE;
             }

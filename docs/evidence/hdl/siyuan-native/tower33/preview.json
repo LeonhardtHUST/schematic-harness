@@ -1,0 +1,79 @@
+{
+  "archive": "e439b4f3071fe77bc9c48c66090cf25432d3208c856099bde7b7b05f84e24119",
+  "kernel": "4cffba6b27f8fdbe47100c029b405476555f772d91ca7d2302a7a0df2f924522",
+  "source": "7bd777fc9c8a4811bc1c8e6218eadaf01731df0959ff0f4992bdfa2057a08eb3",
+  "exports": [],
+  "pluginZip": "6567441c01e9a443759a8cec8d0d6573fcf06d3e509b39e7eebd7105cc9a273c",
+  "plugin": "59df99441c0c79f5304c7c4a941fd4c15c9841324f3e8f5784d7b47701dfced7",
+  "workspaceBuild": "86a5cd68f657016bc783d3396053c4e4e02dd171332d95feb416952d2bd48d15",
+  "desktop": {
+    "version": "3.9.1",
+    "packaged": true,
+    "electron": "45.8.1",
+    "protocolIntercepted": "siyuan",
+    "externalDevelopmentKernel": true,
+    "privateDesktop": true,
+    "windows": "10.0.26300",
+    "renderer": "win32"
+  },
+  "version": "3.9.1",
+  "document": "20261230121739-vupsyfv",
+  "anchor": "20261230121739-mw79mn2",
+  "parameter": "W=33",
+  "downloadedIR": "84fb9c5707b3c5e681fac2e90b954d88a3535070082173dc1fe90bdcd0642cf9",
+  "block": "20261230121750-q95crdc",
+  "restarted": true,
+  "labelHeightPx": [2, 23],
+  "assets": [
+    {
+      "file": "assets/schematic-harness/c0207b89-9151-4da2-b007-32fddd58e382.schematic.json",
+      "project": "f67a85951fa1d879d087c385706309f5e5a52178d8a8ddd3ba9848e94e5350dd",
+      "svg": "2ec4eab76a1f38f6f991bbb0dd9b972e7a43ce563cb2acaee573333be8344d39",
+      "storedSvg": "5f117cca0dfd61cde81e57988af6829b19d541864ad068e73478780089fbcb74",
+      "routing": {
+        "wires": 1638,
+        "overlaps": 0,
+        "contacts": 0,
+        "routes": "8724cbe84f2987214272077fccdd6063c9b7fb6ef14392c86c7a62d1654079c8"
+      },
+      "render": {
+        "svg": "45f87ca9cd0861d549b7804a71fbdcf1fb55ed606147079d65181860d0f52b56",
+        "texts": 2942
+      },
+      "ir": "36d5858b44b2916e6e3959a723c0eb97dabd2c9a5bdec356b49f3041ca46fa2b",
+      "previous": null,
+      "rotation": 0
+    },
+    {
+      "file": "assets/schematic-harness/42cf62b4-93c0-4aee-b449-abdc51655797.schematic.json",
+      "project": "c7e7464f432a1824450232e407b393b933d8b749f415451d8aa78ba338f1a635",
+      "svg": "89c77e78ad0d44b537a1a40b0a1c8423cff5a3b63ec8f443ad25eb262cfa70c2",
+      "storedSvg": "9eef88c7f56a45443bd49f20dd0cf8086ea8c3643d829486f7f74466b34bc370",
+      "routing": {
+        "wires": 1638,
+        "overlaps": 0,
+        "contacts": 0,
+        "routes": "aa2e2871357999b222efec7f9b8dcbf7fcb3a6e178851c84d085d73793714062"
+      },
+      "render": {
+        "svg": "663fd3fee4de8504dd7183db01e8b52c1fbb9f65e3eab4f144a4209af58462df",
+        "texts": 2942,
+        "wrongDesignatorRejected": true
+      },
+      "ir": "36d5858b44b2916e6e3959a723c0eb97dabd2c9a5bdec356b49f3041ca46fa2b",
+      "previous": "assets/schematic-harness/c0207b89-9151-4da2-b007-32fddd58e382.schematic.json",
+      "rotation": 90
+    }
+  ],
+  "rotatedView": {
+    "clearancePx": 30,
+    "labelHeightPx": 22,
+    "zoomOuts": 0
+  },
+  "leanEnabled": false,
+  "cleanup": {
+    "jobsExited": true,
+    "kernelExited": true,
+    "temporaryCopiesRemoved": true
+  }
+}

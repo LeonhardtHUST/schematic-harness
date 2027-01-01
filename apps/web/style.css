@@ -344,11 +344,14 @@ textarea {
 #canvas > section > div,
 nav {
   flex: none;
-  flex-wrap: nowrap !important;
   align-items: center;
   overflow-x: auto;
   gap: 3px !important;
   padding: 5px 10px;
+}
+#canvas > section > div:first-child,
+nav {
+  flex-wrap: nowrap !important;
 }
 #canvas > section > div:first-child {
   border-bottom: 1px solid var(--line);
@@ -369,12 +372,14 @@ nav button {
   min-height: 30px;
   font-size: 13px;
 }
-#canvas > section > div:nth-child(2) button:nth-last-child(3),
+#canvas [aria-label='编辑工具'] button {
+  padding-inline: 5px;
+}
 #resultToggle {
   margin-left: auto;
 }
-#canvas > section > div:nth-child(2) button:last-child,
-#canvas > section > div:nth-child(2) button:nth-last-child(2) {
+#canvas button[aria-label='放大'],
+#canvas button[aria-label='缩小'] {
   font-size: 17px;
   line-height: 1;
 }

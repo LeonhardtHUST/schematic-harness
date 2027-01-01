@@ -27,9 +27,11 @@ node scripts/hdl-design.mjs --check docs/evidence/hdl/dsh-desktop/tower.design.j
 
 完整桌面重跑需使用 WSL、Windows 版 Node、独立的 [Electron 44.7.0 x64](https://github.com/electron/electron/releases/tag/v44.7.0) 和仓库锁定的 Playwright Core。测试所用官方压缩包按同一发行版的 `SHASUMS256.txt` 核对，SHA-256 为 `eee30dc8fa1f5ea95490e59f44e46ea68dd24c6e93d22facf70fe5c2d4c2665c`。将以下路径替换为实际挂载位置，输出目录须尚未创建。[脚本](../../../../scripts/dsh-desktop.mjs) 退出时删除临时配置。
 
+下列旧开发入口可能在启动时短暂显示欢迎窗口，须显式传入 `--allow-visible-development`。后台联调使用[原生私有桌面](../dsh-native/README.md#复验)。未指定模式时脚本会直接退出。
+
 ```sh
 SCHEMATIC_WINDOWS_NODE=/mnt/c/tools/node/node.exe \
 SCHEMATIC_WINDOWS_ELECTRON=/mnt/c/tools/electron/electron.exe \
 SCHEMATIC_DSH_RESOURCES="/mnt/c/path/to/DeepSeek Harness/resources" \
-  node scripts/dsh-desktop.mjs ./desktop-check
+  node scripts/dsh-desktop.mjs ./desktop-check --allow-visible-development
 ```

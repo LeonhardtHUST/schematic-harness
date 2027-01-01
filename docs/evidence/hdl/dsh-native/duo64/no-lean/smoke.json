@@ -1,0 +1,11 @@
+{
+  "sessions": 2,
+  "rejectedWrongProject": true,
+  "installation": "offline-cli",
+  "parameter": "W=64",
+  "privateDesktop": true,
+  "restarted": true,
+  "jobsExited": true,
+  "temporaryCopyRemoved": true,
+  "leanEnabled": false
+}
