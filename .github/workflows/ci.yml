@@ -22,10 +22,10 @@ jobs:
       - if: runner.os == 'Linux'
         run: vp run build
       - if: runner.os == 'Linux'
-        run: SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js
+        run: SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/browser.test.js packages/editor/browser.test.js tests/hdl-ui.test.js tests/render/review-symbols.test.js tests/render/svg-poses.test.js
 
   hdl-lean:
-    if: github.event_name == 'pull_request' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: github.event_name == 'pull_request' || (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -80,9 +80,13 @@ jobs:
           SCHEMATIC_YOSYS_TEST: '1'
         run: vp exec node --test --test-concurrency=1 tests/hdl tests/equivalence tests/logic/fusion.test.js tests/logic/schedule.test.js tests/logic/cse.test.js
       - name: Check browser proofs, partial outputs, hierarchy and single-clock designs
-        run: SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) vp exec node --test --test-concurrency=1 tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js tests/hdl/design.test.js tests/hdl/reader-review.test.js
-      - name: Replay full adder artifacts and negative controls
-        run: vp exec node formal/lean/replay.mjs --full
+        run: |
+          SCHEMATIC_TEST_PROOF=1 SCHEMATIC_EDITOR_BROWSER=$(command -v google-chrome) \
+            vp exec node --test --test-concurrency=1 --test-skip-pattern 'browser generates a bound Lean proof for [a-z]+[0-9]+$' \
+              tests/hdl/user-proof.test.js tests/hdl/sequential-frontend.test.js tests/hdl/design.test.js \
+              tests/hdl/reader-review.test.js tests/hdl/independent-spec.test.js tests/hdl/scale.test.js tests/hdl/design-cancel.test.js
+      - name: Replay full adder artifacts, negative controls and physical pin proof
+        run: vp exec node scripts/hdl-exchange.mjs --replay examples/design-exchange/adder
       - name: Replay XOR lowering
         run: |
           vp exec node formal/lean/replay-lowering.mjs "$RUNNER_TEMP/hdl/witnesses"
@@ -101,3 +105,126 @@ jobs:
         run: vp exec node formal/lean/fusion/replay.mjs
       - name: Check optimization, elaboration, state and archived host reports
         run: vp exec node formal/lean/check-reports.mjs
+
+  hdl-drawings:
+    if: github.event_name == 'pull_request' || (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { family: scalar }
+          - { family: toggle, width: 128 }
+          - { family: duo, width: 64 }
+          - { family: capture, width: 34, control: reset-fault, record: capture34-reset }
+          - { family: edge, width: 34, control: early, record: edge34-early }
+          - { family: tower, width: 33, control: rotated, record: tower8-rotated }
+          - { family: rotated, width: 8 }
+          - { family: selected, width: 8 }
+          - { family: rack, width: 16, control: bypass, record: rack4-bypass }
+          - { family: panel, width: 12, control: nested-controls, record: panel-proof }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@0072dab61af1caed438a55cb90c8d6dc0dfa09ce
+        with:
+          version: '1.6.0'
+          node-version: '26.13.1'
+          run-install: false
+      - run: vp install --frozen-lockfile --ignore-scripts
+      - name: Verify and unpack Lean
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o lean.zip https://github.com/leanprover/lean4/releases/download/v4.8.0/lean-4.8.0-linux.zip
+          echo '90f03ddcb9ffd555fa692bd9cea9ff4a0f3e6f245d656bcf5b3b576237943197  lean.zip' | sha256sum --check
+          unzip -q lean.zip
+          echo "$PWD/lean-4.8.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Replay large scalar specifications and reject mismatched input bytes
+        if: matrix.family == 'scalar'
+        run: |
+          vp exec node formal/lean/scaled/joint-text.mjs pinch96 arbiter16 busy96 parity96 enable96 > "$RUNNER_TEMP/joint-text.json"
+          vp exec node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const read = path => JSON.parse(readFileSync(path));
+          assert.deepEqual(
+            read(process.env.RUNNER_TEMP + '/joint-text.json'),
+            read('docs/evidence/hdl/scaled/joint-text.json'),
+          );
+          JS
+          vp exec node formal/lean/scaled/independent.mjs arbiter16 mutations
+          vp exec node formal/lean/scaled/independent.mjs parity96 mutations
+          vp exec node formal/lean/scaled/independent.mjs parity96 fault
+          vp exec node formal/lean/scaled/independent.mjs enable96 mutations
+          vp exec node formal/lean/scaled/independent.mjs enable96 fault
+          vp exec node scripts/hdl-prove-cones.mjs --check docs/evidence/hdl/scaled/reverse.proof.json
+          vp exec node scripts/hdl-prove-cones.mjs --check docs/evidence/hdl/scaled/parity256.spec.proof.json
+          for ref in spec bytecheck; do
+            vp exec node scripts/hdl-prove-cones.mjs --check "docs/evidence/hdl/scaled/fanin256.$ref.proof.json"
+          done
+      - name: Check register partitions and reject changed pins and stale receipts
+        if: matrix.family == 'edge'
+        run: |
+          script=formal/lean/artifact-json
+          vp exec node "$script/replay.mjs" --workbench-controls > "$RUNNER_TEMP/indexed-controls.json"
+          for key in capture32 capture34 edge34 panel12; do
+            vp exec node "$script/driver-profile.mjs" --boundary "$key-indexed" > "$RUNNER_TEMP/$key-indexed-boundary.json"
+          done
+          vp exec node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const read = path => JSON.parse(readFileSync(path + '.json'));
+          for (const key of ['indexed-controls', ...['capture32', 'capture34', 'edge34', 'panel12'].map(k => k + '-indexed-boundary')]) {
+            assert.deepEqual(read(process.env.RUNNER_TEMP + '/' + key), read('docs/evidence/hdl/artifact-json/' + key));
+          }
+          JS
+      - name: Compare browser downloads with the archived drawings
+        if: matrix.family != 'scalar'
+        env:
+          FAMILY: ${{ matrix.family }}
+          SCHEMATIC_TEST_PROOF: '1'
+        run: |
+          browser=$(command -v google-chrome)
+          SCHEMATIC_EDITOR_BROWSER="$browser" vp exec node --test --test-concurrency=1 \
+            --test-name-pattern "browser generates a bound Lean proof for ${FAMILY}[0-9]+$" tests/hdl/design.test.js
+      - name: Rebuild and compare the independent port and trace proofs
+        if: matrix.family != 'scalar'
+        env:
+          FAMILY: ${{ matrix.family }}
+          CONTROL: ${{ matrix.control }}
+          RECORD: ${{ matrix.record }}
+          WIDTH: ${{ matrix.width }}
+          SCHEMATIC_AUDIT_JOBS: '2'
+        run: |
+          key="$FAMILY$WIDTH"
+          model="$FAMILY"
+          spec=()
+          if [[ "$FAMILY" == edge ]]; then model=edge_capture; fi
+          if [[ "$FAMILY" == rotated || "$FAMILY" == selected ]]; then
+            model=tower
+            spec=(--lanes "docs/evidence/hdl/nested/$key.lanes.json")
+          fi
+          script=formal/lean/artifact-json/replay.mjs
+          vp exec node "$script" --workbench-pipeline \
+            "docs/evidence/hdl/design/$key-indexed.design.json" "$model" "W=$WIDTH" "${spec[@]}" > "$RUNNER_TEMP/result.json"
+          if [[ "$FAMILY" == tower ]]; then
+            vp exec node "$script" --workbench-selected > "$RUNNER_TEMP/selected.json"
+          elif [[ "$FAMILY" == panel ]]; then
+            vp exec node "$script" --workbench-crossed > "$RUNNER_TEMP/crossed.json"
+          fi
+          if [[ -n "$CONTROL" ]]; then
+            vp exec node "$script" "--workbench-$CONTROL" > "$RUNNER_TEMP/control.json"
+          fi
+          vp exec node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const { FAMILY, WIDTH, RECORD, RUNNER_TEMP } = process.env;
+          const read = path => JSON.parse(readFileSync(path));
+          const archive = key => read('docs/evidence/hdl/nested/' + key + '.json');
+          assert.deepEqual(read(RUNNER_TEMP + '/result.json'), archive(FAMILY + WIDTH + '-proof'));
+          if (FAMILY === 'tower') assert.deepEqual(read(RUNNER_TEMP + '/selected.json'), archive('tower8-selected'));
+          if (FAMILY === 'panel') assert.deepEqual(read(RUNNER_TEMP + '/crossed.json'), archive('panel4-crossed'));
+          if (RECORD) assert.deepEqual(read(RUNNER_TEMP + '/control.json'), archive(RECORD));
+          JS

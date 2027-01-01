@@ -2,7 +2,7 @@
 
 按[根目录说明](../README.md)启动并配对本地工作台。用[半加器](evidence/hdl/examples/half.v)可同时核对两种器件映射和两种导出写法。
 
-1. 在左侧“文本绘图”中选择**导入 Verilog**。点**读取 .v 文件**选择 UTF-8 文件，或粘贴[支持的单模块源码](HDL-FRONTEND.md)。文件上限为 1 MiB。解析出错时，提示中的行号和列号从 1 开始，输入框选中相应字符。
+1. 在左侧“文本绘图”中选择**导入 Verilog**。点**读取 .v 文件**选择 UTF-8 文件，或粘贴[支持的单模块源码](HDL-FRONTEND.md)。文件上限为 1 MiB。未编辑时，自动参考保留原始 UTF-8 BOM 和 CRLF，摘要与手动选择同一文件一致。编辑后以文本框内容为参考。解析出错时，提示中的行号和列号从 1 开始，输入框选中相应字符。
 2. 选择 **SN74HC 芯片**或**裸逻辑门**，点**生成图稿**。半加器分别得到两片芯片或两个门。工作台从实际接线重新提取逻辑，只有[组合逻辑核对](HDL-EQUIVALENCE.md)返回 `PASS` 才载入新图稿。旧图稿有未保存修改时还需确认放弃。新图稿标题取模块名前 120 个字符，接口保留全名，初始状态为未保存。工作台导入沿用 100 个器件和 500 字符标识符的绘图限制，载入前还会核对保存请求大小。
 3. 点画布下方的 **Verilog**，检查已填入的端口、电源和闲置单元，点**下载接口**保存 `half.interface.json`。半加器的芯片模式有六个闲置单元，裸门模式没有闲置单元。普通 Web 工程与接口文件分别保存，建议在编辑图稿前下载。
 4. 选择连续赋值或结构级逻辑门，点**生成预览**。从“来源”中选择驱动 SUM 的 U1.A 或 G1，输入源码对应的位置为第 2 行第 16 列。点击预览中的源码行也可反查端口或引脚。点**下载 .v**保存当前预览。
@@ -15,7 +15,17 @@
 3. 关闭窗口，编辑并保存图稿。重新打开面板，核对源码、参数和映射，点**核验当前图稿**。保存图稿按服务端修订校验，未保存的编辑按草稿核验。工程不保存本次输入源码，请另存原件。
 4. **下载 IR**保留生成时的候选，**下载 Lean 证明**保留原始源码、参数、图稿和回执。运行 `node scripts/hdl-design.mjs --check FILE.design.json` 重新展开和证明。见[浏览器下载样本](evidence/hdl/design/README.md)。
 
-**十六位示例**可用 [capture.sv](evidence/hdl/registers/capture.sv) 复验。选单模块时序 SV，填 `capture`、`W=16`，选择 SN74HC 芯片，点“生成并核验”。[下载件](evidence/hdl/design/capture16.design.json)包含 47 片芯片和 33 位状态。四组检查共用一次编译，实测约 6 分钟。可下载后用 `vp exec node scripts/hdl-design.mjs --check FILE.design.json` 独立重放。取消共享证明时，服务会等当前 Lean 模块退出后再清理临时文件和释放资源。
+**宽位图稿**可用 [capture.sv](evidence/hdl/registers/capture.sv) 复验。选单模块时序 SV，填 `capture` 和 `W=34`，选 **SN74HC 芯片**，点**生成并核验**。[34 位下载件](evidence/hdl/design/capture34-indexed.design.json)有 98 片芯片、69 位状态和 272 门。也可从 [16 位](evidence/hdl/design/capture16-indexed.design.json)开始。四组核验共用一份输入。空闲槽位和可用内存充足时，两个 Lean 进程可同时编译互不依赖的模块。取消后等已启动的进程退出，再清理临时文件并释放槽位。
+
+需要检查更多并行通道时，单模块可选 [toggle.sv](evidence/hdl/nested/toggle.sv)，顶层 `toggle`，参数 `W=128`。多实例时序可选 [duo.sv](evidence/hdl/nested/duo.sv)，顶层 `duo`，参数 `W=64`。两者都选择 **SN74HC 芯片**，各使用 96 片。前者有 128 条一级通道，后者有 64 条两级通道。
+
+**多层图稿**须将所用模块合并到同一份 SV。按顺序拼接 [tower.sv](evidence/hdl/nested/tower.sv)、[rack.sv](evidence/hdl/nested/rack.sv)、[panel.sv](evidence/hdl/nested/panel.sv)，选多实例时序 SV，填 `panel` 和 `W=12`。主通路和辅助通路分别取 12 位和默认的 4 位。工作台下载件证明源码、IR 与图稿的对应关系。要核验外部行为，请另选与样例对应的[独立规约](evidence/hdl/nested/README.md)，例如在仓库根目录运行以下命令。
+
+```sh
+vp exec node formal/lean/artifact-json/replay.mjs --workbench-pipeline FILE.design.json panel W=12
+```
+
+该入口只接收本轮采用共享索引检查的 `tower`、`rack`、`panel`、`capture` 和 `edge_capture` 工作台证书。顶层和参数必须与下载件相符。程序会重新编译原证明，再核对指定的逐拍行为和端口性质。较早的证书仍可用上述 `--check` 命令重放原有结论。
 
 `source-ir` 覆盖源码与 IR。层次组合图的接线另由映射器核对。`source-ir-pins` 还要求另一组 Lean 目标核对同一份时序 IR 与[图稿引脚](evidence/hdl/sequential-diagram/README.md)。布局、物理延迟和芯片实物均不在命题内。
 
@@ -47,6 +57,8 @@
 | `UNKNOWN` 或 `UNAVAILABLE`        | 没有获得本次证明。可查看已完成的回读、参考比较和归档结果 |
 
 输入超过 16 个或逻辑节点达到 24 个时，标量预览改走[逐输出核验](evidence/hdl/scaled/README.md)。重放某个输出可用 `node scripts/hdl-prove-cones.mjs --check FILE.proof.json --output Y11`。带 `ConePins.correct` 的回执还检查图稿端子表。若只有部分输出通过，保留已证部分，失败或超时输出不能计入全图等价。较小图稿的新版证明还含[端子表和 JSON 原文](evidence/hdl/physical/README.md)，以 `Pins.bound` 为准。
+
+对有独立规约的大图，即使无法穷举整图，工作台也会尝试为尚未证明的输出寻找反例。浏览器会从当前图稿重新提取端子和门图，对照实际导出原文生成行号，再用完整输入重算图稿、导出和参考的值。例如[96 输入活动检测器](evidence/hdl/scaled/busy96.fault.proof.json)在 `X95=1` 且其余输入均为 0 时，`idle` 的导出值为 0，错规约为 1。可定位到 `G96.Y`，另一个输出仍有证明。[96 输入奇偶校验器](evidence/hdl/scaled/performance-parity.md)还能对照不同分组顺序的异或树。反例属于仿真诊断。浏览器核对回执清单与输入摘要，完整的模块字节和定理检查由本地重放完成。
 
 Reader 图稿须先解决各个交点，再对完整接线填写复核说明。单独更改状态或复制旧会话记录无法授权导出。实测见[半加器复核](evidence/hdl/reader/README.md)。
 

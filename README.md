@@ -27,6 +27,8 @@ vp run start
 
 在左侧点 **导入 Verilog**，读取[半加器](docs/evidence/hdl/examples/half.v)或[混合门](docs/evidence/hdl/examples/mixed.v)，选择裸门或 SN74HC 芯片。核对通过后可以编辑、下载接口和重新导出。可用语法及限制见[工作台说明](docs/HDL-WEB.md)和[标量前端](docs/HDL-FRONTEND.md)。
 
+[全加器逻辑交换包](examples/design-exchange/README.md)列出 42 个端子的连接和网络身份。可离线重新导出，并用 Lean、Icarus 和 Yosys 核实两份回执。
+
 开发者可用[命令行导出](docs/HDL-EXPORT.md)、[从网表重建](docs/HDL-MAPPING.md)和[逻辑比较](docs/HDL-EQUIVALENCE.md)。证明及指令见[全加器实际往返](docs/evidence/hdl/README.md)、[五个样例与通用 XOR 替换](docs/evidence/hdl/examples/README.md)、[有扇出限制的 NAND 合并](docs/evidence/hdl/fusion/README.md)及[拓扑重排和组合优化](docs/evidence/hdl/schedule/README.md)。
 
 本机有 Lean 4.8.0 时，生成预览会自动核验当前图稿、导出及可选参考。可以下载证书，用 `node scripts/hdl-prove.mjs --check FILE.proof.json` 重新证明。详见[用户电路与证明范围](docs/evidence/hdl/frontend/README.md)及[真实宿主联调](docs/evidence/hdl/hosts.md)。
@@ -35,7 +37,7 @@ vp run start
 
 [符号图册](docs/evidence/symbols/README.md)列出 23 个器件和 53 种绘制样例，附四向回读、半加器接缝对照及复验命令。[半加器](docs/evidence/symbols/half-adder.png)展示异或门输入的修正。按[图元读写与审核](docs/standards-audit/README.md)查看每个可见器件的参考条目、版次和复核范围。严格出图仍未放行。
 
-[16 位工作台](docs/evidence/hdl/design/README.md)可从 `capture.sv` 生成封装图稿、下载 Lean 证明并离线重放。[72、96 门端子表](docs/evidence/hdl/scaled/performance-bytes.md)的所有输出均已核验。另在[原生 Windows DSH](docs/evidence/hdl/dsh-native/README.md)私有桌面和[思源 Linux](docs/evidence/hdl/siyuan-release/README.md)复测 `tower W=2`。参见[混合门形与独立读图](docs/evidence/symbols/README.md#混合门形和分叉)。
+[工作台](docs/evidence/hdl/design/README.md)可验证 [128 位异或累加器](docs/evidence/hdl/nested/toggle.sv)、[两级 64 位流水线](docs/evidence/hdl/nested/duo.sv)和 100 片芯片的边界图。[多层时序](docs/evidence/hdl/nested/README.md)可从实际下载件证明逐拍更新和端口行为。[组合规约](docs/evidence/hdl/scaled/README.md)覆盖 96 门图稿、32 路仲裁和 256 输入标量树，包含[异或重排](docs/evidence/hdl/scaled/performance-parity.md)。Windows 联调记录分别列出 [DSH 原包与布局对照](docs/evidence/hdl/dsh-native/README.md)和[思源商店版前端与 WSL 内核](docs/evidence/hdl/siyuan-native/README.md)。
 
 ## 开发和分发
 
@@ -50,7 +52,3 @@ vp run build
 ## 来源与边界
 
 基于 [dsh-electronic-schematic 8cfdff3](https://github.com/LeonhardtHUST/dsh-electronic-schematic/tree/8cfdff3) 的筛选快照，保留原作者及贡献者归属和 [GPL-3.0 许可](LICENSE)。原始需求与验收文件保留在 spec 下。思源图片与可编辑源文件的交互参考 [Analog Canvas](https://github.com/BUGdefender404/siyuan-analog-canvas)。未引入其编辑器或文件格式。当前支持范围和待验证项见 [计划](PLAN.md)。
-
-## 许可证范围
-
-原始 GPL-3.0 程序及既有授予维持不变；新建的独立 PR 审查工作流按权利归属采用 [LyPL-NA v1](LICENSE-LyPL-NA-v1.md)。详见[项目许可范围](NOTICE.md)。

@@ -33,6 +33,12 @@ LEAN_PATH=. lean -o LambdaHDL/Core/Expr.olean LambdaHDL/Core/Expr.lean
 
 三个候选都需要额外映射来保留封装信息。后续试验应将实际 Logic IR 的 `U3.A` 变为命名线，保留其与 `U3.1/2/3`、`NAB/NXC/COUT` 的关联。拆为 AND 与 NOT 时，同一原始节点映射到两个目标节点。必须复现 U3.2 两个反例，并单验 U3.4 闲置接线。手工重新描述一份正确的全加器无法检验这些转换。
 
+## 使用各库工具链的交叉检查
+
+Connect 团队另在隔离工作副本中对照了本仓 `c0b6e84` 的[结构级全加器](adder/structural.v)、接口和原图。按对方回传，Sparkle、CktLean 和直接编译的 lambda-hdl 子集各对照了 16 项命题。lambda-hdl 这组使用 `propext` 和 `Quot.sound`。独立比较器能拒绝被替换的目标。这里保留对方报告的范围，三组结果不计入本仓 Lean 4.8.0 的无公理目标数。
+
+对照所用的版本锁、检查器和报告由 Connect 维护，路径分别是 `integrations/design-exchange/lean-libraries.lock.json`、`scripts/verify-hdl-lean.py` 和 `docs/reports/design-exchange-lean.md`。本仓复算入口见[原件证明](exchange/README.md)。
+
 ## 已通过的类型层小试验
 
 以 lambda-hdl 的原版 `Type.olean` 为依赖，用[原图求值器](../../../formal/lean/Adder.lean)验证一位参数接口，另用本地定义测试同步高有效复位的单步规约。以下内容保存为临时 `Bridge.lean`。

@@ -19,9 +19,10 @@
 | 多实例时序                    | [多层结构模块](evidence/hdl/nested/README.md)和有状态叶实例，显式顶层与参数，共用时钟和复位                                                 | [组合证明](evidence/hdl/composition/README.md)、[可编辑图稿](evidence/hdl/sequential-diagram/README.md)                     |
 | 用户文件证明                  | 标量预览自动请求。层次和时序可核验[展开见证](evidence/hdl/elaboration-json/README.md)与[时序 IR 原文](evidence/hdl/temporal-json/README.md) | [端子表](evidence/hdl/physical/README.md)、[逐输出](evidence/hdl/scaled/README.md)、[工作台](evidence/hdl/design/README.md) |
 | 时序实例表与图稿              | 通过 `hdl-design/3` 或独立 CLI 核对原文、实例路径、绑定和引脚。对象字段可换序，IR 仍有固定字段顺序                                          | [实例和图稿的联合证明](evidence/hdl/artifact-json/README.md)                                                                |
+| 逻辑交换                      | 原生数字图稿、六种 PDIP-14 组合器件、直接命名的标量端口。三片全加器另附双重证明                                                             | [交换包与信任边界](../examples/design-exchange/README.md)                                                                   |
 | 四值、多驱动、三态            | 二值入口继续拒绝                                                                                                                            | [独立提案](HDL-FOUR-STATE.md)，尚未实现                                                                                     |
 
-[十六位工作台](evidence/hdl/design/README.md)已核对 `capture W=16` 的源码、参数、时序 IR 和 47 片芯片图稿。四组审计共 59 项，含共享定理。另有[独立联合证明](evidence/hdl/artifact-json/README.md)。[带端子表的组合图](evidence/hdl/scaled/performance-bytes.md)实测 72 门和 96 门，各输出全部通过。规模取决于电路结构和证明目标。
+[时序工作台](evidence/hdl/design/README.md)已实测 `capture W=34`（69 位状态、272 门、98 片芯片）和 100 片芯片的边界图。单模块四组审计共 59 项，[多层实例](evidence/hdl/nested/README.md)共 63 项。18 份下载件另有逐拍、端口响应和通道隔离规约。`toggle`、`duo`、`tower`、`rack` 和 `panel` 另验 12 项，`capture` 和 `edge_capture` 另验 11 项。把 `previous` 接成当前变化量时，转换证明通过，独立规约返回 `REFUTED`。组合逻辑实测[72 门、96 门端子图与 32 路仲裁](evidence/hdl/scaled/README.md)。[奇偶校验](evidence/hdl/scaled/performance-parity.md)覆盖 96 输入端子图与 256 输入标量树。单输出读取 256 个输入的例子只核验标量表达式和回读图。规模取决于电路结构和目标。
 
 [等价比较](HDL-EQUIVALENCE.md)采用下列状态。超出子集记 UNSUPPORTED。工具异常和超时记 UNKNOWN。有效反例记 FAIL，全部目标完成才记 PASS。
 
