@@ -381,6 +381,47 @@ test('exchange CLI rechecks the package locally, rejects stale copies and never 
   assert.equal(JSON.parse(rejected.stderr).status, 'UNKNOWN');
 });
 
+test('a caller-pinned exchange checks exact bytes and still binds every source', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'exchange-pin-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const digest = '18b0825d44a2d9abb77383991d0dde641b90fbeb06229ae594ef1c2ea443dccc';
+  const pages = path('examples/design-exchange/adder-pages/');
+  const pinned = (dir, expected = digest) => run(['--check', dir, '--expect-sha256', expected]);
+  const rejected = (result, reason) => {
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    const fault = JSON.parse(result.stderr);
+    assert.equal(fault.status, 'UNKNOWN');
+    assert.match(fault.reason, reason);
+  };
+  const valid = pinned(pages);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout).logical.sha256, digest);
+  rejected(pinned(pages, 'invalid'), /lowercase SHA-256/);
+
+  // Same project, design and revision; new, internally consistent assembly choice.
+  const ids = JSON.parse(readFileSync(join(pages, 'identity.json')));
+  ids.packages[1].population = 'fitted';
+  const identity = join(temp, 'identity.json');
+  writeFileSync(identity, encode(ids));
+  const copy = join(temp, 'changed');
+  const args = [join(pages, 'input.ir.json'), join(pages, 'interface.json'), identity, copy];
+  const exported = run(args);
+  assert.equal(exported.status, 0, exported.stderr);
+  assert.equal(run(['--check', copy]).status, 0);
+  rejected(pinned(copy), /do not match the trusted SHA-256/);
+
+  const logicalFile = join(copy, 'logical.json');
+  const original = readFileSync(logicalFile, 'utf8');
+  writeFileSync(logicalFile, original + '\n');
+  assert.equal(run(['--check', copy]).status, 0);
+  rejected(pinned(copy, sha(original)), /do not match the trusted SHA-256/);
+
+  // Even the right pin never substitutes for checking the other three artifacts.
+  writeFileSync(logicalFile, readFileSync(join(pages, 'logical.json')));
+  rejected(pinned(copy), /projection or evidence differs/i);
+});
+
 test('verified projection adds exactly two receipts to the frozen adder, including the independent reference', async () => {
   const { ir, contract, exported } = await projectLogical(sample());
   const envelope = json('logical.verified.json');

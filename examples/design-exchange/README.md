@@ -15,6 +15,15 @@ node scripts/hdl-exchange.mjs --check examples/design-exchange/adder
 
 `BOUND` 只说明本地输入与 `logical.json` 一致。此文件冻结在版本字符串 `"1"`，原始长度 13,068 字节，SHA-256 为 `013f4c45ebaad3d9b0147ce0a7271a1080bc6ed2fa44cd0dc518c25827a92951`，`proofs` 为空。核对失败返回 `UNKNOWN` 和非零退出码。调用方仍须按自己的可信版本核对摘要，防止整包被替换。
 
+验收特定修订时，将独立取得的 `logical.json` 摘要传给 `--expect-sha256`。例如，核对已审三页样例：
+
+```sh
+node scripts/hdl-exchange.mjs --check examples/design-exchange/adder-pages \
+  --expect-sha256 18b0825d44a2d9abb77383991d0dde641b90fbeb06229ae594ef1c2ea443dccc
+```
+
+摘要覆盖文件原始字节。文件或摘要不符时退出码为 2；摘要相符后仍须通过三份输入的重建比对。从待验包本身计算的摘要不能用来确认修订身份。
+
 ## 身份和接线
 
 - [格式定义](logical.schema.json)使用 `design-logical/1.0`。原始 `schematic-ir/1.0` 保持不变。[身份表](adder/identity.json)绑定原件和接口的 SHA-256。逻辑文件再用 `file`、`sha256`、`bytes` 绑定三份原始文件。引用均为包根下的普通文件名，摘要按实际字节计算。
