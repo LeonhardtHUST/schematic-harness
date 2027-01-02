@@ -147,18 +147,27 @@ async function adder(dir, replay) {
 
 async function main(args) {
   const [first, second, third, out] = args;
+  const expectedSha256 =
+    args.length === 4 && first === '--check' && third === '--expect-sha256' ? out : null;
+  if (expectedSha256 !== null && !/^[0-9a-f]{64}$/.test(expectedSha256))
+    throw Error('Expected a 64-character lowercase SHA-256 digest');
   if (
-    args.length === 2 &&
+    (expectedSha256 !== null || args.length === 2) &&
     ['--replay', '--check'].includes(first) &&
     !lstatSync(second).isDirectory()
   )
     throw Error('Expected a local package directory');
   if (args.length === 2 && ['--prove-adder', '--replay'].includes(first))
     return adder(second, first === '--replay');
-  if (args.length === 2 && first === '--check') {
+  if (first === '--check' && (args.length === 2 || expectedSha256 !== null)) {
     const files = Object.fromEntries(
       [...inputNames, 'logical.json'].map((name) => [name, read(join(second, name))]),
     );
+    if (
+      expectedSha256 !== null &&
+      fileReference('logical.json', files['logical.json']).sha256 !== expectedSha256
+    )
+      throw Error('logical.json bytes do not match the trusted SHA-256 pin');
     const { logical } = await projectLogical(files);
     checkLogical(decodeJson(files['logical.json']), logical);
     report(files, 'logical.json', 'BOUND');
@@ -166,7 +175,7 @@ async function main(args) {
   }
   if (args.length !== 4 || first.startsWith('--'))
     throw Error(
-      'Usage: node scripts/hdl-exchange.mjs IR INTERFACE IDENTITY NEW_DIRECTORY | --check DIRECTORY | --prove-adder NEW_DIRECTORY | --replay DIRECTORY',
+      'Usage: node scripts/hdl-exchange.mjs IR INTERFACE IDENTITY NEW_DIRECTORY | --check DIRECTORY [--expect-sha256 HEX] | --prove-adder NEW_DIRECTORY | --replay DIRECTORY',
     );
   const files = {
     'input.ir.json': read(first),
